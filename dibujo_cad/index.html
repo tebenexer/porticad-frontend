@@ -238,6 +238,41 @@ body{ display:flex; flex-direction:column; }
 #cad.tool-pan{ cursor:grab; }
 #cad.panning{ cursor:grabbing; }
 
+/* ── Espacio de modelo 3D (espacio3d.js) ── */
+.mode-switch{ display:flex; border:1px solid var(--border); border-radius:7px; overflow:hidden; margin-left:10px; flex-shrink:0; }
+.mode-switch button{ background:transparent; border:0; color:var(--muted); font:700 11px var(--sans); padding:5px 11px; cursor:pointer; }
+.mode-switch button.on{ background:var(--accent-dim); color:var(--accent); }
+.mode-switch button:hover:not(.on){ background:var(--border2); color:var(--text); }
+#toolbar3d{ display:none; }
+body.mode-3d #toolbar{ display:none; }
+body.mode-3d #toolbar3d{ display:flex; }
+body.mode-3d #cad{ display:none; }
+body.mode-3d #view3d{ display:block; }
+#coord-z-wrap{ display:none; }
+body.mode-3d #coord-z-wrap{ display:inline; }
+body.mode-3d #zoom-lbl-wrap, body.mode-3d #grid-lbl-wrap{ display:none; }
+.view3d{ display:none; position:absolute; inset:0; cursor:crosshair; }
+.view3d canvas{ display:block; }
+.view3d.tool-select{ cursor:default; }
+.view3d.tool-orbit{ cursor:grab; }
+.view3d.tool-pan{ cursor:move; }
+#viewcube{ position:absolute; top:10px; right:10px; width:110px; height:110px; z-index:60; }
+#viewcube canvas{ cursor:grab; }
+#viewcube .vc-home{ position:absolute; top:-2px; left:-4px; width:24px; height:24px; border-radius:6px; border:1px solid var(--border);
+  background:var(--panel); color:var(--muted); cursor:pointer; display:flex; align-items:center; justify-content:center; padding:0; z-index:1; }
+#viewcube .vc-home:hover{ color:var(--text); }
+#tip3d{ display:none; position:absolute; z-index:70; pointer-events:none; background:var(--panel2); border:1.5px solid var(--cyan);
+  color:var(--cyan); font:600 11px var(--mono); padding:2px 6px; border-radius:4px; white-space:nowrap; }
+#snap3d{ display:none; position:absolute; z-index:65; pointer-events:none; width:12px; height:12px; margin:-6px 0 0 -6px; border:2px solid #f0b400; }
+#snap3d[data-k="Medio"]{ transform:rotate(45deg); }
+#snap3d[data-k="Centro"], #snap3d[data-k="Cuadrante"]{ border-radius:50%; }
+#snap3d span{ position:absolute; left:14px; top:8px; font:600 10px var(--mono); color:#f0b400; white-space:nowrap; }
+#snap3d[data-k="Medio"] span{ transform:rotate(-45deg); }
+.ico3{ display:inline-flex; width:16px; height:16px; flex-shrink:0; }
+.ico3 svg, #t3-prims .ico svg{ width:100%; height:100%; }
+#t3-prims .ico{ display:flex; width:21px; height:21px; }
+.file-menu-item.on{ color:var(--accent); background:var(--accent-dim); }
+
 /* ── Status bar ── */
 .statusbar{
   position:absolute; left:0; right:0; bottom:0; height:26px;
@@ -281,6 +316,11 @@ body{ display:flex; flex-direction:column; }
     <span class="topbar-title">CrokisCAD</span>
   </div>
   <span class="badge">BETA</span>
+
+  <div class="mode-switch" title="Espacio de trabajo: dibujo 2D o modelado 3D">
+    <button id="mode-2d" class="on" onclick="E3D.leave()">2D</button>
+    <button id="mode-3d" onclick="E3D.enter()">3D</button>
+  </div>
 
   <div class="file-menu-wrap" id="file-menu-wrap" style="margin-left:14px;">
     <button class="mt-btn" onclick="toggleFileMenu(event)">
@@ -689,6 +729,124 @@ body{ display:flex; flex-direction:column; }
 
 </div>
 
+<!-- ── Barra de herramientas del modo 3D (espacio3d.js) — agrupada como la pestaña "Modelo" de un CAD de escritorio ── -->
+<div class="toolbar" id="toolbar3d">
+  <div class="tgroup-label">Seleccionar</div>
+  <button class="tbtn active" id="t3-select" onclick="E3D.setTool('select')" title="Seleccionar (Esc) — Shift+clic suma, Supr borra">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4l7.07 17 2.51-7.39L21 11.07z"/></svg>
+    <span>Sel</span>
+  </button>
+
+  <div class="tgroup-label">Crear</div>
+  <button class="tbtn" id="t3-prims" onclick="E3D.openMenu('t3-prims-menu', event)" title="Sólidos primitivos: caja, cilindro, cono, esfera, pirámide, cuña, toro">
+    <i class="ico"></i>
+    <span>Caja ▾</span>
+  </button>
+  <button class="tbtn" id="t3-extruir" onclick="E3D.startCmd('extruir')" title="Extruir — perfil cerrado 2D a sólido, dando la altura">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 17l8 4 8-4-8-4z"/><path d="M12 13V3M9 6l3-3 3 3"/></svg>
+    <span>Extruir</span>
+  </button>
+  <button class="tbtn" id="t3-revolucion" onclick="E3D.startCmd('revolucion')" title="Revolución — gira un perfil cerrado alrededor de un eje">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="2" x2="12" y2="22" stroke-dasharray="3 2"/><path d="M12 6h5v8h-5"/><path d="M5 17a8 3 0 0 0 14 0" /><path d="M17 15l2 2-2 2"/></svg>
+    <span>Revolución</span>
+  </button>
+  <button class="tbtn" id="t3-barrido" onclick="E3D.startCmd('barrido')" title="Barrido — recorre un perfil cerrado a lo largo de una trayectoria">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="5" cy="7" r="3"/><path d="M5 10c0 6 5 9 14 9" stroke-dasharray="3 2"/><path d="M17 16l3 3-3 3"/></svg>
+    <span>Barrido</span>
+  </button>
+  <button class="tbtn" id="t3-presspull" onclick="E3D.startCmd('presspull')" title="Presionar/Tirar — clic en un área cerrada o en una cara de un sólido y arrastra">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="12" width="16" height="8" rx="1"/><path d="M12 10V2M9 5l3-3 3 3"/></svg>
+    <span>Presionar/Tirar</span>
+  </button>
+
+  <div class="tgroup-label">Edición de sólidos</div>
+  <button class="tbtn" id="t3-union" onclick="E3D.startCmd('union')" title="Unión — combina varios sólidos en uno">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" fill-opacity=".25" stroke="currentColor" stroke-width="2"><path d="M9 4a6 6 0 0 1 5.5 3.6A6 6 0 1 1 9.5 19.4 6 6 0 1 1 9 4z"/></svg>
+    <span>Unión</span>
+  </button>
+  <button class="tbtn" id="t3-diferencia" onclick="E3D.startCmd('diferencia')" title="Diferencia — resta unos sólidos de otros">
+    <svg width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M9 4a6 6 0 0 1 5.5 3.6 6 6 0 0 0 0 8.8A6 6 0 1 1 9 4z" fill="currentColor" fill-opacity=".25"/><circle cx="15" cy="12" r="6" fill="none" stroke-dasharray="3 2"/></svg>
+    <span>Diferencia</span>
+  </button>
+  <button class="tbtn" id="t3-interseccion" onclick="E3D.startCmd('interseccion')" title="Intersección — deja solo el volumen común">
+    <svg width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="9" cy="12" r="6" fill="none"/><circle cx="15" cy="12" r="6" fill="none"/><path d="M12 7a6 6 0 0 1 0 10 6 6 0 0 1 0-10z" fill="currentColor" fill-opacity=".35" stroke="none"/></svg>
+    <span>Intersección</span>
+  </button>
+
+  <div class="tgroup-label">Modificar</div>
+  <button class="tbtn" id="t3-mover" onclick="E3D.startCmd('mover')" title="Mover — punto base y segundo punto (o dx,dy,dz)">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M2 12h20M12 2l-3 3M12 2l3 3M12 22l-3-3M12 22l3-3M2 12l3-3M2 12l3 3M22 12l-3-3M22 12l-3 3"/></svg>
+    <span>Mover</span>
+  </button>
+
+  <div class="tgroup-label">Navegar</div>
+  <button class="tbtn" id="t3-orbit" onclick="E3D.setTool('orbit')" title="Órbita — arrastra para girar la vista (también Shift + rueda presionada)">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="12" rx="10" ry="4.5"/><circle cx="12" cy="12" r="2.5"/><path d="M18 5l3 2.5-3.5 1"/></svg>
+    <span>Órbita</span>
+  </button>
+  <button class="tbtn" id="t3-pan" onclick="E3D.setTool('pan')" title="Desplazar — arrastra (también rueda presionada)">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 11V6a2 2 0 0 0-4 0M14 10V4a2 2 0 0 0-4 0v2M10 10.5V6a2 2 0 0 0-4 0v8M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-4.53a1.87 1.87 0 0 1 2.64-2.64L7 15"/></svg>
+    <span>Mano</span>
+  </button>
+  <button class="tbtn" onclick="E3D.fit()" title="Ajustar todo a la vista (F)">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+    <span>Ajustar</span>
+  </button>
+  <button class="tbtn" id="t3-views" onclick="E3D.openMenu('t3-views-menu', event)" title="Vistas predefinidas">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l8 4v10l-8 4-8-4V7z"/><path d="M4 7l8 4 8-4M12 11v10" opacity=".5"/><path d="M12 3l8 4-8 4-8-4z" fill="currentColor" fill-opacity=".3"/></svg>
+    <span>Vistas ▾</span>
+  </button>
+  <button class="tbtn" id="t3-style" onclick="E3D.openMenu('t3-style-menu', event)" title="Estilo visual">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" fill-opacity=".35"/></svg>
+    <span>Realista ▾</span>
+  </button>
+  <button class="tbtn active" id="t3-persp" onclick="E3D.togglePersp()" title="Cambiar entre proyección en perspectiva y paralela">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6l7 3v6l-7 3zM10 9l11-4v14l-11-4"/></svg>
+    <span>Perspectiva</span>
+  </button>
+
+  <div class="tgroup-label">Ayudas</div>
+  <button class="tbtn active" id="t3-grid" onclick="E3D.toggleAid('grid')" title="Mostrar/ocultar grilla del plano XY">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="1"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="9" y1="3" x2="9" y2="21"/><line x1="15" y1="3" x2="15" y2="21"/></svg>
+    <span>Grilla</span>
+  </button>
+  <button class="tbtn active" id="t3-snap" onclick="E3D.toggleAid('snap')" title="Snap a grilla (F9)">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="9"/></svg>
+    <span>Snap</span>
+  </button>
+  <button class="tbtn" id="t3-ortho" onclick="E3D.toggleAid('ortho')" title="Modo ortogonal (F8)">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V4h16"/></svg>
+    <span>Ortog.</span>
+  </button>
+  <button class="tbtn active" id="t3-osnap" onclick="E3D.toggleAid('osnap')" title="Snap a objeto — vértices y puntos medios de sólidos, extremos/centros de líneas 2D">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><circle cx="17.5" cy="6.5" r="3.5"/><path d="M6.5 10v7a3.5 3.5 0 0 0 3.5 3.5h4"/></svg>
+    <span>Snap Obj</span>
+  </button>
+</div>
+
+<div class="arc-menu-panel" id="t3-prims-menu" onclick="event.stopPropagation()"></div>
+<div class="arc-menu-panel" id="t3-views-menu" onclick="event.stopPropagation()">
+  <div class="mt-hd" style="border-bottom:1px solid var(--border2);padding-bottom:8px;margin-bottom:6px;">VISTAS</div>
+  <button class="file-menu-item" onclick="E3D.pickView('superior')">Superior</button>
+  <button class="file-menu-item" onclick="E3D.pickView('inferior')">Inferior</button>
+  <button class="file-menu-item" onclick="E3D.pickView('frontal')">Frontal</button>
+  <button class="file-menu-item" onclick="E3D.pickView('posterior')">Posterior</button>
+  <button class="file-menu-item" onclick="E3D.pickView('izquierda')">Izquierda</button>
+  <button class="file-menu-item" onclick="E3D.pickView('derecha')">Derecha</button>
+  <div style="border-top:1px solid var(--border2);margin:4px 0;"></div>
+  <button class="file-menu-item" onclick="E3D.pickView('iso-so')">Isométrica SO</button>
+  <button class="file-menu-item" onclick="E3D.pickView('iso-se')">Isométrica SE</button>
+  <button class="file-menu-item" onclick="E3D.pickView('iso-ne')">Isométrica NE</button>
+  <button class="file-menu-item" onclick="E3D.pickView('iso-no')">Isométrica NO</button>
+</div>
+<div class="arc-menu-panel" id="t3-style-menu" onclick="event.stopPropagation()">
+  <div class="mt-hd" style="border-bottom:1px solid var(--border2);padding-bottom:8px;margin-bottom:6px;">ESTILO VISUAL</div>
+  <button class="file-menu-item" data-s="realista" onclick="E3D.setStyle('realista')">Realista (sombreado con aristas)</button>
+  <button class="file-menu-item" data-s="sombreado" onclick="E3D.setStyle('sombreado')">Sombreado</button>
+  <button class="file-menu-item" data-s="alambrico" onclick="E3D.setStyle('alambrico')">Alámbrico</button>
+  <button class="file-menu-item" data-s="rayosx" onclick="E3D.setStyle('rayosx')">Rayos X</button>
+</div>
+
 <!-- Menú desplegable "Editar" (position:fixed, se despliega horizontal junto a la pestaña) -->
 <div class="editar-menu-panel" id="editar-menu-panel">
   <button class="tbtn" onclick="closeEditarMenu(); clickCopyBtn();" title="Copiar">
@@ -745,19 +903,26 @@ body{ display:flex; flex-direction:column; }
 <!-- ── Canvas ── -->
 <div class="canvas-wrap">
   <canvas id="cad"></canvas>
+  <div id="view3d" class="view3d">
+    <div id="viewcube"><button class="vc-home" onclick="E3D.home()" title="Vista de inicio (isométrica)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12l9-8 9 8M5 10v10h14V10"/></svg></button></div>
+    <div id="tip3d"></div>
+    <div id="snap3d"><span></span></div>
+  </div>
   <input type="text" id="text-input-overlay" class="text-input-overlay" autocomplete="off" spellcheck="false"/>
   <div class="statusbar">
     <span class="hint" id="hint">Selecciona una herramienta para empezar a dibujar</span>
     <div class="sp">
       <span>X: <b id="coord-x">0.00</b> <span class="unit-suffix-lbl">m</span></span>
       <span>Y: <b id="coord-y">0.00</b> <span class="unit-suffix-lbl">m</span></span>
-      <span>Zoom: <b id="zoom-lbl">100%</b></span>
-      <span>Grilla: <b id="grid-lbl">0.5 m</b></span>
+      <span id="coord-z-wrap">Z: <b id="coord-z">0.00</b> <span class="unit-suffix-lbl">m</span></span>
+      <span id="zoom-lbl-wrap">Zoom: <b id="zoom-lbl">100%</b></span>
+      <span id="grid-lbl-wrap">Grilla: <b id="grid-lbl">0.5 m</b></span>
     </div>
   </div>
 </div>
 </div><!-- /main-row -->
 
+<script src="espacio3d.js"></script>
 <script>
 /* ════════════════════════════════════════════════
    ESTADO GLOBAL
@@ -1857,6 +2022,7 @@ function strokeEntity(e, selected) {
   if (!isEntityVisible(e)) return;
   if (e.type === 'text') { drawTextEntity(e, selected); return; }
   if (isAnnotationType(e.type)) { drawDimEntity(e, selected); return; }
+  if (e.type === 'solid3d') { drawSolidPlan(e, selected); return; }
   const lw = entityLweight(e);
   ctx.lineWidth = selected ? lw + 0.8 : lw;
   ctx.strokeStyle = selected ? '#58a6ff' : entityColor(e);
@@ -1885,6 +2051,21 @@ function strokeEntity(e, selected) {
     ctx.fillStyle = '#58a6ff';
     handlesOf(e).forEach(h => { const s = toScreen(h.x, h.y); ctx.beginPath(); ctx.arc(s.x, s.y, 3.5, 0, Math.PI * 2); ctx.fill(); });
   }
+}
+// Sólido 3D (espacio3d.js) visto en planta: aristas y contorno proyectados sobre XY
+function drawSolidPlan(e, sel) {
+  if (!window.E3D) return;
+  ctx.lineWidth = sel ? entityLweight(e) + 0.8 : entityLweight(e);
+  ctx.strokeStyle = sel ? '#58a6ff' : entityColor(e);
+  ctx.setLineDash([]);
+  ctx.beginPath();
+  E3D.planSegments(e).forEach(s => { const a = toScreen(s[0], s[1]), b = toScreen(s[2], s[3]); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); });
+  ctx.stroke();
+}
+function solidBBox2(e) {
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+  e.polys.forEach(f => { for (let i = 0; i < f.length; i += 3) { x0 = Math.min(x0, f[i]); x1 = Math.max(x1, f[i]); y0 = Math.min(y0, f[i + 1]); y1 = Math.max(y1, f[i + 1]); } });
+  return { x0, x1, y0, y1 };
 }
 function handlesOf(e) {
   if (e.type === 'line') return [e.p1, e.p2];
@@ -2056,6 +2237,7 @@ function drawPreview() {
    SELECCIÓN POR ÁREA (recuadro con previsualización)
 ════════════════════════════════════════════════ */
 function entityBBox(e) {
+  if (e.type === 'solid3d') return solidBBox2(e);
   if (e.type === 'circle') return { x0: e.c.x - e.r, x1: e.c.x + e.r, y0: e.c.y - e.r, y1: e.c.y + e.r };
   if (e.type === 'arc') {
     const pts = [arcPoint(e.c, e.r, e.a0), arcPoint(e.c, e.r, e.a1)];
@@ -3254,6 +3436,10 @@ function hitTest(sx, sy) {
       const ang = Math.atan2(e.anchor.y - e.c.y, e.anchor.x - e.c.x);
       const p1 = arcPoint(e.c, e.r, ang), p2 = arcPoint(e.c, e.r, ang + Math.PI);
       if (distPointToSeg(p, p1, p2) <= threshWorld || distPointToSeg(p, p1, e.anchor) <= threshWorld) return i;
+    } else if (e.type === 'solid3d') {
+      if (window.E3D && E3D.planSegments(e).some(s => distPointToSeg(p, { x: s[0], y: s[1] }, { x: s[2], y: s[3] }) <= threshWorld)) return i;
+      const b = solidBBox2(e);
+      if (p.x > b.x0 && p.x < b.x1 && p.y > b.y0 && p.y < b.y1) inside.push({ i, area: (b.x1 - b.x0) * (b.y1 - b.y0) });
     } else if (e.type === 'text') {
       const w = textWidth(e);
       if (p.x >= e.p.x - threshWorld && p.x <= e.p.x + w + threshWorld && p.y >= e.p.y - threshWorld && p.y <= e.p.y + e.h + threshWorld) return i;
@@ -3273,6 +3459,7 @@ function translateEntity(e, dx, dy) {
   else if (c.type === 'dim-arclength') { c.c.x += dx; c.c.y += dy; }
   else if (c.type === 'dim-radius' || c.type === 'dim-diameter') { c.c.x += dx; c.c.y += dy; c.anchor.x += dx; c.anchor.y += dy; }
   else if (c.type === 'text') { c.p.x += dx; c.p.y += dy; }
+  else if (c.type === 'solid3d') { c.polys = c.polys.map(f => f.map((v, k) => k % 3 === 0 ? v + dx : k % 3 === 1 ? v + dy : v)); }
   return c;
 }
 
@@ -4306,6 +4493,7 @@ const PROP_TYPE_LABEL = {
   line: 'Línea', rect: 'Rectángulo', circle: 'Círculo', arc: 'Arco', polyline: 'Polilínea', text: 'Texto',
   'dim-linear': 'Cota lineal', 'dim-aligned': 'Cota alineada', 'dim-angular': 'Cota angular',
   'dim-arclength': 'Cota longitud de arco', 'dim-radius': 'Cota de radio', 'dim-diameter': 'Cota de diámetro',
+  solid3d: 'Sólido 3D',
 };
 function togglePropertiesMenu(e) {
   e.stopPropagation();
@@ -4390,6 +4578,14 @@ function propFieldsHTML(e) {
     return '<div class="prop-readonly">Vértices: ' + e.pts.length + ' &nbsp;·&nbsp; ' + (e.closed ? 'Cerrada' : 'Abierta') +
       (e.closed ? ' &nbsp;·&nbsp; Perímetro: ' + fmtLen(polygonPerimeter(e.pts, true)) + ' &nbsp;·&nbsp; Área: ' + fmtArea(polygonArea(e.pts)) : ' &nbsp;·&nbsp; Longitud: ' + fmtLen(polygonPerimeter(e.pts, false))) +
       '<br><span style="opacity:.7;">Edita sus vértices arrastrándolos o usando las herramientas de dibujo.</span></div>';
+  }
+  if (e.type === 'solid3d') {
+    const kind = window.E3D ? (E3D.KIND_LABEL[e.kind] || 'Sólido') : 'Sólido';
+    const vol = window.E3D ? fmtVol(E3D.solidVolume(e)) : '—';
+    const b = window.E3D ? E3D.solidBBox3(e) : null;
+    return '<div class="prop-readonly">' + kind + ' &nbsp;·&nbsp; Volumen: ' + vol +
+      (b ? '<br>Tamaño: ' + fmtLen(b.x1 - b.x0) + ' × ' + fmtLen(b.y1 - b.y0) + ' × ' + fmtLen(b.z1 - b.z0) + ' &nbsp;·&nbsp; Z: ' + fmtLen(b.z0) + ' a ' + fmtLen(b.z1) : '') +
+      '<br><span style="opacity:.7;">Edítalo en el modo 3D (Presionar/Tirar, booleanas, Mover).</span></div>';
   }
   const ap = entityAreaPerimeter(e);
   return '<div class="prop-readonly">Esta es una anotación — sus valores se calculan de la geometría que mide.' + (ap ? '' : '') + '<br><span style="opacity:.7;">Selecciónala y bórrala/vuelve a crearla para cambiarla.</span></div>';
@@ -4797,6 +4993,12 @@ function toDXF() {
       writePolyline([{x:x0,y:y0},{x:x1,y:y0},{x:x1,y:y1},{x:x0,y:y1}], true);
     } else if (e.type === 'polyline') {
       writePolyline(e.pts, e.closed);
+    } else if (e.type === 'solid3d' && window.E3D) {
+      // Sólido 3D → caras 3DFACE (triángulos; el cuarto vértice repite el tercero)
+      E3D.dxfFaces(e).forEach(t => {
+        g(0,'3DFACE'); g(8,curLayerName);
+        [t[0], t[1], t[2], t[2]].forEach((v, k) => { g(10 + k, v[0].toFixed(4)); g(20 + k, v[1].toFixed(4)); g(30 + k, v[2].toFixed(4)); });
+      });
     } else if (e.type === 'dim-linear' || e.type === 'dim-aligned') {
       const gd = e.type === 'dim-linear' ? dimLinearGeom(e) : dimAlignedGeom(e);
       writeLine(e.p1, gd.d1); writeLine(e.p2, gd.d2); writeLine(gd.d1, gd.d2);
