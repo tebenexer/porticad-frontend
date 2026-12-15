@@ -113,6 +113,13 @@
     "color": "#f97316",
     "icon": "<rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\"/><path d=\"M3 9h18M3 15h18M9 3v18\"/>",
     "href": "https://porticad.app/cubicacion_volumen_hormigon"
+   },
+   {
+    "name": "Materiales de Losa",
+    "desc": "Cemento, arena, grava, agua y costos · figura de la losa",
+    "color": "#f97316",
+    "icon": "<rect x=\"2\" y=\"7\" width=\"20\" height=\"10\" rx=\"2\"/><path d=\"M2 12h20M7 7v10M12 7v10M17 7v10\"/>",
+    "href": "https://porticad.app/materiales_losa_hormigon"
    }
   ]
  },

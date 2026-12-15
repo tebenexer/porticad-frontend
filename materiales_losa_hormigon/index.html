@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Materiales de Losa de Hormigón — PortiCAD Multi-Tools</title>
+<link rel="icon" href="/favicon.png" type="image/png" />
+<link rel="shortcut icon" href="/favicon.png" />
+<script>
+(function(){ var t=null; try{ t=localStorage.getItem('porticad-theme'); }catch(e){}
+  if(t!=='dark'&&t!=='light') t=(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light';
+  document.documentElement.setAttribute('data-theme',t); })();
+</script>
+<style>
+  :root {
+    --bg:#eef2f7; --card:#ffffff; --card2:#f5f7fa; --border:#d3dae3; --text:#1b2733; --muted:#66758a;
+    --brand:#1a56a0; --green:#15803d; --greenbg:#e7f6ec; --out:#f1f4f8; --shadow:0 2px 14px rgba(20,40,70,.08);
+    --concrete:#cfd3d8; --concrete2:#b9bec5; --rebar:#2f6fd0;
+  }
+  [data-theme="dark"] {
+    --bg:#0f151d; --card:#18212c; --card2:#1f2a37; --border:#2f3d4e; --text:#e6edf5; --muted:#92a1b5;
+    --brand:#6ea8f0; --green:#4ade80; --greenbg:#143222; --out:#223040; --shadow:0 2px 14px rgba(0,0,0,.4);
+    --concrete:#6a7380; --concrete2:#566070; --rebar:#7db3ff;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.4 'Segoe UI',system-ui,Arial,sans-serif; }
+  .top { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 18px; padding:14px 22px; background:var(--card); border-bottom:1px solid var(--border); }
+  .migas { display:flex; align-items:baseline; gap:8px; }
+  .brand { font-weight:600; font-size:16px; color:var(--brand); text-decoration:none; }
+  .brand:hover { text-decoration:underline; }
+  .sep { color:var(--muted); opacity:.55; }
+  .crumb { color:var(--muted); font-size:14px; }
+  h1 { margin:0; font-size:22px; font-weight:700; }
+  .top p { margin:0; color:var(--muted); font-size:14px; }
+  @media (max-width:768px){ .crumb, .crumb-sep { display:none; } }
+
+  main { max-width:1080px; margin:0 auto; padding:22px 16px 50px; }
+  .hero { font-size:26px; font-weight:800; margin:0 0 16px; }
+  .hero span { color:var(--green); }
+  .grid { display:grid; grid-template-columns:minmax(300px,1fr) minmax(300px,1fr); gap:18px; align-items:start; }
+  @media (max-width:820px){ .grid { grid-template-columns:1fr; } }
+
+  .win { background:var(--card); border:1px solid var(--border); border-radius:10px; box-shadow:var(--shadow); overflow:hidden; }
+  .win-h { background:#243447; color:#fff; padding:8px 14px; font-size:13px; font-weight:600; display:flex; align-items:center; gap:8px; }
+  [data-theme="dark"] .win-h { background:#2a3b50; }
+  .win-h .logo { background:#fff; color:#243447; font-weight:800; font-size:11px; padding:2px 5px; border-radius:3px; }
+  .win-b { padding:16px 18px 18px; }
+  .sec { color:var(--muted); font-size:15px; margin-bottom:8px; }
+
+  .row { display:grid; grid-template-columns:110px 1fr 54px; align-items:center; gap:10px; margin:7px 0; }
+  .row label { text-align:right; font-weight:600; font-size:15px; }
+  .row .u { color:var(--muted); font-size:14px; }
+  input[type=number], select, .ro {
+    width:100%; padding:7px 10px; font:600 15px 'Segoe UI',system-ui,sans-serif; text-align:right;
+    background:var(--card); color:var(--text); border:1.5px solid var(--border); border-radius:5px;
+  }
+  input.hl, select.hl { border-color:var(--green); box-shadow:0 0 0 1px var(--green) inset; }
+  input:focus, select:focus { outline:2px solid var(--brand); outline-offset:1px; }
+  .ro { background:var(--out); color:var(--text); }
+  select { text-align:left; }
+
+  .results { margin-top:18px; }
+  .cols { display:grid; grid-template-columns:1fr 1fr; gap:22px; }
+  @media (max-width:560px){ .cols { grid-template-columns:1fr; } }
+  .cols h3 { margin:0 0 6px; font-size:15px; font-weight:500; color:var(--muted); }
+  .res { display:grid; grid-template-columns:72px 1fr 48px; align-items:center; gap:8px; margin:6px 0; }
+  .res b { font-weight:600; font-size:15px; }
+  .res .ro { background:var(--out); }
+  .res .ro.hl { background:var(--greenbg); border-color:var(--green); box-shadow:0 0 0 1px var(--green) inset; }
+  .res .u { color:var(--muted); font-size:14px; }
+  .total { margin-top:10px; padding-top:10px; border-top:1px dashed var(--border); }
+
+  .fig { background:var(--card); border:1px solid var(--border); border-radius:10px; box-shadow:var(--shadow); padding:14px; }
+  .fig svg { width:100%; height:auto; display:block; }
+  .fig .cap { text-align:center; font-weight:700; margin-top:6px; font-size:15px; }
+  .fig .sub { text-align:center; color:var(--muted); font-size:13px; margin-top:2px; }
+
+  details { margin-top:18px; background:var(--card); border:1px solid var(--border); border-radius:10px; box-shadow:var(--shadow); }
+  summary { cursor:pointer; padding:12px 16px; font-weight:700; }
+  .adv { padding:0 16px 16px; overflow-x:auto; }
+  table { border-collapse:collapse; width:100%; font-size:14px; min-width:520px; }
+  th, td { padding:5px 6px; text-align:right; border-bottom:1px solid var(--border); }
+  th:first-child, td:first-child { text-align:left; }
+  th { color:var(--muted); font-weight:600; }
+  td input { padding:4px 6px; font-size:14px; }
+  .prices { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin-bottom:14px; }
+  .prices label { display:block; font-size:12px; color:var(--muted); font-weight:600; margin-bottom:3px; }
+  .note { color:var(--muted); font-size:13px; margin:10px 0 0; }
+  .btns { display:flex; gap:8px; flex-wrap:wrap; margin-top:14px; }
+  button { font:600 14px 'Segoe UI',system-ui,sans-serif; padding:8px 14px; border-radius:6px; border:1px solid var(--border); background:var(--card2); color:var(--text); cursor:pointer; }
+  button:hover { border-color:var(--brand); }
+  button.pri { background:var(--brand); color:#fff; border-color:var(--brand); }
+  .err { color:#c0392b; font-size:13px; min-height:18px; margin-top:6px; }
+  @media print { .top .migas, details, .btns { display:none; } body { background:#fff; } }
+</style>
+<script src="/analytics.js" defer></script>
+</head>
+<body>
+<header class="top">
+  <nav class="migas" aria-label="Ruta">
+    <a class="brand" href="/">PortiCAD</a><span class="sep">›</span><span class="crumb">Multi-Tools</span><span class="sep crumb-sep">›</span>
+  </nav>
+  <h1>Materiales de losa de hormigón</h1>
+  <p>Cemento, arena, grava, agua y costos a partir del espesor, largo, ancho y resistencia.</p>
+</header>
+
+<main>
+  <h2 class="hero">Calcula lo que lleva tu losa <span>antes de comprar.</span></h2>
+
+  <div class="grid">
+    <div>
+      <section class="win" aria-labelledby="t-med">
+        <div class="win-h"><span class="logo">CM</span><span id="t-med">Losa de concreto armado · Medidas</span></div>
+        <div class="win-b">
+          <div class="sec">Losa / Concreto</div>
+          <div class="row"><label for="esp">Espesor</label><input id="esp" class="hl" type="number" min="0" step="0.01" value="0.10"><span class="u">m</span></div>
+          <div class="row"><label for="largo">Largo</label><input id="largo" class="hl" type="number" min="0" step="0.01" value="5.00"><span class="u">m</span></div>
+          <div class="row"><label for="ancho">Ancho</label><input id="ancho" class="hl" type="number" min="0" step="0.01" value="2.00"><span class="u">m</span></div>
+          <div class="row"><label for="fc">Resistencia</label><select id="fc" class="hl"></select><span class="u">Kg/cm²</span></div>
+          <div class="row"><label>Volumen</label><div class="ro" id="vol">1.00</div><span class="u">m³</span></div>
+          <div class="row"><label for="desp">Desperdicio</label><input id="desp" type="number" min="0" max="50" step="1" value="0"><span class="u">%</span></div>
+          <div class="err" id="err" role="alert"></div>
+        </div>
+      </section>
+    </div>
+
+    <div>
+      <div class="fig" id="fig">
+        <svg id="svg" viewBox="0 0 400 320" role="img" aria-label="Figura de la losa con sus dimensiones"></svg>
+        <div class="cap" id="cap">Losa 2 × 5 m · 10 cm</div>
+        <div class="sub" id="sub"></div>
+      </div>
+    </div>
+  </div>
+
+  <section class="win results" aria-labelledby="t-res">
+    <div class="win-h"><span class="logo">CM</span><span id="t-res">Losa de concreto armado · Resultados</span></div>
+    <div class="win-b">
+      <div class="cols">
+        <div>
+          <h3>Materiales Concreto</h3>
+          <div class="res"><b>Cemento</b><div class="ro hl" id="r-cem">0</div><span class="u">bolsas</span></div>
+          <div class="res"><b>Arena</b><div class="ro" id="r-are">0</div><span class="u">m³</span></div>
+          <div class="res"><b>Grava</b><div class="ro" id="r-gra">0</div><span class="u">m³</span></div>
+          <div class="res"><b>Agua</b><div class="ro" id="r-agu">0</div><span class="u">lt</span></div>
+        </div>
+        <div>
+          <h3>Costos</h3>
+          <div class="res"><b>Cemento</b><div class="ro hl" id="c-cem">0</div><span class="u" data-cur>$</span></div>
+          <div class="res"><b>Arena</b><div class="ro" id="c-are">0</div><span class="u" data-cur>$</span></div>
+          <div class="res"><b>Grava</b><div class="ro" id="c-gra">0</div><span class="u" data-cur>$</span></div>
+          <div class="res"><b>Agua</b><div class="ro" id="c-agu">0</div><span class="u" data-cur>$</span></div>
+          <div class="res total"><b>Total</b><div class="ro hl" id="c-tot">0</div><span class="u" data-cur>$</span></div>
+        </div>
+      </div>
+      <div class="btns">
+        <button class="pri" id="btn-copy" type="button">Copiar resultados</button>
+        <button id="btn-print" type="button">Imprimir</button>
+      </div>
+    </div>
+  </section>
+
+  <details>
+    <summary>Dosificaciones y precios (editables)</summary>
+    <div class="adv">
+      <div class="prices">
+        <div><label for="p-cem">Cemento (por bolsa)</label><input id="p-cem" type="number" min="0" step="0.01"></div>
+        <div><label for="p-are">Arena (por m³)</label><input id="p-are" type="number" min="0" step="0.01"></div>
+        <div><label for="p-gra">Grava (por m³)</label><input id="p-gra" type="number" min="0" step="0.01"></div>
+        <div><label for="p-agu">Agua (por litro)</label><input id="p-agu" type="number" min="0" step="0.0001"></div>
+        <div><label for="p-cur">Símbolo de moneda</label><input id="p-cur" type="text" maxlength="5" style="width:100%;padding:7px 10px;text-align:right;border:1.5px solid var(--border);border-radius:5px;background:var(--card);color:var(--text);font:600 15px inherit"></div>
+      </div>
+      <table>
+        <thead><tr><th>f'c (Kg/cm²)</th><th>Cemento (bolsas/m³)</th><th>Arena (m³/m³)</th><th>Grava (m³/m³)</th><th>Agua (lt/m³)</th></tr></thead>
+        <tbody id="dos"></tbody>
+      </table>
+      <p class="note">La dosificación de 210 Kg/cm² es la de referencia de esta herramienta; las demás son valores típicos aproximados para un hormigón convencional. Cada obra tiene su propio diseño de mezcla: ajusta la tabla a la tuya. Los cambios se guardan en este navegador. Calcula solo el hormigón; el acero de refuerzo no está incluido.</p>
+      <div class="btns"><button id="btn-reset" type="button">Restaurar valores originales</button></div>
+    </div>
+  </details>
+</main>
+
+<script>
+(function () {
+  'use strict';
+  var KEY = 'porticad_losa_materiales_v1';
+  var DEF = {
+    prices: { cem: 9.50, are: 28.07, gra: 36.61, agu: 0.003, cur: '$' },
+    dos: {
+      140: { cem: 5.9,  are: 0.56, gra: 0.93, agu: 180.0 },
+      175: { cem: 7.0,  are: 0.55, gra: 0.92, agu: 176.0 },
+      210: { cem: 8.0,  are: 0.53, gra: 0.91, agu: 171.7 },
+      245: { cem: 9.0,  are: 0.51, gra: 0.89, agu: 168.0 },
+      280: { cem: 10.2, are: 0.49, gra: 0.87, agu: 165.0 },
+      350: { cem: 12.2, are: 0.46, gra: 0.85, agu: 160.0 }
+    }
+  };
+  var cfg = clone(DEF);
+  try {
+    var s = JSON.parse(localStorage.getItem(KEY) || 'null');
+    if (s && s.prices && s.dos) { cfg.prices = Object.assign({}, DEF.prices, s.prices); Object.keys(DEF.dos).forEach(function (k) { cfg.dos[k] = Object.assign({}, DEF.dos[k], s.dos[k] || {}); }); }
+  } catch (e) {}
+
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+  function $(id) { return document.getElementById(id); }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch (e) {} }
+  function num(el) { var v = parseFloat(String(el.value).replace(',', '.')); return isFinite(v) ? v : NaN; }
+  function f2(n) { return n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  function fmt(n, d) { return n.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }); }
+
+  // Selector de resistencia
+  var fc = $('fc');
+  Object.keys(DEF.dos).forEach(function (k) { var o = document.createElement('option'); o.value = k; o.textContent = k; fc.appendChild(o); });
+  fc.value = '210';
+
+  // Tabla de dosificaciones editable
+  var tb = $('dos');
+  Object.keys(DEF.dos).forEach(function (k) {
+    var tr = document.createElement('tr');
+    var h = '<td><b>' + k + '</b></td>';
+    ['cem', 'are', 'gra', 'agu'].forEach(function (c) {
+      h += '<td><input type="number" min="0" step="' + (c === 'agu' ? '0.1' : '0.01') + '" data-fc="' + k + '" data-c="' + c + '" value="' + cfg.dos[k][c] + '"></td>';
+    });
+    tr.innerHTML = h; tb.appendChild(tr);
+  });
+  tb.addEventListener('input', function (e) {
+    var t = e.target; if (!t.dataset.fc) return;
+    var v = parseFloat(t.value); if (isFinite(v) && v >= 0) { cfg.dos[t.dataset.fc][t.dataset.c] = v; save(); calc(); }
+  });
+
+  // Precios
+  var pmap = { 'p-cem': 'cem', 'p-are': 'are', 'p-gra': 'gra', 'p-agu': 'agu' };
+  function syncPrices() {
+    Object.keys(pmap).forEach(function (id) { $(id).value = cfg.prices[pmap[id]]; });
+    $('p-cur').value = cfg.prices.cur;
+  }
+  syncPrices();
+  Object.keys(pmap).forEach(function (id) {
+    $(id).addEventListener('input', function () {
+      var v = parseFloat($(id).value); if (isFinite(v) && v >= 0) { cfg.prices[pmap[id]] = v; save(); calc(); }
+    });
+  });
+  $('p-cur').addEventListener('input', function () { cfg.prices.cur = $('p-cur').value || '$'; save(); calc(); });
+
+  $('btn-reset').addEventListener('click', function () {
+    cfg = clone(DEF); save(); syncPrices();
+    tb.querySelectorAll('input').forEach(function (i) { i.value = cfg.dos[i.dataset.fc][i.dataset.c]; });
+    calc();
+  });
+
+  var last = null;
+
+  function calc() {
+    var e = num($('esp')), L = num($('largo')), A = num($('ancho')), d = num($('desp'));
+    var ok = isFinite(e) && isFinite(L) && isFinite(A) && e > 0 && L > 0 && A > 0;
+    $('err').textContent = ok ? '' : 'Ingresa espesor, largo y ancho mayores que cero.';
+    if (!isFinite(d) || d < 0) d = 0;
+    var cur = cfg.prices.cur || '$';
+    document.querySelectorAll('[data-cur]').forEach(function (x) { x.textContent = cur; });
+    if (!ok) { last = null; ['vol','r-cem','r-are','r-gra','r-agu','c-cem','c-are','c-gra','c-agu','c-tot'].forEach(function (i) { $(i).textContent = '—'; }); draw(0, 0, 0); return; }
+
+    var V = e * L * A, Vd = V * (1 + d / 100), q = cfg.dos[fc.value];
+    var r = { cem: q.cem * Vd, are: q.are * Vd, gra: q.gra * Vd, agu: q.agu * Vd };
+    var c = { cem: r.cem * cfg.prices.cem, are: r.are * cfg.prices.are, gra: r.gra * cfg.prices.gra, agu: r.agu * cfg.prices.agu };
+    c.tot = c.cem + c.are + c.gra + c.agu;
+    $('vol').textContent = f2(V);
+    $('r-cem').textContent = f2(r.cem); $('r-are').textContent = f2(r.are); $('r-gra').textContent = f2(r.gra); $('r-agu').textContent = f2(r.agu);
+    $('c-cem').textContent = f2(c.cem); $('c-are').textContent = f2(c.are); $('c-gra').textContent = f2(c.gra); $('c-agu').textContent = f2(c.agu); $('c-tot').textContent = f2(c.tot);
+    last = { e: e, L: L, A: A, d: d, fc: fc.value, V: V, Vd: Vd, r: r, c: c, cur: cur };
+    draw(e, L, A);
+  }
+
+  // Figura: planta con malla + corte con el espesor + cotas
+  function draw(e, L, A) {
+    var svg = $('svg'), NS = 'http://www.w3.org/2000/svg';
+    var cs = getComputedStyle(document.documentElement);
+    var txt = cs.getPropertyValue('--text').trim(), mut = cs.getPropertyValue('--muted').trim(), con = cs.getPropertyValue('--concrete').trim(), con2 = cs.getPropertyValue('--concrete2').trim(), reb = cs.getPropertyValue('--rebar').trim(), grn = cs.getPropertyValue('--green').trim();
+    if (!(e > 0 && L > 0 && A > 0)) { svg.innerHTML = ''; $('cap').textContent = ''; $('sub').textContent = ''; return; }
+    var H = '';
+    // Planta: Largo horizontal, Ancho vertical. Caja de dibujo
+    var bx = 70, by = 30, bw = 290, bh = 190;
+    var s = Math.min(bw / L, bh / A);
+    var pw = Math.max(L * s, 30), ph = Math.max(A * s, 30);
+    var x0 = bx + (bw - pw) / 2, y0 = by + (bh - ph) / 2;
+    // Malla: ~ 8 a 14 divisiones en el lado mayor
+    var step = Math.max(L, A) / 12; var nice = [0.1, 0.15, 0.2, 0.25, 0.3, 0.5, 1, 2]; var sp = nice[nice.length - 1];
+    for (var i = 0; i < nice.length; i++) { if (nice[i] >= step) { sp = nice[i]; break; } }
+    var gx = '', gy = '';
+    for (var xx = sp; xx < L - 1e-9; xx += sp) { var px = x0 + xx * s; gx += '<line x1="' + px + '" y1="' + y0 + '" x2="' + px + '" y2="' + (y0 + ph) + '" stroke="' + reb + '" stroke-width="1.2"/>'; }
+    for (var yy = sp; yy < A - 1e-9; yy += sp) { var py = y0 + yy * s; gy += '<line x1="' + x0 + '" y1="' + py + '" x2="' + (x0 + pw) + '" y2="' + py + '" stroke="' + reb + '" stroke-width="1.2"/>'; }
+    H += '<rect x="' + x0 + '" y="' + y0 + '" width="' + pw + '" height="' + ph + '" fill="' + con + '" stroke="' + txt + '" stroke-width="1.5"/>';
+    H += gx + gy;
+    H += '<text x="' + (x0 + pw / 2) + '" y="' + (by - 12) + '" text-anchor="middle" font-size="11" fill="' + mut + '">Planta</text>';
+    // Cota largo (arriba)
+    var ty = y0 - 8;
+    H += dim(x0, ty, x0 + pw, ty, fmt(L, 2) + ' m', 'h', txt, grn, -6);
+    // Cota ancho (izquierda)
+    var tx = x0 - 10;
+    H += dim(tx, y0, tx, y0 + ph, fmt(A, 2) + ' m', 'v', txt, grn, 0);
+    // Corte: espesor a escala relativa (exagerado para verse)
+    var cy = 262, cw = pw, ch = Math.max(8, Math.min(26, e / Math.max(L, A) * 12 * s * 3 + 8));
+    H += '<text x="' + (x0 + pw / 2) + '" y="' + (cy - 8) + '" text-anchor="middle" font-size="11" fill="' + mut + '">Corte (espesor sin escala)</text>';
+    H += '<rect x="' + x0 + '" y="' + cy + '" width="' + cw + '" height="' + ch + '" fill="' + con2 + '" stroke="' + txt + '" stroke-width="1.5"/>';
+    H += '<line x1="' + (x0 + 4) + '" y1="' + (cy + ch * 0.35) + '" x2="' + (x0 + cw - 4) + '" y2="' + (cy + ch * 0.35) + '" stroke="' + reb + '" stroke-width="1.6" stroke-dasharray="4 3"/>';
+    H += dim(x0 - 10, cy, x0 - 10, cy + ch, trim(Math.round(e * 1000) / 10) + ' cm', 'v', txt, grn, 0);
+    // Ejes
+    H += '<text x="' + (x0 + pw / 2) + '" y="' + (y0 + ph / 2 + 4) + '" text-anchor="middle" font-size="12" font-weight="700" fill="' + txt + '" style="paint-order:stroke;stroke:' + con + ';stroke-width:4px">' + fmt(L * A, 2) + ' m²</text>';
+    svg.innerHTML = H;
+    var cm = Math.round(e * 1000) / 10;
+    $('cap').textContent = 'Losa ' + trim(A) + ' × ' + trim(L) + ' m · ' + trim(cm) + ' cm';
+    $('sub').textContent = 'f\'c ' + fc.value + ' Kg/cm² · malla cada ' + trim(sp * 100) + ' cm (referencial) · ' + fmt(L * A * e, 2) + ' m³';
+  }
+  function trim(n) { return String(Math.round(n * 100) / 100); }
+  function dim(x1, y1, x2, y2, label, dir, col, acc, off, right) {
+    var o = '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="' + acc + '" stroke-width="1.6"/>';
+    var a = 5;
+    if (dir === 'h') {
+      o += '<path d="M' + (x1 + a) + ' ' + (y1 - 3) + 'L' + x1 + ' ' + y1 + 'L' + (x1 + a) + ' ' + (y1 + 3) + '" fill="none" stroke="' + acc + '" stroke-width="1.6"/>';
+      o += '<path d="M' + (x2 - a) + ' ' + (y2 - 3) + 'L' + x2 + ' ' + y2 + 'L' + (x2 - a) + ' ' + (y2 + 3) + '" fill="none" stroke="' + acc + '" stroke-width="1.6"/>';
+      o += '<text x="' + ((x1 + x2) / 2) + '" y="' + (y1 - 5 + off) + '" text-anchor="middle" font-size="12" font-weight="700" fill="' + col + '">' + label + '</text>';
+    } else {
+      o += '<path d="M' + (x1 - 3) + ' ' + (y1 + a) + 'L' + x1 + ' ' + y1 + 'L' + (x1 + 3) + ' ' + (y1 + a) + '" fill="none" stroke="' + acc + '" stroke-width="1.6"/>';
+      o += '<path d="M' + (x2 - 3) + ' ' + (y2 - a) + 'L' + x2 + ' ' + y2 + 'L' + (x2 + 3) + ' ' + (y2 - a) + '" fill="none" stroke="' + acc + '" stroke-width="1.6"/>';
+      var tx = right ? x1 + 8 : x1 - 6, anc = right ? 'start' : 'end';
+      o += '<text x="' + tx + '" y="' + ((y1 + y2) / 2 + 4) + '" text-anchor="' + anc + '" font-size="12" font-weight="700" fill="' + col + '">' + label + '</text>';
+    }
+    return o;
+  }
+
+  ['esp', 'largo', 'ancho', 'desp'].forEach(function (i) { $(i).addEventListener('input', calc); });
+  fc.addEventListener('change', calc);
+
+  $('btn-print').addEventListener('click', function () { window.print(); });
+  $('btn-copy').addEventListener('click', function () {
+    if (!last) return;
+    var x = last, t = 'Losa ' + trim(x.A) + ' × ' + trim(x.L) + ' m · ' + trim(x.e * 100) + " cm · f'c " + x.fc + ' Kg/cm²\nVolumen: ' + f2(x.V) + ' m³' + (x.d ? ' (+' + x.d + '% desperdicio = ' + f2(x.Vd) + ' m³)' : '') +
+      '\nCemento: ' + f2(x.r.cem) + ' bolsas — ' + x.cur + f2(x.c.cem) +
+      '\nArena: ' + f2(x.r.are) + ' m³ — ' + x.cur + f2(x.c.are) +
+      '\nGrava: ' + f2(x.r.gra) + ' m³ — ' + x.cur + f2(x.c.gra) +
+      '\nAgua: ' + f2(x.r.agu) + ' lt — ' + x.cur + f2(x.c.agu) +
+      '\nTotal: ' + x.cur + f2(x.c.tot);
+    var b = $('btn-copy');
+    (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { b.textContent = '¡Copiado!'; }, function () { b.textContent = 'No se pudo copiar'; });
+    setTimeout(function () { b.textContent = 'Copiar resultados'; }, 1600);
+  });
+
+  calc();
+})();
+</script>
+</body>
+</html>
