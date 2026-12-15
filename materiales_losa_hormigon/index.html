@@ -37,8 +37,8 @@
   main { max-width:1080px; margin:0 auto; padding:22px 16px 50px; }
   .hero { font-size:26px; font-weight:800; margin:0 0 16px; }
   .hero span { color:var(--green); }
-  .grid { display:grid; grid-template-columns:minmax(300px,1fr) minmax(300px,1fr); gap:18px; align-items:start; }
-  @media (max-width:820px){ .grid { grid-template-columns:1fr; } }
+  .grid { display:grid; grid-template-columns:minmax(270px,1fr) minmax(300px,1.25fr) minmax(270px,1fr); gap:18px; align-items:start; }
+  @media (max-width:1000px){ .grid { grid-template-columns:1fr; } }
 
   .win { background:var(--card); border:1px solid var(--border); border-radius:10px; box-shadow:var(--shadow); overflow:hidden; }
   .win-h { background:#243447; color:#fff; padding:8px 14px; font-size:13px; font-weight:600; display:flex; align-items:center; gap:8px; }
@@ -47,7 +47,7 @@
   .win-b { padding:16px 18px 18px; }
   .sec { color:var(--muted); font-size:15px; margin-bottom:8px; }
 
-  .row { display:grid; grid-template-columns:110px 1fr 54px; align-items:center; gap:10px; margin:7px 0; }
+  .row { display:grid; grid-template-columns:96px 1fr 54px; align-items:center; gap:10px; margin:7px 0; }
   .row label { text-align:right; font-weight:600; font-size:15px; }
   .row .u { color:var(--muted); font-size:14px; }
   input[type=number], select, .ro {
@@ -59,11 +59,13 @@
   .ro { background:var(--out); color:var(--text); }
   select { text-align:left; }
 
-  .results { margin-top:18px; }
-  .cols { display:grid; grid-template-columns:1fr 1fr; gap:22px; }
-  @media (max-width:560px){ .cols { grid-template-columns:1fr; } }
+  .cols { display:block; }
+  .cols > div + div { margin-top:16px; }
+  .pr { margin-top:14px; padding-top:12px; border-top:1px dashed var(--border); }
+  .pr .row { grid-template-columns:96px 1fr 70px; }
+  .pr input[type=text] { width:100%; padding:7px 10px; text-align:right; border:1.5px solid var(--border); border-radius:5px; background:var(--card); color:var(--text); font:600 15px 'Segoe UI',system-ui,sans-serif; }
   .cols h3 { margin:0 0 6px; font-size:15px; font-weight:500; color:var(--muted); }
-  .res { display:grid; grid-template-columns:72px 1fr 48px; align-items:center; gap:8px; margin:6px 0; }
+  .res { display:grid; grid-template-columns:72px 1fr 54px; align-items:center; gap:8px; margin:6px 0; }
   .res b { font-weight:600; font-size:15px; }
   .res .ro { background:var(--out); }
   .res .ro.hl { background:var(--greenbg); border-color:var(--green); box-shadow:0 0 0 1px var(--green) inset; }
@@ -120,10 +122,17 @@
           <div class="row"><label>Volumen</label><div class="ro" id="vol">1.00</div><span class="u">m³</span></div>
           <div class="row"><label for="desp">Desperdicio</label><input id="desp" type="number" min="0" max="50" step="1" value="0"><span class="u">%</span></div>
           <div class="err" id="err" role="alert"></div>
+          <div class="pr">
+            <div class="sec">Precios unitarios</div>
+            <div class="row"><label for="p-cem">Cemento</label><input id="p-cem" type="number" min="0" step="0.01"><span class="u">/ bolsa</span></div>
+            <div class="row"><label for="p-are">Arena</label><input id="p-are" type="number" min="0" step="0.01"><span class="u">/ m³</span></div>
+            <div class="row"><label for="p-gra">Grava</label><input id="p-gra" type="number" min="0" step="0.01"><span class="u">/ m³</span></div>
+            <div class="row"><label for="p-agu">Agua</label><input id="p-agu" type="number" min="0" step="0.0001"><span class="u">/ lt</span></div>
+            <div class="row"><label for="p-cur">Moneda</label><input id="p-cur" type="text" maxlength="5"><span class="u"></span></div>
+          </div>
         </div>
       </section>
     </div>
-
     <div>
       <div class="fig" id="fig">
         <svg id="svg" viewBox="0 0 400 320" role="img" aria-label="Figura de la losa con sus dimensiones"></svg>
@@ -131,45 +140,39 @@
         <div class="sub" id="sub"></div>
       </div>
     </div>
+    <div>
+  <section class="win results" aria-labelledby="t-res">
+      <div class="win-h"><span class="logo">CM</span><span id="t-res">Losa de concreto armado · Resultados</span></div>
+      <div class="win-b">
+        <div class="cols">
+          <div>
+            <h3>Materiales Concreto</h3>
+            <div class="res"><b>Cemento</b><div class="ro hl" id="r-cem">0</div><span class="u">bolsas</span></div>
+            <div class="res"><b>Arena</b><div class="ro" id="r-are">0</div><span class="u">m³</span></div>
+            <div class="res"><b>Grava</b><div class="ro" id="r-gra">0</div><span class="u">m³</span></div>
+            <div class="res"><b>Agua</b><div class="ro" id="r-agu">0</div><span class="u">lt</span></div>
+          </div>
+          <div>
+            <h3>Costos</h3>
+            <div class="res"><b>Cemento</b><div class="ro hl" id="c-cem">0</div><span class="u" data-cur>$</span></div>
+            <div class="res"><b>Arena</b><div class="ro" id="c-are">0</div><span class="u" data-cur>$</span></div>
+            <div class="res"><b>Grava</b><div class="ro" id="c-gra">0</div><span class="u" data-cur>$</span></div>
+            <div class="res"><b>Agua</b><div class="ro" id="c-agu">0</div><span class="u" data-cur>$</span></div>
+            <div class="res total"><b>Total</b><div class="ro hl" id="c-tot">0</div><span class="u" data-cur>$</span></div>
+          </div>
+        </div>
+        <div class="btns">
+          <button class="pri" id="btn-copy" type="button">Copiar resultados</button>
+          <button id="btn-print" type="button">Imprimir</button>
+        </div>
+      </div>
+    </section>
+    </div>
   </div>
 
-  <section class="win results" aria-labelledby="t-res">
-    <div class="win-h"><span class="logo">CM</span><span id="t-res">Losa de concreto armado · Resultados</span></div>
-    <div class="win-b">
-      <div class="cols">
-        <div>
-          <h3>Materiales Concreto</h3>
-          <div class="res"><b>Cemento</b><div class="ro hl" id="r-cem">0</div><span class="u">bolsas</span></div>
-          <div class="res"><b>Arena</b><div class="ro" id="r-are">0</div><span class="u">m³</span></div>
-          <div class="res"><b>Grava</b><div class="ro" id="r-gra">0</div><span class="u">m³</span></div>
-          <div class="res"><b>Agua</b><div class="ro" id="r-agu">0</div><span class="u">lt</span></div>
-        </div>
-        <div>
-          <h3>Costos</h3>
-          <div class="res"><b>Cemento</b><div class="ro hl" id="c-cem">0</div><span class="u" data-cur>$</span></div>
-          <div class="res"><b>Arena</b><div class="ro" id="c-are">0</div><span class="u" data-cur>$</span></div>
-          <div class="res"><b>Grava</b><div class="ro" id="c-gra">0</div><span class="u" data-cur>$</span></div>
-          <div class="res"><b>Agua</b><div class="ro" id="c-agu">0</div><span class="u" data-cur>$</span></div>
-          <div class="res total"><b>Total</b><div class="ro hl" id="c-tot">0</div><span class="u" data-cur>$</span></div>
-        </div>
-      </div>
-      <div class="btns">
-        <button class="pri" id="btn-copy" type="button">Copiar resultados</button>
-        <button id="btn-print" type="button">Imprimir</button>
-      </div>
-    </div>
-  </section>
-
   <details>
-    <summary>Dosificaciones y precios (editables)</summary>
+    <summary>Dosificaciones por m³ (editables)</summary>
     <div class="adv">
-      <div class="prices">
-        <div><label for="p-cem">Cemento (por bolsa)</label><input id="p-cem" type="number" min="0" step="0.01"></div>
-        <div><label for="p-are">Arena (por m³)</label><input id="p-are" type="number" min="0" step="0.01"></div>
-        <div><label for="p-gra">Grava (por m³)</label><input id="p-gra" type="number" min="0" step="0.01"></div>
-        <div><label for="p-agu">Agua (por litro)</label><input id="p-agu" type="number" min="0" step="0.0001"></div>
-        <div><label for="p-cur">Símbolo de moneda</label><input id="p-cur" type="text" maxlength="5" style="width:100%;padding:7px 10px;text-align:right;border:1.5px solid var(--border);border-radius:5px;background:var(--card);color:var(--text);font:600 15px inherit"></div>
-      </div>
       <table>
         <thead><tr><th>f'c (Kg/cm²)</th><th>Cemento (bolsas/m³)</th><th>Arena (m³/m³)</th><th>Grava (m³/m³)</th><th>Agua (lt/m³)</th></tr></thead>
         <tbody id="dos"></tbody>
