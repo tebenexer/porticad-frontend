@@ -98,6 +98,13 @@
     "color": "#a78bfa",
     "icon": "<rect x=\"2\" y=\"7\" width=\"20\" height=\"10\" rx=\"2\"/><line x1=\"2\" y1=\"12\" x2=\"22\" y2=\"12\"/><line x1=\"7\" y1=\"7\" x2=\"7\" y2=\"17\"/><line x1=\"12\" y1=\"7\" x2=\"12\" y2=\"17\"/><line x1=\"17\" y1=\"7\" x2=\"17\" y2=\"17\"/>",
     "href": "https://porticad.app/losas_hormigon"
+   },
+   {
+    "name": "Diseño de Losas Macizas",
+    "desc": "Una y dos direcciones · método directo · CDCRD / ACI 318",
+    "color": "#a78bfa",
+    "icon": "<rect x=\"2\" y=\"7\" width=\"20\" height=\"10\" rx=\"2\"/><path d=\"M5 14h14M5 14v-3M19 14v-3\"/>",
+    "href": "https://porticad.app/diseno_losas_macizas"
    }
   ]
  },
