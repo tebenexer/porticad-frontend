@@ -45,6 +45,18 @@ label.c{display:flex;gap:8px;font-size:13px;margin-top:8px;align-items:flex-star
 [hidden]{display:none!important}
 </style>
 <style>
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-bottom:12px}
+.seg button{padding:7px 6px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:13px system-ui,sans-serif;cursor:pointer}
+.seg button.on{background:var(--acc);border-color:var(--acc);color:var(--bg);font-weight:600}
+#form legend{display:none}
+.ptabs{display:flex;gap:6px;margin-bottom:10px}
+.ptabs button{flex:1;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit;cursor:pointer}
+.ptabs button.on{background:var(--acc);border-color:var(--acc);color:var(--bg);font-weight:600}
+.arm .seg{margin-bottom:6px}.arm .seg.tres{grid-template-columns:1fr 1fr}
+.arm h3{font-size:13.5px;margin:16px 0 6px}
+.arm svg{width:100%;height:auto;max-width:none;display:block;margin:8px 0}
+.arm td,.arm th{white-space:normal;padding:6px 4px;font-size:12.5px}
+.arm ul{padding-left:18px;margin:6px 0}
 #planbox,.split{display:none}
 main{max-width:none;margin:0;padding:12px 16px 40px 0;grid-template-columns:var(--w1,300px) 12px minmax(0,1fr);gap:0}
 body.d2 main{grid-template-columns:var(--w1,300px) 12px var(--w2,480px) 12px minmax(0,1fr)}
@@ -73,13 +85,14 @@ body.d2 #planbox{height:calc(100vh - var(--hh,110px) - 20px);height:calc(100dvh 
 @media(max-width:1100px){main,body.d2 main{grid-template-columns:minmax(0,1fr);padding:12px 16px 40px;gap:14px}#form{border-left:1px solid var(--line);border-radius:10px}.split[data-v="--w1"],body.d2 .split{display:none}body.d2 #planbox{position:static}}
 </style>
 <main><form class="card" id="form" onsubmit="return false">
-<fieldset class="p1"><legend>Geometría</legend>
+<div class="seg" id="ftabs"><button type="button" data-f="geo">Geometría</button><button type="button" data-f="car">Cargas</button><button type="button" data-f="mat">Materiales y sección</button><button type="button" data-f="met" class="m2">Método</button></div>
+<fieldset class="p1" data-g="geo"><legend>Geometría</legend>
 <label class="f">Condición de apoyo<select id="cond"><option value="simple">Simplemente apoyada</option><option value="ext" selected>Un extremo continuo (vano exterior)</option><option value="int">Ambos extremos continuos</option><option value="vol">Voladizo</option></select></label>
 <label class="f" id="nspw">Número de vanos<select id="nsp"><option value="2">2 vanos</option><option value="3" selected>3 o más</option></select></label>
 <label class="f">Luz entre ejes, o vuelo (m)<input id="L" type="number" value="4" step="0.05" min="0.3"></label>
 <label class="f">Ancho del apoyo (cm)<input id="bs" type="number" value="25" min="0"></label>
 </fieldset>
-<fieldset class="p2" hidden><legend>Geometría</legend>
+<fieldset class="p2" data-g="geo" hidden><legend>Geometría</legend>
 <label class="f">Sistema<select id="sys"><option value="vigas">Vigas en todos los lados</option><option value="borde">Sin vigas interiores, con viga de borde</option><option value="sin">Sin vigas</option></select></label>
 <label class="f">Luz en X, entre ejes (m)<input id="Lx" type="number" value="6" step="0.05" min="1"></label>
 <label class="f">Luz en Y, entre ejes (m)<input id="Ly" type="number" value="5" step="0.05" min="1"></label>
@@ -89,19 +102,19 @@ body.d2 #planbox{height:calc(100vh - var(--hh,110px) - 20px);height:calc(100dvh 
 <div id="vigas"><label class="f">Viga, ancho (cm)<input id="bw" type="number" value="25" min="10"></label>
 <label class="f">Viga, altura total incluyendo losa (cm)<input id="hb" type="number" value="50" min="15"></label></div>
 </fieldset>
-<fieldset><legend>Cargas</legend>
+<fieldset data-g="car"><legend>Cargas</legend>
 <label class="f">Muerta adicional: acabados, pañete, tabiques (kg/m²)<input id="sd" type="number" value="200" min="0"></label>
 <label class="f">Viva (kg/m²)<input id="lv" type="number" value="200" min="0"></label>
 <label class="f">Peso específico del hormigón armado (kg/m³)<input id="gc" type="number" value="2400" min="1800"></label>
 </fieldset>
-<fieldset><legend>Materiales y sección</legend>
+<fieldset data-g="mat"><legend>Materiales y sección</legend>
 <label class="f">f'c (kg/cm²)<input id="fc" type="number" value="240" step="10" min="175"></label>
 <label class="f">Acero<select id="fy"><option value="280">Grado 40 (280 MPa)</option><option value="420" selected>Grado 60 (420 MPa)</option><option value="550">Grado 80 (550 MPa)</option></select></label>
 <label class="f">Barra<select id="bar"><option value="3" selected>#3 (3/8")</option><option value="4">#4 (1/2")</option><option value="5">#5 (5/8")</option><option value="6">#6 (3/4")</option></select></label>
 <label class="f">Recubrimiento (mm, mínimo 20 en interior)<input id="rec" type="number" value="20" min="20"></label>
 <label class="f">Espesor h (cm). Vacío = automático<input id="h" type="number" placeholder="automático" min="5"></label>
 </fieldset>
-<fieldset class="p2" hidden><legend>Confirma para usar el método directo</legend>
+<fieldset class="p2" data-g="met" hidden><legend>Confirma para usar el método directo</legend>
 <label class="c"><input type="checkbox" id="k1" checked>Hay 3 o más vanos continuos en cada dirección</label>
 <label class="c"><input type="checkbox" id="k2" checked>Luces contiguas no difieren más de 1/3 de la mayor</label>
 <label class="c"><input type="checkbox" id="k3" checked>Columnas desalineadas no más del 10% de la luz</label>
@@ -233,15 +246,16 @@ function dir(ax,h,p,d){
   else{const C={vigas:[.16,.57,.70],borde:[.30,.50,.70],sin:[.26,.52,.70]}[p.sys],E=i=>[`Negativo exterior (${sd[i]})`,C[0],'ext'],I=i=>[`Negativo interior (${sd[i]})`,C[2],'int'],P=['Positivo',C[1],'pos'];secs=e0?[I(0),P,E(1)]:[E(0),P,I(1)]}
   const wcs=2*Math.min(.25*l1,.25*l2),wm=l2-wcs,share=beams?.85*Math.min(pp,1):0,bwm=beams?p.bw/100:0;
   const stem=beams?1.2*p.gc*p.bw/100*(p.hb-h)/100/1000:0;
-  let rows='',bad=0,As=0;
+  let rows='',bad=0,As=0;const data=[];
   for(const [nm,co,kind] of secs){
     const M=Mo*co,pc=csPct(kind,pp,l2/l1,bt)/100,Mcs=M*pc,Ms=Mcs*(1-share),Mm=M-Mcs,wsl=wcs-bwm;
     rows+=`<tr class="g"><td colspan="6">${nm}: ${f(M)} t·m (${f(co*100,0)}% de Mo), ${f(pc*100,0)}% a franja de columna</td></tr>`;
     const A=steelRow(`Franja de columna (${f(wsl)} m), por metro`,Ms/wsl,100,d,h,p,2),B=steelRow(`Franja central (${f(wm)} m), por metro`,Mm/wm,100,d,h,p,2);
+    data.push({nm,kind,col:{Mu:Ms/wsl,r:A.r,w:wsl},mid:{Mu:Mm/wm,r:B.r,w:wm}});
     rows+=A.html+B.html;bad|=A.bad|B.bad;As=Math.max(As,A.r.Ap||0);
     if(beams)rows+=`<tr><td>Viga (incluye peso del alma)</td><td>${f(Mcs*share+stem*ln*ln/8*co)}</td><td colspan="4" style="text-align:left">Momento para diseñar la viga</td></tr>`;
   }
-  return{l1,l2,ln,Mo,pp,bt,wcs,wm,share,rows,As,a1}
+  return{l1,l2,ln,Mo,pp,bt,wcs,wm,share,rows,As,a1,data,d,e0,e1,sd}
 }
 function plan(p){
   const W=400,sc=W/Math.max(p.Lx,p.Ly),w=p.Lx*sc,hh=p.Ly*sc,m=62,x0=m,y0=m,cs=.25*Math.min(p.Lx,p.Ly)*sc,cw=p.cx/100*sc,ch=p.cy/100*sc,e=34;
@@ -255,7 +269,85 @@ function plan(p){
   for(const [a,b] of [[0,0],[1,0],[0,1],[1,1]])s+=`<rect x="${x0+a*w-cw/2}" y="${y0+b*hh-ch/2}" width="${cw}" height="${ch}" fill="var(--ink)"/>`;
   s+=t(x0+w/2,16,'Lx = '+p.Lx+' m')+t(14,y0+hh/2,'Ly = '+p.Ly+' m',`transform="rotate(-90 14 ${y0+hh/2})"`)+t(x0+w/2,y0+hh/2,'franjas centrales')+'</svg></div>';
   const b=(k,n,c,r)=>`<button type="button" class="sw" role="switch" data-e="${k}" aria-checked="${p[k]}" aria-label="Borde ${n} continuo" style="grid-column:${c};grid-row:${r}"><small>${n}</small><i></i>${p[k]?'Continuo':'Discontinuo'}</button>`;
-  return card('Planta del paño',`<div class="pl">${b('eT','Superior',2,1)}${b('eL','Izquierdo',1,2)}${s}${b('eR','Derecho',3,2)}${b('eB','Inferior',2,3)}</div><p class="note">Toca el switch de cada borde. Rayado: la losa continúa en el paño vecino. Línea gruesa: borde discontinuo. Sombreado: medias franjas de columna.</p>`)
+  return (`<div class="pl">${b('eT','Superior',2,1)}${b('eL','Izquierdo',1,2)}${s}${b('eR','Derecho',3,2)}${b('eB','Inferior',2,3)}</div><p class="note">Toca el switch de cada borde. Rayado: la losa continúa en el paño vecino. Línea gruesa: borde discontinuo. Sombreado: medias franjas de columna.</p>`)
+}
+let LAST=null,V={v:'planta',d:'X',s:'col',b:'rect'},ftab='geo';
+function phiMn(r,d,p){const fc=p.fc*K,a=r.Ap*100*p.fy/(.85*fc*1000);return .9*r.Ap*100*p.fy*(d*10-a/2)/G/1e6}
+function armado(p){
+  const bt=(g,k,t)=>`<button type="button" data-k="${g}" data-val="${k}" class="${V[g]==k?'on':''}">${t}</button>`;
+  let o=`<div class="seg">${bt('d','X','Acero en X')}${bt('d','Y','Acero en Y')}</div><div class="seg">${bt('s','col','Franja de columna')}${bt('s','mid','Franja central')}</div><div class="seg">${bt('b','rect','Barras rectas')}${bt('b','cam','Con camellos')}</div>`;
+  if(!LAST)return o+'<p class="msg">Revisa los datos de entrada para ver el armado.</p>';
+  if(!LAST.ok)return o+'<p class="msg e">Hay una dirección con los dos bordes discontinuos: el método directo no aplica y no hay armado que mostrar.</p>';
+  const R=LAST[V.d],h=LAST.h,D=R.data.map(x=>({nm:x.nm,kind:x.kind,...x[V.s]}));
+  if(D.some(x=>!(x.r.s>0)))return o+'<p class="msg e">La sección es insuficiente en esta franja. Aumenta el espesor h.</p>';
+  const two=D.length==2,L=D[0],P=D[1],Rr=two?D[0]:D[2],ends=[{t:L,c:R.e0,n:R.sd[0]},{t:Rr,c:R.e1,n:R.sd[1]}];
+  const col=V.s=='col',noCam=col&&p.sys!='vigas',cam=V.b=='cam'&&!noCam,ln=R.ln,ab=BAR[p.bar][0],nb='#'+p.bar;
+  const fs=x=>(x%1?x.toFixed(1):x)+' cm';
+  const topLen=col?.30:.22;
+  ends.forEach(e=>{
+    e.k=cam?(e.c?1/5:1/7):topLen;
+    if(cam){e.Ac=ab*100/(2*P.r.s)*(e.c?2:1);const def=e.t.r.As-e.Ac;
+      e.bs=def>.01?Math.floor(Math.min(ab*100/def,Math.min(2*h,45))/2.5)*2.5:0;
+      e.Ap=e.Ac+(e.bs?ab*100/e.bs:0)}
+    else e.Ap=e.t.r.Ap;
+    e.phi=phiMn({Ap:e.Ap},R.d,p);
+  });
+  const phiP=phiMn(P.r,R.d,p);
+  // dibujo
+  const W=560,x0=70,x1=490,w=x1-x0,yT=218,yB=290,t=(x,y,c,a='middle',z=12,f='var(--ink)')=>`<text x="${x}" y="${y}" font-size="${z}" fill="${f}" text-anchor="${a}">${c}</text>`;
+  const ln_=(d,c='var(--acc)',sw=2.5,x='')=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${sw}" stroke-linejoin="round" ${x}/>`;
+  let g=`<svg viewBox="0 0 ${W} 410" role="img" aria-label="Detalle de armado">`;
+  // diagrama de momentos
+  const M0=92,mx=Math.max(L.Mu,P.Mu,Rr.Mu)||1,sc=58/mx,yl=M0-L.Mu*sc,yr=M0-Rr.Mu*sc,yp=M0+P.Mu*sc,cy=2*yp-(yl+yr)/2;
+  g+=t(W/2,14,'Momentos de diseño Mu (t·m por metro)','middle',12,'var(--mut)')+ln_(`M${x0} ${M0}H${x1}`,'var(--line)',1)+`<path d="M${x0} ${M0}V${yl}Q${(x0+x1)/2} ${cy} ${x1} ${yr}V${M0}Z" fill="var(--soft)" stroke="var(--acc)" stroke-width="1.5"/>`;
+  g+=t(x0-6,yl+4,'−'+f(L.Mu),'end')+t(x1+6,yr+4,'−'+f(Rr.Mu),'start')+t(W/2,yp+16,'+'+f(P.Mu));
+  // losa y apoyos
+  g+=`<rect x="${x0}" y="${yT}" width="${w}" height="${yB-yT}" fill="var(--soft)" stroke="var(--ink)"/>`;
+  [[x0,-1,ends[0]],[x1,1,ends[1]]].forEach(([x,q,e])=>{
+    g+=`<rect x="${q<0?x-42:x}" y="${yT}" width="42" height="${yB-yT+42}" fill="var(--line)" stroke="var(--ink)"/>`;
+    if(e.c)g+=`<rect x="${q<0?x-68:x+42}" y="${yT}" width="26" height="${yB-yT}" fill="var(--soft)" stroke="var(--ink)" stroke-dasharray="4 3"/>`;
+    g+=t(x+q*21,yB+58,e.c?'continuo':'discontinuo','middle',10.5,'var(--mut)');
+  });
+  const a=x0+ends[0].k*w,b=x1-ends[1].k*w,yt=yT+12,yb=yB-12,rise=yb-yt;
+  g+=ln_(`M${x0-26} ${yb}H${x1+26}`);
+  if(cam){
+    const oL=ends[0].c?`M${x0-60} ${yt}`:`M${x0-30} ${yt+22}V${yt}`,oR=ends[1].c?`H${x1+60}`:`H${x1+30}v22`;
+    g+=ln_(`${oL}H${a}L${a+rise} ${yb-5}H${b-rise}L${b} ${yt}${oR}`,'var(--bad)');
+    ends.forEach((e,i)=>{if(e.bs){const X0=i?x1:x0,q=i?-1:1;g+=ln_(`M${X0-q*30} ${yt-6}H${X0+q*.25*w}`,'var(--ok)',2.5,'stroke-dasharray="7 4"')}});
+  }else ends.forEach((e,i)=>{const X0=i?x1:x0,q=i?-1:1;g+=ln_(e.c?`M${X0-q*60} ${yt}H${X0+q*e.k*w}`:`M${X0-q*30} ${yt+22}V${yt}H${X0+q*e.k*w}`)});
+  g+=t(W/2,(yT+yB)/2+4,'h = '+h+' cm   ·   d = '+f(R.d,1)+' cm','middle',11.5);
+  // cotas
+  const cota=(xa,xb,y,c)=>ln_(`M${xa} ${y}H${xb}M${xa} ${y-4}v8M${xb} ${y-4}v8`,'var(--mut)',1)+t((xa+xb)/2,y-5,c,'middle',11);
+  g+=cota(x0,a,yT-12,f(ends[0].k*ln)+' m')+cota(b,x1,yT-12,f(ends[1].k*ln)+' m')+cota(x0,x1,370,'luz libre ln = '+f(ln)+' m');
+  g+=t(W/2,398,`Inferior: ${nb} @ ${fs(P.r.s)}`+(cam?'  (1 sí y 1 no se camella)':''),'middle',12.5);
+  o+=g+'</svg>';
+  if(V.b=='cam'&&noCam)o+='<p class="msg e">Sin vigas interiores, el acero inferior de la franja de columna debe ser continuo, así que aquí no se camella. Se muestran barras rectas.</p>';
+  const row=(n,Mu,arm,phi)=>`<tr><td>${n}</td><td>${f(Mu)}</td><td style="text-align:left">${arm}</td><td>${f(phi)}</td><td class="${phi>=Mu-.005?'ok':'bad'}">${phi>=Mu-.005?'Cumple':'No cumple'}</td></tr>`;
+  const topTxt=e=>cam?`camellos ${nb} @ ${fs(e.c?P.r.s:2*P.r.s)}`+(e.bs?` + bastones ${nb} @ ${fs(e.bs)}`:''):`${nb} @ ${fs(e.t.r.s)}`;
+  o+=`<h3>Momentos y acero (por metro, franja de ${f(P.w)} m)</h3><div class="tw"><table><thead><tr><th>Zona</th><th>Mu t·m</th><th style="text-align:left">Armado</th><th>Soporta φMn t·m</th><th></th></tr></thead><tbody>`;
+  o+=row(`Negativo ${ends[0].n}`,L.Mu,topTxt(ends[0]),ends[0].phi)+row('Positivo',P.Mu,`${nb} @ ${fs(P.r.s)}`,phiP)+row(`Negativo ${ends[1].n}`,Rr.Mu,topTxt(ends[1]),ends[1].phi)+'</tbody></table></div>';
+  const li=[];
+  li.push(`Barras en la franja de ${f(P.w)} m: unas ${Math.ceil(P.w*100/P.r.s)+1} inferiores.`);
+  if(cam){
+    li.push(`Camello: se levanta una barra de por medio, a 45°, llegando arriba a ${f(ends[0].k*ln)} m de la cara ${ends[0].n==R.sd[0]?'del apoyo '+ends[0].n:''} y a ${f(ends[1].k*ln)} m de la del apoyo ${ends[1].n}.`);
+    li.push(`Altura del camello: unos ${f(h-2*p.rec/10-BAR[p.bar][1]/10,1)} cm (h menos los dos recubrimientos y un diámetro).`);
+    li.push('En un apoyo continuo se cuentan los camellos de los dos paños, suponiendo que el vecino se arma igual. En uno discontinuo, solo los de este paño.');
+    if(ends.some(e=>e.bs))li.push('Bastones (línea verde): barras rectas adicionales arriba, donde los camellos no alcanzan para el negativo. Llévalos 0.25·ln dentro del paño.');
+    li.push('Las distancias ln/5 (continuo) y ln/7 (discontinuo) son de la práctica usual; ACI 318-14 ya no trae figura de barras camelladas. Verifícalas con tu diagrama de momentos.');
+  }else if(col){
+    li.push(`Superior: la mitad de las barras llega a 0.30·ln = ${f(.30*ln)} m desde la cara del apoyo y la otra mitad puede cortarse a 0.20·ln = ${f(.20*ln)} m.`);
+    li.push('Inferior: continuo en toda la franja, entrando al menos 15 cm en el apoyo.');
+  }else{
+    li.push(`Superior: todas las barras llegan a 0.22·ln = ${f(.22*ln)} m desde la cara del apoyo.`);
+    li.push(`Inferior: la mitad llega a los apoyos; la otra mitad puede cortarse a no más de 0.15·l = ${f(.15*R.l1)} m del eje de un apoyo continuo.`);
+  }
+  if(ends.some(e=>!e.c))li.push('En el borde discontinuo el acero superior termina en gancho dentro del apoyo y el inferior entra al menos 15 cm.');
+  li.push(`Recubrimiento: ${p.rec} mm. La barra de la luz corta va en la capa exterior.`);
+  return o+`<h3>Cómo interpretarlo</h3><ul class="note">${li.map(x=>`<li>${x}</li>`).join('')}</ul><p class="note">Esquema de referencia: a escala en horizontal y exagerado en vertical. Longitudes de corte típicas de ACI 318; revisa desarrollo y empalmes antes de llevarlo a plano.</p>`;
+}
+function box(p){
+  const b=(k,t)=>`<button type="button" data-k="v" data-val="${k}" class="${V.v==k?'on':''}">${t}</button>`;
+  return `<div class="card"><div class="ptabs">${b('planta','Planta')}${b('acero','Armado')}</div>${V.v=='planta'?plan(p):'<div class="arm">'+armado(p)+'</div>'}</div>`
 }
 function two(p){
   let h=p.h;
@@ -264,7 +356,7 @@ function two(p){
   const shortX=p.Lx<=p.Ly,X=dir('X',h,p,shortX?dout:din),Y=dir('Y',h,p,shortX?din:dout);
   const ratio=Math.max(p.Lx,p.Ly)/Math.min(p.Lx,p.Ly),al=alphas(h,p);
   let o=card('Resumen',kpis([['Espesor h',h+' cm'],['Espesor mínimo',f(hmin,1)+' cm'],['Carga mayorada wu',f(wu,3)+' t/m²'],['Mo en X',f(X.Mo)+' t·m'],['Mo en Y',f(Y.Mo)+' t·m']].concat(p.sys=='vigas'?[['αfm',f(al.m)]]:[])));
-  const okX=p.eL||p.eR,okY=p.eT||p.eB;
+  const okX=p.eL||p.eR,okY=p.eT||p.eB;LAST={X,Y,h,ok:okX&&okY};
   let ck=chk(okX,'Continuidad en X: al menos un borde continuo (izquierdo o derecho)')+chk(okY,'Continuidad en Y: al menos un borde continuo (superior o inferior)')+chk(h>=hmin-.01,`Espesor por control de deflexiones: ${h} cm ≥ ${f(hmin,1)} cm`)+chk(ratio<=2,`Relación de lados: ${f(ratio)} ≤ 2`)+chk(L<=2*D,`Viva ≤ 2 × muerta: ${f(L,0)} ≤ ${f(2*D,0)} kg/m²`)+chk(p.k1,'Tres o más vanos continuos en cada dirección')+chk(p.k2,'Luces contiguas no difieren más de 1/3')+chk(p.k3,'Columnas desalineadas no más del 10%');
   if(p.sys=='vigas'){const rr=al.x*p.Lx**2==0?0:(al.x*p.Ly**2)/(al.y*p.Lx**2);ck+=chk(rr>=.2&&rr<=5,`Rigidez relativa de vigas: 0.2 ≤ ${f(rr)} ≤ 5`);
     const sh=1.15*wu*(Math.min(p.Lx-p.cx/100,p.Ly-p.cy/100)/2-dout/100),Vc=vc1(Math.max(shortX?X.As:Y.As,.0018*100*h),100,dout,p);
@@ -285,16 +377,21 @@ function read(){const p={};document.querySelectorAll('#form input,#form select')
 function run(){
   const p=read();
   document.body.classList.toggle('d2',tab==2);
-  if(tab==2&&p.Lx>0&&p.Ly>0){const k=document.activeElement?.dataset?.e;const ph=plan(p);if(ph!==window._ph)$('planbox').innerHTML=window._ph=ph;if(k)document.querySelector(`[data-e=${k}]`)?.focus()}
-  document.querySelectorAll('.p1').forEach(e=>e.hidden=tab!=1);document.querySelectorAll('.p2').forEach(e=>e.hidden=tab!=2);
+  if(tab==1&&ftab=='met')ftab='geo';
+  document.querySelectorAll('fieldset[data-g]').forEach(e=>e.hidden=e.dataset.g!=ftab||(e.classList.contains('p1')&&tab!=1)||(e.classList.contains('p2')&&tab!=2));
+  document.querySelectorAll('[data-f]').forEach(b=>{b.className=(b.classList.contains('m2')?'m2 ':'')+(b.dataset.f==ftab?'on':'');if(b.dataset.f=='met')b.hidden=tab!=2});
   $('t1').className=tab==1?'on':'';$('t2').className=tab==2?'on':'';
   $('nspw').hidden=p.cond!='ext';$('vigas').hidden=p.sys=='sin';
   const need=tab==1?[p.L>0,p.cond=='simple'||p.cond=='vol'||p.L>p.bs/100]:[p.Lx>p.cx/100,p.Ly>p.cy/100,p.cx>0,p.cy>0,p.sys=='sin'||(p.bw>0&&p.hb>0)];
-  if(!need.every(x=>x)||!(p.fc>0&&p.gc>0)||p.rec<20||(p.h&&(p.h<6||(tab==2&&p.sys=='vigas'&&p.h>=p.hb)))){$('sum').replaceChildren();$('out').innerHTML=card('Revisa los datos','<p>Hay un valor vacío o fuera de rango (luces, apoyos, materiales, recubrimiento mínimo de 20 mm, o h mayor que la viga).</p>');return}
+  if(!need.every(x=>x)||!(p.fc>0&&p.gc>0)||p.rec<20||(p.h&&(p.h<6||(tab==2&&p.sys=='vigas'&&p.h>=p.hb)))){LAST=null;drawBox(p);$('sum').replaceChildren();$('out').innerHTML=card('Revisa los datos','<p>Hay un valor vacío o fuera de rango (luces, apoyos, materiales, recubrimiento mínimo de 20 mm, o h mayor que la viga).</p>');return}
   $('out').innerHTML=tab==1?one(p):two(p);
+  drawBox(p);
   const r=$('out').firstElementChild,k=r.querySelector('.kpis');$('sum').replaceChildren(k);r.remove();
 }
-$('planbox').addEventListener('click',e=>{const b=e.target.closest('[data-e]');if(b)$(b.dataset.e).click()});
+function drawBox(p){if(tab!=2||!(p.Lx>0&&p.Ly>0))return;const a=document.activeElement,q=a?.dataset?.e?`[data-e=${a.dataset.e}]`:a?.dataset?.k?`[data-k=${a.dataset.k}][data-val=${a.dataset.val}]`:null;
+  const ph=box(p);if(ph!==window._ph){$('planbox').innerHTML=window._ph=ph;if(q)$('planbox').querySelector(q)?.focus()}}
+$('planbox').addEventListener('click',e=>{const b=e.target.closest('[data-e]');if(b)return $(b.dataset.e).click();const k=e.target.closest('[data-k]');if(k){V[k.dataset.k]=k.dataset.val;run()}});
+$('ftabs').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(b){ftab=b.dataset.f;run()}});
 (()=>{const m=document.querySelector('main'),K='porticad_losas_columnas',lim={'--w1':[230,480],'--w2':[320,900]};let st={};
   try{st=JSON.parse(localStorage.getItem(K))||{}}catch(e){}
   const set=(k,v)=>{if(!lim[k]||!isFinite(v))return;st[k]=Math.round(Math.min(lim[k][1],Math.max(lim[k][0],v)));m.style.setProperty(k,st[k]+'px');try{localStorage.setItem(K,JSON.stringify(st))}catch(e){}};
