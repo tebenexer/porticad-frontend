@@ -56,7 +56,15 @@ body.d2 #planbox{display:block;position:sticky;top:calc(var(--hh,90px) + 8px);mi
 .split:hover::before,.split:focus-visible::before,.split.drag::before{background:var(--acc)}
 .split:focus-visible{outline:none}
 .pl{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px;align-items:center;justify-items:center}
-.pl svg{grid-column:2;grid-row:2;width:100%;max-height:60vh}
+.pl .dib{grid-column:2;grid-row:2;position:relative;align-self:stretch;justify-self:stretch;min-height:0;min-width:0}
+.pl .dib svg{position:absolute;inset:0;width:100%;height:100%;max-width:none}
+@media(min-width:1101px){
+body.d2 #planbox{height:calc(100vh - var(--hh,110px) - 20px);height:calc(100dvh - var(--hh,110px) - 20px)}
+#planbox .card{box-sizing:border-box;height:100%;margin:0;display:flex;flex-direction:column;overflow-y:auto}
+#planbox .pl{flex:1;min-height:340px;grid-template-rows:auto minmax(0,1fr) auto}
+#planbox .note{margin:8px 0 0}
+}
+@media(max-width:1100px){.pl .dib{aspect-ratio:1}}
 .sw{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 4px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:12px system-ui,sans-serif;cursor:pointer;width:76px}
 .sw i{width:34px;height:20px;border-radius:10px;background:var(--mut);position:relative;transition:background .15s}
 .sw i::after{content:"";position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:var(--card);transition:left .15s}
@@ -239,13 +247,13 @@ function plan(p){
   const W=400,sc=W/Math.max(p.Lx,p.Ly),w=p.Lx*sc,hh=p.Ly*sc,m=62,x0=m,y0=m,cs=.25*Math.min(p.Lx,p.Ly)*sc,cw=p.cx/100*sc,ch=p.cy/100*sc,e=34;
   const t=(x,y,s,x2='')=>`<text x="${x}" y="${y}" font-size="14" fill="var(--ink)" text-anchor="middle" ${x2}>${s}</text>`;
   const E={eT:[x0,y0-e,w,e,x0,y0,x0+w,y0],eB:[x0,y0+hh,w,e,x0,y0+hh,x0+w,y0+hh],eL:[x0-e,y0,e,hh,x0,y0,x0,y0+hh],eR:[x0+w,y0,e,hh,x0+w,y0,x0+w,y0+hh]};
-  let s=`<svg viewBox="0 0 ${w+2*m} ${hh+2*m}" role="img" aria-label="Planta del paño"><defs><pattern id="ht" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0V9" stroke="var(--acc)" stroke-opacity=".45"/></pattern></defs>
+  let s=`<div class="dib"><svg viewBox="0 0 ${w+2*m} ${hh+2*m}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Planta del paño"><defs><pattern id="ht" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0V9" stroke="var(--acc)" stroke-opacity=".45"/></pattern></defs>
   <rect x="${x0}" y="${y0}" width="${w}" height="${hh}" fill="var(--soft)" stroke="var(--ink)" stroke-opacity=".4"/>
   <g fill="var(--acc)" fill-opacity=".18"><rect x="${x0}" y="${y0}" width="${w}" height="${cs}"/><rect x="${x0}" y="${y0+hh-cs}" width="${w}" height="${cs}"/><rect x="${x0}" y="${y0}" width="${cs}" height="${hh}"/><rect x="${x0+w-cs}" y="${y0}" width="${cs}" height="${hh}"/></g>`;
   if(p.sys=='vigas')s+=`<rect x="${x0}" y="${y0}" width="${w}" height="${hh}" fill="none" stroke="var(--ink)" stroke-opacity=".25" stroke-width="${Math.max(4,p.bw/100*sc)}"/>`;
   for(const [k,v] of Object.entries(E))s+=p[k]?`<rect x="${v[0]}" y="${v[1]}" width="${v[2]}" height="${v[3]}" fill="url(#ht)"/><path d="M${v[4]} ${v[5]}L${v[6]} ${v[7]}" stroke="var(--acc)" stroke-width="2" stroke-dasharray="7 5"/>`:`<path d="M${v[4]} ${v[5]}L${v[6]} ${v[7]}" stroke="var(--ink)" stroke-width="5"/>`;
   for(const [a,b] of [[0,0],[1,0],[0,1],[1,1]])s+=`<rect x="${x0+a*w-cw/2}" y="${y0+b*hh-ch/2}" width="${cw}" height="${ch}" fill="var(--ink)"/>`;
-  s+=t(x0+w/2,16,'Lx = '+p.Lx+' m')+t(14,y0+hh/2,'Ly = '+p.Ly+' m',`transform="rotate(-90 14 ${y0+hh/2})"`)+t(x0+w/2,y0+hh/2,'franjas centrales')+'</svg>';
+  s+=t(x0+w/2,16,'Lx = '+p.Lx+' m')+t(14,y0+hh/2,'Ly = '+p.Ly+' m',`transform="rotate(-90 14 ${y0+hh/2})"`)+t(x0+w/2,y0+hh/2,'franjas centrales')+'</svg></div>';
   const b=(k,n,c,r)=>`<button type="button" class="sw" role="switch" data-e="${k}" aria-checked="${p[k]}" aria-label="Borde ${n} continuo" style="grid-column:${c};grid-row:${r}"><small>${n}</small><i></i>${p[k]?'Continuo':'Discontinuo'}</button>`;
   return card('Planta del paño',`<div class="pl">${b('eT','Superior',2,1)}${b('eL','Izquierdo',1,2)}${s}${b('eR','Derecho',3,2)}${b('eB','Inferior',2,3)}</div><p class="note">Toca el switch de cada borde. Rayado: la losa continúa en el paño vecino. Línea gruesa: borde discontinuo. Sombreado: medias franjas de columna.</p>`)
 }
@@ -277,7 +285,7 @@ function read(){const p={};document.querySelectorAll('#form input,#form select')
 function run(){
   const p=read();
   document.body.classList.toggle('d2',tab==2);
-  if(tab==2&&p.Lx>0&&p.Ly>0){const k=document.activeElement?.dataset?.e;$('planbox').innerHTML=plan(p);if(k)document.querySelector(`[data-e=${k}]`)?.focus()}
+  if(tab==2&&p.Lx>0&&p.Ly>0){const k=document.activeElement?.dataset?.e;const ph=plan(p);if(ph!==window._ph)$('planbox').innerHTML=window._ph=ph;if(k)document.querySelector(`[data-e=${k}]`)?.focus()}
   document.querySelectorAll('.p1').forEach(e=>e.hidden=tab!=1);document.querySelectorAll('.p2').forEach(e=>e.hidden=tab!=2);
   $('t1').className=tab==1?'on':'';$('t2').className=tab==2?'on':'';
   $('nspw').hidden=p.cond!='ext';$('vigas').hidden=p.sys=='sin';
