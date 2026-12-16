@@ -9,8 +9,8 @@
   document.documentElement.setAttribute('data-theme',t); })();
 </script>
 <style>
-:root{--bg:#eef1f2;--card:#fff;--ink:#1c262b;--mut:#5d6b72;--line:#d5dddf;--acc:#0b6e69;--soft:#e2f0ee;--ok:#1d7a3a;--bad:#b3362c;--warn:#8a5a00;--warnbg:#fcf1d8}
-html[data-theme=dark]{color-scheme:dark;--bg:#11171a;--card:#1a2327;--ink:#e4eaec;--mut:#9aaab1;--line:#33424a;--acc:#4fc1b9;--soft:#173432;--ok:#62c987;--bad:#f08078;--warn:#e8bd66;--warnbg:#3a3014}
+:root{--bg:#eef1f2;--card:#fff;--ink:#1c262b;--mut:#5d6b72;--line:#d5dddf;--acc:#1a5fa8;--soft:#d6e6f7;--ok:#1d7a3a;--bad:#b3362c;--warn:#8a5a00;--warnbg:#fcf1d8}
+html[data-theme=dark]{color-scheme:dark;--bg:#11171a;--card:#1a2327;--ink:#e4eaec;--mut:#9aaab1;--line:#33424a;--acc:#58a6ff;--soft:#16304f;--ok:#62c987;--bad:#f08078;--warn:#e8bd66;--warnbg:#3a3014}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .migas{display:flex;align-items:baseline;gap:8px;font-size:14px;color:var(--mut);margin-bottom:8px}
@@ -22,11 +22,11 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans
 header{position:sticky;top:0;z-index:10;background:var(--bg);border-bottom:1px solid var(--line);padding:12px 16px 10px}
 h1{font-size:22px;margin:0;text-align:center}header p{margin:4px auto 0;max-width:1208px;color:var(--mut)}
 header .migas{max-width:1208px;margin:0 auto 6px}
-.tabs{display:flex;gap:6px;max-width:1240px;margin:auto;padding:12px 16px 0;box-sizing:border-box}.tabs button{padding:9px 16px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);cursor:pointer;font:inherit}
+.tabs{display:flex;gap:6px;justify-content:center;margin-top:10px}.tabs button{padding:9px 16px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);cursor:pointer;font:inherit}
 .tabs button.on{background:var(--acc);border-color:var(--acc);color:var(--bg);font-weight:600}
 </style>
-<header><nav class="migas" aria-label="Ruta"><a href="/">PortiCAD</a><span>›</span><span>Multi-Tools</span><span>›</span><span>Diseño de Losas Macizas</span></nav><h1>Diseño de losas macizas monolíticas</h1><p>Criterios del CDCRD, completados con ACI 318 donde el código no trae el procedimiento. Los resultados se actualizan al escribir.</p></header>
-<div class="tabs"><button id="t1" class="on">Una dirección</button><button id="t2">Dos direcciones (método directo)</button></div>
+<header><nav class="migas" aria-label="Ruta"><a href="/">PortiCAD</a><span>›</span><span>Multi-Tools</span><span>›</span><span>Diseño de Losas Macizas</span></nav><h1>Diseño de losas macizas monolíticas</h1><div class="tabs"><button id="t1" class="on">En una Dirección</button><button id="t2">Dos Direcciones</button></div></header>
+
 <style>
 main{max-width:1240px;margin:auto;padding:12px 16px 40px;display:grid;grid-template-columns:320px minmax(0,1fr);gap:16px;align-items:start}
 @media(max-width:840px){main{grid-template-columns:minmax(0,1fr)}}
@@ -39,7 +39,7 @@ label.c{display:flex;gap:8px;font-size:13px;margin-top:8px;align-items:flex-star
 </style>
 <style>
 #planbox,.split{display:none}
-body.d2 header p,body.d2 header .migas,body.d2 .tabs{max-width:none;margin-left:0}
+body.d2 header .migas{max-width:none;margin-left:0}
 body.d2 main{max-width:none;margin:0;padding:12px 16px 40px 0;grid-template-columns:var(--w1,300px) 12px var(--w2,480px) 12px minmax(0,1fr);gap:0}
 body.d2 #form{border-left:0;border-radius:0 10px 10px 0;min-width:0}
 body.d2 #planbox{display:block;position:sticky;top:calc(var(--hh,90px) + 8px);min-width:0}
