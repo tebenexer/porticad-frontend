@@ -241,7 +241,8 @@ function one(p){
   o+=card('Verificaciones','<div class="tw"><table><tbody>'+chk(h>=hmin-.01,`Espesor por control de deflexiones: ${h} cm ≥ ${f(hmin,1)} cm`)+chk(Vu<=Vc,`Cortante a d del apoyo: Vu = ${f(Vu)} t ≤ φVc = ${f(Vc)} t`)+(c=='ext'||c=='int'?chk(L<=3*D,`Coeficientes de momento aplicables: viva ≤ 3 × muerta (${f(L,0)} ≤ ${f(3*D,0)})`):'')+'</tbody></table></div>'+(h<hmin-.01?'<div class="msg">Puedes usar un h menor solo si calculas las deflexiones y cumplen los límites.</div>':''));
   o+=card('Esquema',sec(c,h,p,rows,st));
   const det=vol?['Ancla el acero superior para desarrollar fy en el apoyo.']:['Extiende las barras al menos d o 12db más allá de donde dejan de necesitarse.',c=='simple'?'Lleva 1/3 del acero positivo hasta dentro del apoyo.':'Lleva 1/4 del acero positivo al menos 150 mm dentro del apoyo continuo.','1/4 del acero positivo debe ser continuo (integridad), anclado para desarrollar fy.'];
-  if(c=='ext'||c=='int')det.push(`1/3 del acero negativo debe pasar el punto de inflexión al menos ${f(Math.max(d,1.2*BAR[p.bar][1],ln*100/16),0)} cm.`);
+  if(c=='ext'||c=='int'){const a=M[0][1],b=M[2][1],A=largoNeg(a,b,0,ln,d,p,.25,wu),B=largoNeg(b,a,0,ln,d,p,.25,wu),n=c=='ext'?['exterior','interior']:['izquierdo','derecho'];
+    det.push(`Acero negativo, desde la cara del apoyo: ${f(A.L)} m en el ${n[0]} y ${f(B.L)} m en el ${n[1]}. Es el punto de inflexión más ${f(A.ext*100,0)} cm (el mayor de d, 12db y ln/16), y nunca menos de 0.25·ln. CDCRD 5.7.10.10 lo exige para al menos 1/3 del acero negativo.`);}
   return o+card('Detallado y alcance',`<ul class="note">${det.map(x=>`<li>${x}</li>`).join('')}<li>Carga gravitacional uniforme, concreto de peso normal, sin presfuerzo. Franja de 1 m.</li><li>Combinaciones: 1.4D y 1.2D + 1.6L. No incluye cargas puntuales, aberturas ni cálculo de flechas.</li><li>Los coeficientes de momento (1/8, 1/10, 1/11, 1/14…) son de ACI 318, para luces parecidas (diferencia ≤ 20%).</li><li>Separación máxima del acero de temperatura (5h, 450 mm) tomada de ACI 318.</li></ul>`);
 }
 function sec(c,h,p,rows,st){
@@ -325,6 +326,21 @@ function plan(p){
 }
 let LAST=null,V={v:'planta',d:'X',s:'col',b:'rect'},ftab='geo';
 function phiMn(r,d,p){const fc=p.fc*K,a=r.Ap*100*p.fy/(.85*fc*1000);return .9*r.Ap*100*p.fy*(d*10-a/2)/G/1e6}
+// Largo del acero negativo desde la cara del apoyo: punto de inflexión + mayor de d, 12db y ln/16 (CDCRD 5.7.10.10).
+// M0 es el negativo de este borde y M1 el del opuesto (t·m/m); nunca da menos que el largo típico typ·ln.
+function largoNeg(M0,M1,Mp,ln,d,p,typ,w){
+  if(!w)w=8*(Mp+(M0+M1)/2)/(ln*ln);
+  if(!(w>0&&ln>0))return{L:typ*ln};
+  const V0=w*ln/2+(M0-M1)/ln,D=V0*V0-2*w*M0,x=D>0?(V0-Math.sqrt(D))/w:ln/2;
+  const ext=Math.max(d/100,12*BAR[p.bar][1]/1000,ln/16);
+  return{x,ext,L:Math.min(ln,Math.ceil(Math.max(x+ext,typ*ln)*20-1e-6)/20)};
+}
+function largosDos(R,s,p){
+  const D=R.data,a=D[0][s].Mu,b=(D.length==3?D[2]:D[0])[s].Mu,m=D[1][s].Mu,typ=s=='col'?.30:.22;
+  if(p.sys!='vigas')return[{L:typ*R.ln},{L:typ*R.ln}];
+  const ln=R.l1-p.bw/100;
+  return[largoNeg(a,b,m,ln,R.d,p,typ),largoNeg(b,a,m,ln,R.d,p,typ)];
+}
 function armado(p){
   const bt=(g,k,t)=>`<button type="button" data-k="${g}" data-val="${k}" class="${V[g]==k?'on':''}">${t}</button>`;
   let o=`<div class="seg">${bt('d','X','Acero en X')}${bt('d','Y','Acero en Y')}</div><div class="seg">${bt('s','col','Franja de columna')}${bt('s','mid','Franja central')}</div><div class="seg">${bt('b','rect','Barras rectas')}${bt('b','cam','Con camellos')}</div>`;
@@ -335,9 +351,9 @@ function armado(p){
   const two=D.length==2,L=D[0],P=D[1],Rr=two?D[0]:D[2],ends=[{t:L,c:R.e0,n:R.sd[0]},{t:Rr,c:R.e1,n:R.sd[1]}];
   const col=V.s=='col',noCam=col&&p.sys!='vigas',cam=V.b=='cam'&&!noCam,ln=R.ln,ab=BAR[p.bar][0],nb='#'+p.bar;
   const fs=x=>(x%1?x.toFixed(1):x)+' cm';
-  const topLen=col?.30:.22;
-  ends.forEach(e=>{
-    e.k=cam?(e.c?1/5:1/7):topLen;
+  const topLen=col?.30:.22,LG=largosDos(R,V.s,p),vig=p.sys=='vigas';
+  ends.forEach((e,i)=>{
+    e.len=LG[i].L;e.k=cam?(e.c?1/5:1/7):e.len/ln;
     if(cam){e.Ac=ab*100/(2*P.r.s)*(e.c?2:1);const def=e.t.r.As-e.Ac;
       e.bs=def>.01?Math.floor(Math.min(ab*100/def,Math.min(2*h,45))/2.5)*2.5:0;
       e.Ap=e.Ac+(e.bs?ab*100/e.bs:0)}
@@ -365,7 +381,7 @@ function armado(p){
   if(cam){
     const oL=ends[0].c?`M${x0-60} ${yt}`:`M${x0-30} ${yt+22}V${yt}`,oR=ends[1].c?`H${x1+60}`:`H${x1+30}v22`;
     g+=ln_(`${oL}H${a}L${a+rise} ${yb-5}H${b-rise}L${b} ${yt}${oR}`,'var(--bad)');
-    ends.forEach((e,i)=>{if(e.bs){const X0=i?x1:x0,q=i?-1:1;g+=ln_(`M${X0-q*30} ${yt-6}H${X0+q*.25*w}`,'var(--ok)',2.5,'stroke-dasharray="7 4"')}});
+    ends.forEach((e,i)=>{if(e.bs){const X0=i?x1:x0,q=i?-1:1;g+=ln_(`M${X0-q*30} ${yt-6}H${X0+q*Math.min(e.len/ln,.96)*w}`,'var(--ok)',2.5,'stroke-dasharray="7 4"')}});
   }else ends.forEach((e,i)=>{const X0=i?x1:x0,q=i?-1:1;g+=ln_(e.c?`M${X0-q*60} ${yt}H${X0+q*e.k*w}`:`M${X0-q*30} ${yt+22}V${yt}H${X0+q*e.k*w}`)});
   g+=t(W/2,(yT+yB)/2+4,'h = '+h+' cm   ·   d = '+f(R.d,1)+' cm','middle',11.5);
   // cotas
@@ -384,8 +400,11 @@ function armado(p){
     li.push(`Camello: se levanta una barra de por medio, a 45°, llegando arriba a ${f(ends[0].k*ln)} m de la cara ${ends[0].n==R.sd[0]?'del apoyo '+ends[0].n:''} y a ${f(ends[1].k*ln)} m de la del apoyo ${ends[1].n}.`);
     li.push(`Altura del camello: unos ${f(h-2*p.rec/10-BAR[p.bar][1]/10,1)} cm (h menos los dos recubrimientos y un diámetro).`);
     li.push('En un apoyo continuo se cuentan los camellos de los dos paños, suponiendo que el vecino se arma igual. En uno discontinuo, solo los de este paño.');
-    if(ends.some(e=>e.bs))li.push('Bastones (línea verde): barras rectas adicionales arriba, donde los camellos no alcanzan para el negativo. Llévalos 0.25·ln dentro del paño.');
+    if(ends.some(e=>e.bs))li.push('Bastones (línea verde): barras rectas adicionales arriba, donde los camellos no alcanzan para el negativo. Llévalos dentro del paño, desde la cara del apoyo: '+f(ends[0].len)+' m ('+ends[0].n+') y '+f(ends[1].len)+' m ('+ends[1].n+').');
     li.push('Las distancias ln/5 (continuo) y ln/7 (discontinuo) son de la práctica usual; ACI 318-14 ya no trae figura de barras camelladas. Verifícalas con tu diagrama de momentos.');
+  }else if(vig){
+    li.push(`Superior, desde la cara del apoyo: ${f(ends[0].len)} m en el ${ends[0].n} y ${f(ends[1].len)} m en el ${ends[1].n}. Es el punto de inflexión más el mayor de d, 12db y ln/16, y nunca menos de ${f(topLen)}·ln.`);
+    li.push(col?'Inferior: continuo en toda la franja, entrando al menos 15 cm en el apoyo.':`Inferior: la mitad llega a los apoyos; la otra mitad puede cortarse a no más de 0.15·l = ${f(.15*R.l1)} m del eje de un apoyo continuo.`);
   }else if(col){
     li.push(`Superior: la mitad de las barras llega a 0.30·ln = ${f(.30*ln)} m desde la cara del apoyo y la otra mitad puede cortarse a 0.20·ln = ${f(.20*ln)} m.`);
     li.push('Inferior: continuo en toda la franja, entrando al menos 15 cm en el apoyo.');
@@ -693,18 +712,22 @@ function datosVer(it,fm){
     if(!Q.ok)return null;
     for(const ax of ['X','Y']){
       const D=Q[ax].data,q=x=>({Mu:x[VER.s].Mu,arm:x[VER.s].r.s>0?`#${p.bar} @ ${x[VER.s].r.s}`:'subir h'}),L=ax=='X'?it.w:it.l;
-      R[ax]={e:[q(D[0]),q(D.length==3?D[2]:D[0])],pos:q(D[1]),top:(VER.s=='col'?.30:.22)*Q[ax].ln/L,len:(VER.s=='col'?.30:.22)*Q[ax].ln};
+      const LG=largosDos(Q[ax],VER.s,p);
+      R[ax]={e:[{...q(D[0]),len:LG[0].L},{...q(D.length==3?D[2]:D[0]),len:LG[1].L}],pos:q(D[1])};
     }
     return R;
   }
   const d=document.createElement('div');d.innerHTML=one(p);
-  const rows=[...d.querySelectorAll('table')[0].querySelectorAll('tbody tr')].map(tr=>{const c=tr.children;return{Mu:parseFloat(c[1].textContent),arm:c.length>4?c[4].textContent.replace(' cm',''):'subir h'}});
+  let dd=0;
+  const rows=[...d.querySelectorAll('table')[0].querySelectorAll('tbody tr')].map(tr=>{const c=tr.children;if(!dd&&c.length>4)dd=parseFloat(c[2].textContent);return{Mu:parseFloat(c[1].textContent),arm:c.length>4?c[4].textContent.replace(' cm',''):'subir h'}});
   const ax=it.dir=='Y'?'Y':'X',ks=extremos(it),c=p.cond,temp=rows.pop();
-  const len=c=='vol'?p.L:.25*(c=='simple'?p.L:p.L-p.bs/100);
-  if(c=='simple')R[ax]={e:[null,null],pos:rows[0],top:.25};
-  else if(c=='vol')R[ax]={e:[rows[0],null],pos:rows[1],top:.96,len};
-  else{let e=[rows[0],rows[2]];if(c=='ext'&&fm[ks[0]]===true)e.reverse();R[ax]={e,pos:rows[1],top:.25,len}}
-  R[ax=='X'?'Y':'X']={e:[null,null],pos:{Mu:null,arm:temp.arm+' temp.'},top:0,temp:true};
+  if(c=='simple')R[ax]={e:[null,null],pos:rows[0]};
+  else if(c=='vol')R[ax]={e:[{...rows[0],len:p.L},null],pos:rows[1]};
+  else{
+    const ln=p.L-p.bs/100,h=dd+p.rec/10+BAR[p.bar][1]/20,wu=loads(h,p).wu,a=rows[0].Mu,b=rows[2].Mu;
+    let e=[{...rows[0],len:largoNeg(a,b,0,ln,dd,p,.25,wu).L},{...rows[2],len:largoNeg(b,a,0,ln,dd,p,.25,wu).L}];
+    if(c=='ext'&&fm[ks[0]]===true)e.reverse();R[ax]={e,pos:rows[1]}}
+  R[ax=='X'?'Y':'X']={e:[null,null],pos:{Mu:null,arm:temp.arm+' temp.'},temp:true};
   return R;
 }
 function tramos(it,k){
@@ -726,7 +749,7 @@ function leyenda(){
     if(VER.up)h+=li(ln(CUN,1.8),'<b>Morado continuo:</b> acero negativo, arriba, sobre la unión entre dos losas')+li(ln(CUN,1,'4 3'),'<b>Morado punteado:</b> hasta dónde llega ese acero dentro de la losa')+li(ln(CUP,1.8),'<b>Rojo continuo:</b> acero negativo, arriba, en un borde sin losa al lado')+li(ln(CUP,1,'4 3'),'<b>Rojo punteado:</b> hasta dónde llega ese acero dentro de la losa');
     if(VER.dn){h+=li(ln(CDN,2.2),'<b>Verde continuo:</b> acero positivo, abajo, el principal');
       if(P.some(o=>o.t==1))h+=li(ln(CDN,2.2,'7 5'),'<b>Verde punteado:</b> acero de temperatura, abajo, perpendicular al principal')}
-    if(VER.up&&VER.c)h+=li('<path d="M6 15H46M6 12v6M46 12v6" fill="none" stroke="${CCO}" stroke-width="1.8"/><rect x="8" y="0" width="36" height="12" rx="4" fill="${CCO}"/><text x="26" y="6.5" font-size="9.5" font-weight="700" fill="#fff" text-anchor="middle" dominant-baseline="central">0.83 m</text>','<b>Cota naranja:</b> largo del acero negativo dentro de la losa, medido desde la cara del apoyo (viga o muro)');
+    if(VER.up&&VER.c)h+=li('<path d="M6 15H46M6 12v6M46 12v6" fill="none" stroke="${CCO}" stroke-width="1.8"/><rect x="8" y="0" width="36" height="12" rx="4" fill="${CCO}"/><text x="26" y="6.5" font-size="9.5" font-weight="700" fill="#fff" text-anchor="middle" dominant-baseline="central">0.83 m</text>','<b>Cota naranja:</b> largo del acero negativo desde la cara del apoyo (viga o muro). Es el punto de inflexión más la extensión del CDCRD (5.7.10.10); en losas sin vigas, los cortes típicos 0.30 y 0.22 × luz libre');
     h+=li(num('var(--ink)','#3 @ 20'),'Barra #3 separada cada 20 cm');
   }
   if(VER.m){
@@ -757,10 +780,11 @@ function capasVer(o,X,Y,W,H){
           for(const [a,b] of T){if(a>u+.005&&d.e[i])zonas.push({a:u,b:a,v:d.e[i]});zonas.push({a,b,v:alt[ax].e[i]});u=b}
           if(u<.995&&d.e[i])zonas.push({a:u,b:1,v:d.e[i]});}
       }
-      const S=V?W:H,L=V?H:W,dep=Math.min(d.top,.96)*S;
+      const S=V?W:H,L=V?H:W,depZ=z=>Math.min((z.v.len||0)/(V?o.w:o.l),.96)*S;
       const P=(u,v)=>V?[X+(i?W-v:v),Y+u]:[X+u,Y+(i?H-v:v)];
-      if(VER.a&&VER.c&&zonas.length&&d.len>0){
-        const u=L*.32,A=P(u,0),B=P(u,dep),t=fs*.4,I=CCO,et=f(d.len)+' m',bw=fs*3.7,bh=fs*1.35,
+      const zm=zonas.reduce((m,z)=>!m||(z.v.len||0)>(m.v.len||0)?z:m,null);
+      if(VER.a&&VER.c&&zm&&zm.v.len>0){
+        const u=L*.32,A=P(u,0),B=P(u,depZ(zm)),t=fs*.4,I=CCO,et=f(zm.v.len)+' m',bw=fs*3.7,bh=fs*1.35,
           chip=(x,y)=>`<rect x="${x-bw/2}" y="${y-bh/2}" width="${bw}" height="${bh}" rx="${bh*.3}" fill="${I}"/><text x="${x}" y="${y}" font-size="${fs}" font-weight="700" fill="#fff" text-anchor="middle" dominant-baseline="central">${et}</text>`;
         cotas+=`<path d="M${A}L${B}`+(V?`M${A[0]} ${A[1]-t}v${2*t}M${B[0]} ${B[1]-t}v${2*t}`:`M${A[0]-t} ${A[1]}h${2*t}M${B[0]-t} ${B[1]}h${2*t}`)+`" fill="none" stroke="${I}" stroke-width="1.8" stroke-linecap="round"/>`
           +(V?chip((A[0]+B[0])/2,A[1]-fs*.95):chip(A[0]-bw/2-fs*.35,(A[1]+B[1])/2));
@@ -770,6 +794,7 @@ function capasVer(o,X,Y,W,H){
         for(const [a,b] of U){const s0=Math.max(a,z.a),s1=Math.min(b,z.b);if(s1-s0<.005)continue;if(s0>u+.005)out.push({a:u,b:s0,v:z.v,c:CUP});out.push({a:s0,b:s1,v:z.v,c:CUN});u=s1}
         if(u<z.b-.005)out.push({a:u,b:z.b,v:z.v,c:CUP});return out});
       for(const z of zonas){
+        const dep=depZ(z);
         if(VER.a){
           const n=Math.max(2,Math.round((z.b-z.a)*7)),lo=z.a+(z.a==0?.06:.015),hi=z.b-(z.b==1?.06:.015);
           for(let j=0;j<n;j++){const u=(lo+(hi-lo)*(j+.5)/n)*L,A=P(u,2),B=P(u,dep);g+=`<path d="M${A}L${B}" stroke="${z.c}" stroke-width="1.6"/>`}
