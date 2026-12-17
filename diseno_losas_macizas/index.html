@@ -97,6 +97,14 @@ body.d3 .split[data-v="--w1"]{display:none}
 #mapa svg{width:100%;height:auto;max-width:none;max-height:calc(100vh - var(--hh,110px) - 130px);display:block}
 #mapa g[data-id]{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
 #mapa svg{overflow:visible}
+#mapa .rtop{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+#recp{border:1px solid var(--acc);border-radius:10px;padding:12px;margin:10px 0}
+#recp h3{font-size:14px;margin:14px 0 6px}
+#recp td,#recp th{font-size:12.5px}
+#recp tr.ch td:last-child{background:var(--soft);font-weight:600}
+.noc{display:grid;grid-template-columns:1fr 1fr;gap:2px 8px;margin-top:6px}
+.lb .noc label{display:flex;gap:6px;align-items:center;margin:0;color:var(--ink)}
+.lb .noc input{width:auto;margin:0}
 #mapa svg.drag,#mapa svg.drag g[data-id]{cursor:grabbing}
 #addp{position:fixed;left:16px;top:calc(var(--hh,110px) + 6px);z-index:20;width:min(300px,calc(100vw - 32px));box-sizing:border-box;box-shadow:0 8px 24px #0003}
 .lb input,.lb select{display:block;box-sizing:border-box;width:100%;margin-top:3px;padding:7px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font:inherit}
@@ -449,6 +457,104 @@ function neighbors(i){
   const e=.02,P=LIB.items.filter(o=>o!==i&&placed(o)),ox=o=>Math.min(o.x+o.w,i.x+i.w)-Math.max(o.x,i.x)>e,oy=o=>Math.min(o.y+o.l,i.y+i.l)-Math.max(o.y,i.y)>e;
   return{eL:P.some(o=>Math.abs(o.x+o.w-i.x)<e&&oy(o)),eR:P.some(o=>Math.abs(i.x+i.w-o.x)<e&&oy(o)),eT:P.some(o=>Math.abs(o.y+o.l-i.y)<e&&ox(o)),eB:P.some(o=>Math.abs(i.y+i.l-o.y)<e&&ox(o))}
 }
+const EN={eL:'izquierdo',eR:'derecho',eT:'superior',eB:'inferior'};
+function contactos(i){
+  const e=.02,P=LIB.items.filter(o=>o!==i&&placed(o)),out={};
+  for(const k in EN){
+    const v=k=='eL'||k=='eR',a0=v?i.y:i.x,a1=a0+(v?i.l:i.w),seg=[];
+    for(const o of P){
+      const toca=k=='eL'?Math.abs(o.x+o.w-i.x)<e:k=='eR'?Math.abs(i.x+i.w-o.x)<e:k=='eT'?Math.abs(o.y+o.l-i.y)<e:Math.abs(i.y+i.l-o.y)<e;
+      if(!toca)continue;
+      const b0=Math.max(a0,v?o.y:o.x),b1=Math.min(a1,v?o.y+o.l:o.x+o.w);
+      if(b1-b0>e)seg.push([b0,b1]);
+    }
+    seg.sort((p,q)=>p[0]-q[0]);
+    let len=0,end=-1e9;
+    for(const [b0,b1] of seg){if(b1>end){len+=b1-Math.max(b0,end);end=b1}}
+    const L=a1-a0,block=!!(i.noc&&i.noc[k]);
+    out[k]={len,L,block,st:block||len<.05?'no':len>=L-.05?'si':'parcial'};
+  }
+  return out;
+}
+function parDe(fm){
+  const p={};
+  for(const [k,v] of Object.entries(fm)){const el=document.getElementById(k);if(!el)continue;
+    p[k]=el.type=='checkbox'?!!v:el.type=='number'?parseFloat(v)||0:['cond','sys'].includes(k)?v:+v}
+  return p;
+}
+function extremos(it){return it.t==2?['eL','eR','eT','eB']:it.f.cond=='vol'?[]:it.dir=='Y'?['eT','eB']:['eL','eR']}
+function disenar(it,fm){ // -> {h, filas:[[zona, armado]], na}
+  const p=parDe(fm),bar='#'+p.bar,sp=r=>r&&r.s>0?String(r.s):'aumentar h';
+  if(it.t==2){
+    const old=LAST;two(p);const R=LAST;LAST=old;
+    if(!R.ok)return{h:R.h,filas:[],na:true};
+    const filas=[];
+    for(const ax of ['X','Y']){
+      const D=R[ax].data,three=D.length==3,L=D[0],P=D[1],Z=three?D[2]:D[0],n=ax=='X'?['izquierdo','derecho']:['superior','inferior'];
+      const t=x=>`${bar} @ ${sp(x.col.r)} / ${sp(x.mid.r)} cm  (Mu ${f(x.col.Mu)} / ${f(x.mid.Mu)} t·m)`;
+      filas.push([`${ax}: arriba, ${n[0]}`,t(L)],[`${ax}: abajo, centro`,t(P)],[`${ax}: arriba, ${n[1]}`,t(Z)]);
+    }
+    return{h:R.h,filas};
+  }
+  const d=document.createElement('div');d.innerHTML=one(p);
+  const h=parseFloat(d.querySelector('.kpi b').textContent);
+  const rows=[...d.querySelectorAll('table')[0].querySelectorAll('tbody tr')].map(tr=>tr.children.length>4?tr.children[4].textContent:'aumentar h');
+  const ks=extremos(it),c=p.cond;
+  if(c=='vol')return{h,filas:[['Arriba, apoyo',rows[0]],['Abajo',rows[1]]]};
+  if(c=='simple')return{h,filas:[[`Arriba, ${EN[ks[0]]}`,'sin negativo'],['Abajo, centro',rows[0]],[`Arriba, ${EN[ks[1]]}`,'sin negativo']]};
+  let [a,m,z]=rows;
+  if(c=='ext'&&fm[ks[0]]===true)[a,z]=[z,a];
+  return{h,filas:[[`Arriba, ${EN[ks[0]]}`,a],['Abajo, centro',m],[`Arriba, ${EN[ks[1]]}`,z]]};
+}
+function conBordes(it,si){
+  const fm={...it.f},ks=extremos(it);
+  if(it.t==2)for(const k of ks)fm[k]=si(k);
+  else if(ks.length){const a=si(ks[0]),b=si(ks[1]);fm[ks[0]]=a;fm[ks[1]]=b;fm.cond=a&&b?'int':a||b?'ext':'simple'}
+  return fm;
+}
+function antesDe(it){
+  if(it.t==2||it.f.cond!='ext')return it.f;
+  const ks=extremos(it);if(typeof it.f[ks[0]]=='boolean'&&it.f[ks[0]]!==it.f[ks[1]])return it.f;
+  const n=contactos(it); // losa guardada sin lado: se asume continua donde tiene más contacto
+  const izq=n[ks[0]].len>=n[ks[1]].len;return{...it.f,[ks[0]]:izq,[ks[1]]:!izq};
+}
+function prepararRecalculo(){
+  const P=LIB.items.filter(placed),e=.02;
+  for(let a=0;a<P.length;a++)for(let b=a+1;b<P.length;b++){const A=P[a],B=P[b];
+    if(A.x<B.x+B.w-e&&A.x+A.w>B.x+e&&A.y<B.y+B.l-e&&A.y+A.l>B.y+e)return{error:`${A.name} y ${B.name} se solapan. Sepáralas antes de recalcular.`}}
+  return{losas:P.map(it=>{
+    const c=contactos(it),ks=extremos(it),fm=conBordes(it,k=>c[k].st=='si');
+    const antes=disenar(it,antesDe(it)),despues=disenar(it,fm);
+    const parciales=ks.filter(k=>c[k].st=='parcial').map(k=>{
+      const alt=disenar(it,conBordes(it,q=>q==k||c[q].st=='si'));
+      const fila=alt.filas.find(r=>r[0].includes('rriba')&&r[0].endsWith(EN[k]));
+      return{k,len:c[k].len,L:c[k].L,acero:fila?fila[1]:null,h:alt.h}});
+    return{id:it.id,fm,antes,despues,parciales,c,ks};
+  })};
+}
+function panelRecalculo(){
+  const R=LIB.rec;if(!R)return'';
+  if(R.error)return`<div id="recp"><b>No se puede recalcular todavía</b><p>${esc(R.error)}</p><div class="acts"><button class="btn" data-a="recno">Cerrar</button></div></div>`;
+  let h='<div id="recp"><b>Así quedan según el dibujo</b><p class="note">Todavía no se ha cambiado nada. En dos direcciones el acero se lee: franja de columna / franja central.</p>';
+  for(const x of R.losas){
+    const it=LIB.items.find(i=>i.id==x.id);if(!it)continue;
+    h+=`<h3>${esc(it.name)} · h: ${x.antes.h} cm${x.antes.h!=x.despues.h?` → ${x.despues.h} cm`:' (igual)'}</h3>`;
+    if(x.ks.length)h+=`<p class="note">${x.ks.map(k=>{const c=x.c[k];return`Borde ${EN[k]}: <b style="display:inline">${c.block?'discontinuo (desnivel o junta)':c.st=='si'?'continuo':c.st=='no'?'discontinuo':`parcial, ${f(c.len)} de ${f(c.L)} m`}</b>`}).join(' · ')}</p>`;
+    else h+='<p class="note">Voladizo: no cambia con las vecinas. Revisa que su acero superior tenga dónde anclar.</p>';
+    if(x.despues.na)h+='<div class="msg e">Queda con los dos bordes discontinuos en una dirección: el método directo no aplica a esta losa y hay que analizarla por otro método.</div>';
+    else{
+      const viejo=Object.fromEntries(x.antes.filas);
+      h+='<div class="tw"><table><thead><tr><th>Acero</th><th>Antes</th><th>Después</th></tr></thead><tbody>'+x.despues.filas.map(r=>{const v=viejo[r[0]]||'—';return`<tr class="${v!=r[1]?'ch':''}"><td>${r[0]}</td><td>${esc(v)}</td><td>${esc(r[1])}</td></tr>`}).join('')+'</tbody></table></div>';
+    }
+    for(const q of x.parciales)h+=`<div class="msg">El borde ${EN[q.k]} solo es continuo en ${f(q.len)} de ${f(q.L)} m. Se calculó como discontinuo, que es lo seguro para el centro.${q.acero?` Además coloca arriba, <b>en esos ${f(q.len)} m</b>, ${esc(q.acero)} como borde continuo${q.h>x.despues.h?` (verifica también h = ${q.h} cm)`:''}.`:' Además necesita acero negativo en esos metros: verifícalo aparte.'}</div>`;
+  }
+  return h+'<div class="acts"><button class="btn p" data-a="recok">Aplicar</button><button class="btn" data-a="recno">Cancelar</button></div></div>';
+}
+function aplicarRecalculo(){
+  LIB.undo=JSON.stringify(LIB.items);
+  for(const x of LIB.rec.losas){const it=LIB.items.find(i=>i.id==x.id);if(!it)continue;it.f=x.fm;it.hc=x.despues.h+' cm';if(LIB.edit==it.id)LIB.edit=null}
+  LIB.rec=null;saveLib();renderLib();
+}
 function renderLib(){
   const L=document.getElementById('lista'),M=document.getElementById('mapa'),I=LIB.items,P=I.filter(placed);
   if(!I.some(i=>i.id==LIB.sel))LIB.sel=I.length?I[0].id:null;
@@ -462,25 +568,28 @@ function renderLib(){
     (R.length?`<label id="wA">Losa<select id="refA">${op(R.length-1)}</select></label><label id="wB" hidden>y<select id="refB">${op(R.length>1?R.length-2:0)}</select></label>`:'')+
     `<p id="perr" class="bad" hidden>Elige dos losas distintas.</p><div class="acts"><button class="btn p" data-a="place">${placed(S)?'Mover aquí':'Colocar'}</button></div></div>`;
   }
+  if(S&&placed(S)&&extremos(S).length)h+=`<div style="margin-top:16px"><b>Bordes con desnivel o junta</b><p class="note" style="margin:4px 0 0">Márcalos y no contarán como continuos aunque tengan losa al lado.</p><div class="noc">${extremos(S).map(k=>`<label><input type="checkbox" data-noc="${k}" ${S.noc&&S.noc[k]?'checked':''}>${EN[k][0].toUpperCase()+EN[k].slice(1)}</label>`).join('')}</div></div>`;
   L.innerHTML=h;
   if(!P.length){M.innerHTML='<b>Disposición en planta</b><p class="note">Aquí aparecerán las losas a escala según las vayas ubicando.</p>';return}
   const x0=Math.min(...P.map(o=>o.x)),y0=Math.min(...P.map(o=>o.y)),x1=Math.max(...P.map(o=>o.x+o.w)),y1=Math.max(...P.map(o=>o.y+o.l)),sc=800/Math.max(x1-x0,y1-y0),m=50;
   MV={x0,y0,sc,m};
   let g=`<svg viewBox="0 0 ${(x1-x0)*sc+2*m} ${(y1-y0)*sc+2*m}" role="img" aria-label="Disposición de losas en planta">`;
-  const warn=[],N={eL:'izquierdo',eR:'derecho',eT:'superior',eB:'inferior'};
+  const warn=[],N=EN;
   P.forEach((o,k)=>{
     const X=m+(o.x-x0)*sc,Y=m+(o.y-y0)*sc,W=o.w*sc,H=o.l*sc,fs=Math.max(8,Math.min(20,W/Math.max(7,o.name.length*.65),H/4.5));
     g+=`<g data-id="${o.id}"><rect x="${X}" y="${Y}" width="${W}" height="${H}" fill="var(--${o.id==LIB.sel?'acc':'soft'})" fill-opacity="${o.id==LIB.sel?.3:.85}" stroke="var(--acc)" stroke-width="1.5"/>`;
-    if(o.t==2){const E={eL:`M${X} ${Y}v${H}`,eR:`M${X+W} ${Y}v${H}`,eT:`M${X} ${Y}h${W}`,eB:`M${X} ${Y+H}h${W}`},nb=neighbors(o);
+    if(o.t==2){const E={eL:`M${X} ${Y}v${H}`,eR:`M${X+W} ${Y}v${H}`,eT:`M${X} ${Y}h${W}`,eB:`M${X} ${Y+H}h${W}`},ct=contactos(o);
       for(const q in E){if(!o.f[q])g+=`<path d="${E[q]}" stroke="var(--ink)" stroke-width="4"/>`;
-        if(!!o.f[q]!=nb[q])warn.push(`<b>${esc(o.name)}</b>: el borde ${N[q]} está calculado como ${o.f[q]?'continuo pero no tiene losa al lado':'discontinuo pero tiene una losa al lado'}.`)}}
+        const c=ct[q];
+        if(o.f[q]&&c.st!='si')warn.push(`<b>${esc(o.name)}</b>: el borde ${N[q]} está calculado como continuo pero ${c.block?'lo marcaste con desnivel o junta':c.st=='no'?'no tiene losa al lado':`solo tiene losa en ${f(c.len)} de ${f(c.L)} m`}.`);
+        else if(!o.f[q]&&c.st=='si')warn.push(`<b>${esc(o.name)}</b>: el borde ${N[q]} está calculado como discontinuo pero tiene una losa al lado.`)}}
     else g+=o.dir=='X'?`<path d="M${X+W*.2} ${Y+H*.82}H${X+W*.8}" stroke="var(--acc)" stroke-width="2"/><path d="M${X+W*.2} ${Y+H*.82}l9 -5v10zM${X+W*.8} ${Y+H*.82}l-9 -5v10z" fill="var(--acc)"/>`:`<path d="M${X+W*.88} ${Y+H*.2}V${Y+H*.8}" stroke="var(--acc)" stroke-width="2"/><path d="M${X+W*.88} ${Y+H*.2}l-5 9h10zM${X+W*.88} ${Y+H*.8}l-5 -9h10z" fill="var(--acc)"/>`;
     const tx=(dy,c,z,b='')=>`<text x="${X+W/2}" y="${Y+H/2+dy}" text-anchor="middle" font-size="${z}" fill="var(--ink)" ${b}>${c}</text>`;
     g+=tx(-fs*.5,esc(o.name),fs,'font-weight="600"')+tx(fs*.6,`${o.w} × ${o.l} m`,fs*.75)+tx(fs*1.6,'h = '+esc(o.hc),fs*.75)+'</g>';
   });
   const e=.02;
   P.forEach((a,i)=>P.slice(i+1).forEach(b=>{if(a.x<b.x+b.w-e&&a.x+a.w>b.x+e&&a.y<b.y+b.l-e&&a.y+a.l>b.y+e)warn.unshift(`<b>${esc(a.name)}</b> y <b>${esc(b.name)}</b> se solapan. Reubica una de las dos.`)}));
-  M.innerHTML=`<b>Disposición en planta</b> <span class="note">· ${P.length} losa${P.length>1?'s':''} · ${f(P.reduce((t,o)=>t+o.w*o.l,0))} m²</span>`+g+'</svg><p class="note">Arrastra una losa para moverla: se pega a los lados de las demás (Alt para moverla libre, Esc para cancelar). Línea gruesa: borde discontinuo. Flecha: dirección en que trabaja la losa.</p>'+(warn.length?`<div class="msg">${warn.join('<br>')}<br>Si cambias un borde, abre la losa, ajusta el switch y pulsa + Agregar losa → Actualizar.</div>`:'');
+  M.innerHTML=`<div class="rtop"><span><b>Disposición en planta</b> <span class="note">· ${P.length} losa${P.length>1?'s':''} · ${f(P.reduce((t,o)=>t+o.w*o.l,0))} m²</span></span><span class="acts" style="margin:0">${LIB.undo?'<button class="btn" data-a="recundo">Deshacer recálculo</button>':''}<button class="btn p" data-a="recalc">Recalcular según el dibujo</button></span></div>`+panelRecalculo()+g+'</svg><p class="note">Arrastra una losa para moverla: se pega a los lados de las demás (Alt para moverla libre, Esc para cancelar). Línea gruesa: borde discontinuo. Flecha: dirección en que trabaja la losa.</p>'+(warn.length?`<div class="msg">${warn.join('<br>')}<br>Pulsa <b>Recalcular según el dibujo</b> para ajustarlas.</div>`:'');
 }
 let MV=null,DG=null,noClick=false;
 function svgPt(svg,ev){return new DOMPoint(ev.clientX,ev.clientY).matrixTransform(svg.getScreenCTM().inverse())}
@@ -527,7 +636,7 @@ document.addEventListener('pointermove',ev=>{
 function endDrag(commit){
   const D=DG;DG=null;if(!D||!D.on)return;
   noClick=true;LIB.sel=D.it.id;LIB.del=null;
-  if(commit&&D.nx!==undefined){D.it.x=D.nx;D.it.y=D.ny;saveLib()}
+  if(commit&&D.nx!==undefined){D.it.x=D.nx;D.it.y=D.ny;LIB.rec=LIB.undo=null;saveLib()}
   renderLib();
 }
 document.addEventListener('pointerup',ev=>{if(DG&&ev.pointerId==DG.id)endDrag(true)});
@@ -541,6 +650,11 @@ document.addEventListener('click',ev=>{
   if(!b){const li=ev.target.closest('.li');if(li){LIB.sel=li.dataset.id;LIB.del=null;renderLib()}return}
   const a=b.dataset.a,it=LIB.items.find(i=>i.id==b.dataset.id);
   if(a!='del')LIB.del=null;
+  if(['del','out','place','new','upd','open'].includes(a))LIB.rec=LIB.undo=null;
+  if(a=='recalc'){LIB.rec=prepararRecalculo();renderLib();document.getElementById('recp')?.scrollIntoView({block:'nearest'});return}
+  if(a=='recok'){aplicarRecalculo();return}
+  if(a=='recno'){LIB.rec=null;renderLib();return}
+  if(a=='recundo'){LIB.items=JSON.parse(LIB.undo);LIB.undo=LIB.rec=null;LIB.edit=null;saveLib();renderLib();return}
   if(a=='cancel')g('addp').hidden=true;
   if(a=='new')doSave(false);
   if(a=='upd')doSave(true);
@@ -555,6 +669,7 @@ document.addEventListener('click',ev=>{
     place(S,how,A,B);saveLib();
     const nx=LIB.items.find(i=>!placed(i));if(nx)LIB.sel=nx.id;renderLib()}
 });
+document.addEventListener('change',ev=>{const k=ev.target.dataset?.noc;if(k){const S=LIB.items.find(i=>i.id==LIB.sel);S.noc={...S.noc,[k]:ev.target.checked};LIB.rec=LIB.undo=null;saveLib();renderLib()}});
 document.addEventListener('change',ev=>{if(ev.target.id=='pos'){const v=ev.target.value,a=document.getElementById('wA'),b=document.getElementById('wB');if(a)a.hidden=v=='first';if(b)b.hidden=v!='entre'}});
 document.addEventListener('keydown',ev=>{const P=document.getElementById('addp');if(P.hidden)return;if(ev.key=='Escape')P.hidden=true;if(ev.key=='Enter'&&ev.target.closest('#addp')&&ev.target.tagName=='INPUT'){ev.preventDefault();doSave(!!P.querySelector('[data-a=upd]'))}});
 document.getElementById('addb').onclick=openAdd;
