@@ -98,6 +98,17 @@ body.d3 .split[data-v="--w1"]{display:none}
 #mapa g[data-id]{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
 #mapa svg{overflow:visible}
 #mapa .rtop{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.vbar{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin:10px 0 4px;font-size:13px}
+.vsw{display:inline-flex;gap:8px;align-items:center;border:0;background:none;padding:4px 0;color:var(--ink);font:13px system-ui,sans-serif;cursor:pointer}
+.vsw i{position:relative;width:34px;height:20px;border-radius:10px;background:var(--line);transition:background .15s;flex:none}
+.vsw i::after{content:'';position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px #0004;transition:transform .15s}
+.vsw[aria-checked=true] i{background:var(--acc)}
+.vsw[aria-checked=true] i::after{transform:translateX(14px)}
+.lb .vbar label,.vbar label{display:inline-flex;gap:6px;align-items:center;margin:0;color:var(--ink);font-size:13px;cursor:pointer}
+.lb .vbar input,.vbar input{display:inline;width:16px;height:16px;margin:0;padding:0}
+.lb .vbar select,.vbar select{display:inline;width:auto;margin:0;padding:5px}
+.vbar .vg{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;padding:6px 10px;border:1px solid var(--line);border-radius:8px}
+.vbar .vk{display:inline-block;width:18px;height:4px;border-radius:2px}
 #recp{border:1px solid var(--acc);border-radius:10px;padding:12px;margin:10px 0}
 #recp h3{font-size:14px;margin:14px 0 6px}
 #recp td,#recp th{font-size:12.5px}
@@ -576,22 +587,102 @@ function renderLib(){
   let g=`<svg viewBox="0 0 ${(x1-x0)*sc+2*m} ${(y1-y0)*sc+2*m}" role="img" aria-label="Disposición de losas en planta">`;
   const warn=[],N=EN;
   P.forEach((o,k)=>{
-    const X=m+(o.x-x0)*sc,Y=m+(o.y-y0)*sc,W=o.w*sc,H=o.l*sc,fs=Math.max(8,Math.min(20,W/Math.max(7,o.name.length*.65),H/4.5));
-    g+=`<g data-id="${o.id}"><rect x="${X}" y="${Y}" width="${W}" height="${H}" fill="var(--${o.id==LIB.sel?'acc':'soft'})" fill-opacity="${o.id==LIB.sel?.3:.85}" stroke="var(--acc)" stroke-width="1.5"/>`;
+    const X=m+(o.x-x0)*sc,Y=m+(o.y-y0)*sc,W=o.w*sc,H=o.l*sc,vo=VER.m||VER.a,fs=Math.max(8,Math.min(vo?14:20,W/Math.max(7,o.name.length*(vo?1.3:.65)),H/(vo?9:4.5)));
+    g+=`<g data-id="${o.id}"><rect x="${X}" y="${Y}" width="${W}" height="${H}" fill="var(--${o.id==LIB.sel?'acc':'soft'})" fill-opacity="${o.id==LIB.sel?(vo?.12:.3):(vo?.35:.85)}" stroke="var(--acc)" stroke-width="1.5"/>`;
     if(o.t==2){const E={eL:`M${X} ${Y}v${H}`,eR:`M${X+W} ${Y}v${H}`,eT:`M${X} ${Y}h${W}`,eB:`M${X} ${Y+H}h${W}`},ct=contactos(o);
       for(const q in E){if(!o.f[q])g+=`<path d="${E[q]}" stroke="var(--ink)" stroke-width="4"/>`;
         const c=ct[q];
         if(o.f[q]&&c.st!='si')warn.push(`<b>${esc(o.name)}</b>: el borde ${N[q]} está calculado como continuo pero ${c.block?'lo marcaste con desnivel o junta':c.st=='no'?'no tiene losa al lado':`solo tiene losa en ${f(c.len)} de ${f(c.L)} m`}.`);
         else if(!o.f[q]&&c.st=='si')warn.push(`<b>${esc(o.name)}</b>: el borde ${N[q]} está calculado como discontinuo pero tiene una losa al lado.`)}}
-    else g+=o.dir=='X'?`<path d="M${X+W*.2} ${Y+H*.82}H${X+W*.8}" stroke="var(--acc)" stroke-width="2"/><path d="M${X+W*.2} ${Y+H*.82}l9 -5v10zM${X+W*.8} ${Y+H*.82}l-9 -5v10z" fill="var(--acc)"/>`:`<path d="M${X+W*.88} ${Y+H*.2}V${Y+H*.8}" stroke="var(--acc)" stroke-width="2"/><path d="M${X+W*.88} ${Y+H*.2}l-5 9h10zM${X+W*.88} ${Y+H*.8}l-5 -9h10z" fill="var(--acc)"/>`;
+    else if(!vo)g+=o.dir=='X'?`<path d="M${X+W*.2} ${Y+H*.82}H${X+W*.8}" stroke="var(--acc)" stroke-width="2"/><path d="M${X+W*.2} ${Y+H*.82}l9 -5v10zM${X+W*.8} ${Y+H*.82}l-9 -5v10z" fill="var(--acc)"/>`:`<path d="M${X+W*.88} ${Y+H*.2}V${Y+H*.8}" stroke="var(--acc)" stroke-width="2"/><path d="M${X+W*.88} ${Y+H*.2}l-5 9h10zM${X+W*.88} ${Y+H*.8}l-5 -9h10z" fill="var(--acc)"/>`;
     const tx=(dy,c,z,b='')=>`<text x="${X+W/2}" y="${Y+H/2+dy}" text-anchor="middle" font-size="${z}" fill="var(--ink)" ${b}>${c}</text>`;
-    g+=tx(-fs*.5,esc(o.name),fs,'font-weight="600"')+tx(fs*.6,`${o.w} × ${o.l} m`,fs*.75)+tx(fs*1.6,'h = '+esc(o.hc),fs*.75)+'</g>';
+    g+=vo?capasVer(o,X,Y,W,H)+`<text x="${X+W*.39}" y="${Y+H*.36}" text-anchor="middle" font-size="${fs}" font-weight="600" fill="var(--ink)">${esc(o.name)}</text><text x="${X+W*.39}" y="${Y+H*.36+fs*1.05}" text-anchor="middle" font-size="${fs*.75}" fill="var(--ink)">h = ${esc(o.hc)}</text>`+'</g>'
+         :tx(-fs*.5,esc(o.name),fs,'font-weight="600"')+tx(fs*.6,`${o.w} × ${o.l} m`,fs*.75)+tx(fs*1.6,'h = '+esc(o.hc),fs*.75)+'</g>';
   });
   const e=.02;
   P.forEach((a,i)=>P.slice(i+1).forEach(b=>{if(a.x<b.x+b.w-e&&a.x+a.w>b.x+e&&a.y<b.y+b.l-e&&a.y+a.l>b.y+e)warn.unshift(`<b>${esc(a.name)}</b> y <b>${esc(b.name)}</b> se solapan. Reubica una de las dos.`)}));
-  M.innerHTML=`<div class="rtop"><span><b>Disposición en planta</b> <span class="note">· ${P.length} losa${P.length>1?'s':''} · ${f(P.reduce((t,o)=>t+o.w*o.l,0))} m²</span></span><span class="acts" style="margin:0">${LIB.undo?'<button class="btn" data-a="recundo">Deshacer recálculo</button>':''}<button class="btn p" data-a="recalc">Recalcular según el dibujo</button></span></div>`+panelRecalculo()+g+'</svg><p class="note">Arrastra una losa para moverla: se pega a los lados de las demás (Alt para moverla libre, Esc para cancelar). Línea gruesa: borde discontinuo. Flecha: dirección en que trabaja la losa.</p>'+(warn.length?`<div class="msg">${warn.join('<br>')}<br>Pulsa <b>Recalcular según el dibujo</b> para ajustarlas.</div>`:'');
+  M.innerHTML=`<div class="rtop"><span><b>Disposición en planta</b> <span class="note">· ${P.length} losa${P.length>1?'s':''} · ${f(P.reduce((t,o)=>t+o.w*o.l,0))} m²</span></span><span class="acts" style="margin:0">${LIB.undo?'<button class="btn" data-a="recundo">Deshacer recálculo</button>':''}<button class="btn p" data-a="recalc">Recalcular según el dibujo</button></span></div>`+barraVer()+panelRecalculo()+g+'</svg>'+(VER.m||VER.a?'<p class="note">Momentos en t·m por metro de ancho, separación en cm. Rojo: acero arriba, en los apoyos, hasta la línea punteada. Verde: acero abajo (punteado: temperatura). Salen de como está calculada cada losa; si moviste alguna, pulsa antes <b>Recalcular según el dibujo</b>.</p>':'')+'<p class="note">Arrastra una losa para moverla: se pega a los lados de las demás (Alt para moverla libre, Esc para cancelar). Línea gruesa: borde discontinuo. Flecha: dirección en que trabaja la losa.</p>'+(warn.length?`<div class="msg">${warn.join('<br>')}<br>Pulsa <b>Recalcular según el dibujo</b> para ajustarlas.</div>`:'');
 }
 let MV=null,DG=null,noClick=false;
+const VK='porticad_losas_ver',CUP='#e03131',CDN='#2f9e44';
+let VER={m:false,a:false,up:true,dn:true,x:true,y:true,s:'mid'};
+try{const q=JSON.parse(localStorage.getItem(VK));if(q)for(const k in VER)if(typeof q[k]==typeof VER[k])VER[k]=q[k]}catch(e){}
+function saveVer(){try{localStorage.setItem(VK,JSON.stringify(VER))}catch(e){}}
+function barraVer(){
+  const sw=(k,t)=>`<button type="button" class="vsw" role="switch" aria-checked="${VER[k]}" data-ver="${k}"><i></i>${t}</button>`;
+  const ck=(k,t,c)=>`<label><input type="checkbox" data-vc="${k}" ${VER[k]?'checked':''}>${c?`<span class="vk" style="background:${c}"></span>`:''}${t}</label>`;
+  let h='<div class="vbar">'+sw('m','Momentos por lado')+sw('a','Armado');
+  if(VER.m||VER.a)h+='<span class="vg">'+ck('up',VER.a?'Arriba':'Negativos (arriba)',CUP)+ck('dn',VER.a?'Abajo':'Positivos (abajo)',CDN)+ck('x','Dirección X')+ck('y','Dirección Y')+`<label>Franja<select data-vs><option value="mid" ${VER.s=='mid'?'selected':''}>central</option><option value="col" ${VER.s=='col'?'selected':''}>de columna</option></select></label></span>`;
+  return h+'</div>';
+}
+function datosVer(it,fm){
+  const p=parDe(fm),R={};
+  if(it.t==2){
+    const old=LAST;two(p);const Q=LAST;LAST=old;
+    if(!Q.ok)return null;
+    for(const ax of ['X','Y']){
+      const D=Q[ax].data,q=x=>({Mu:x[VER.s].Mu,arm:x[VER.s].r.s>0?`#${p.bar} @ ${x[VER.s].r.s}`:'subir h'}),L=ax=='X'?it.w:it.l;
+      R[ax]={e:[q(D[0]),q(D.length==3?D[2]:D[0])],pos:q(D[1]),top:(VER.s=='col'?.30:.22)*Q[ax].ln/L};
+    }
+    return R;
+  }
+  const d=document.createElement('div');d.innerHTML=one(p);
+  const rows=[...d.querySelectorAll('table')[0].querySelectorAll('tbody tr')].map(tr=>{const c=tr.children;return{Mu:parseFloat(c[1].textContent),arm:c.length>4?c[4].textContent.replace(' cm',''):'subir h'}});
+  const ax=it.dir=='Y'?'Y':'X',ks=extremos(it),c=p.cond,temp=rows.pop();
+  if(c=='simple')R[ax]={e:[null,null],pos:rows[0],top:.25};
+  else if(c=='vol')R[ax]={e:[rows[0],null],pos:rows[1],top:.96};
+  else{let e=[rows[0],rows[2]];if(c=='ext'&&fm[ks[0]]===true)e.reverse();R[ax]={e,pos:rows[1],top:.25}}
+  R[ax=='X'?'Y':'X']={e:[null,null],pos:{Mu:null,arm:temp.arm+' temp.'},top:0,temp:true};
+  return R;
+}
+function tramos(it,k){
+  if(it.noc&&it.noc[k])return[];
+  const e=.02,V=k=='eL'||k=='eR',a0=V?it.y:it.x,len=V?it.l:it.w;
+  const T=LIB.items.filter(o=>o!==it&&placed(o)).filter(o=>Math.abs({eL:o.x+o.w-it.x,eR:it.x+it.w-o.x,eT:o.y+o.l-it.y,eB:it.y+it.l-o.y}[k])<e)
+    .map(o=>V?[o.y,o.y+o.l]:[o.x,o.x+o.w]).map(([a,b])=>[Math.max(0,(a-a0)/len),Math.min(1,(b-a0)/len)]).filter(([a,b])=>b-a>.005).sort((a,b)=>a[0]-b[0]);
+  const m=[];for(const t of T){const u=m[m.length-1];if(u&&t[0]<=u[1]+.005)u[1]=Math.max(u[1],t[1]);else m.push([...t])}
+  return m;
+}
+function capasVer(o,X,Y,W,H){
+  const fm=antesDe(o),D=datosVer(o,fm),fs=Math.max(6.5,Math.min(13,Math.min(W,H)/21));
+  const tx=(x,y,t,c,a='middle')=>`<text x="${x}" y="${y}" font-size="${fs}" font-weight="600" fill="${c}" text-anchor="${a}" dominant-baseline="middle" stroke="var(--card,#fff)" stroke-width="${fs*.28}" stroke-linejoin="round" paint-order="stroke">${t}</text>`;
+  if(!D)return tx(X+W/2,Y+H*.78,'método directo',CUP)+tx(X+W/2,Y+H*.78+fs*1.2,'no aplica',CUP);
+  let g='';const ks=extremos(o),ct=contactos(o);
+  for(const ax of ['X','Y']){
+    if(!VER[ax.toLowerCase()])continue;
+    const d=D[ax],V=ax=='X',E=V?['eL','eR']:['eT','eB'];
+    if(VER.dn){
+      if(VER.a)g+=V?`<path d="M${X+W*.04} ${Y+H*.68}H${X+W*.96}" stroke="${CDN}" stroke-width="2.2" ${d.temp?'stroke-dasharray="7 5"':''}/>`+tx(X+W*.45,Y+H*.68+fs*.95,d.pos.arm,CDN)
+                  :`<path d="M${X+W*.69} ${Y+H*.04}V${Y+H*.96}" stroke="${CDN}" stroke-width="2.2" ${d.temp?'stroke-dasharray="7 5"':''}/>`+tx(X+W*.69+fs*.5,Y+H*.58,d.pos.arm,CDN,'start');
+      if(VER.m&&d.pos.Mu!==null)g+=tx(X+W*.5,Y+H*.5+(V?-fs*.6:fs*.65),`${ax}  +${f(d.pos.Mu)}`,CDN);
+    }
+    if(VER.up)[0,1].forEach(i=>{
+      const k=E[i];let zonas=d.e[i]?[{a:0,b:1,v:d.e[i]}]:[];
+      if(ks.includes(k)&&ct[k].st=='parcial'&&fm[k]===false){
+        const alt=datosVer(o,conBordes(o,q=>q==k||fm[q]===true)),T=tramos(o,k);
+        if(alt&&alt[ax].e[i]){zonas=[];let u=0;
+          for(const [a,b] of T){if(a>u+.005&&d.e[i])zonas.push({a:u,b:a,v:d.e[i]});zonas.push({a,b,v:alt[ax].e[i]});u=b}
+          if(u<.995&&d.e[i])zonas.push({a:u,b:1,v:d.e[i]});}
+      }
+      const S=V?W:H,L=V?H:W,dep=Math.min(d.top,.96)*S;
+      const P=(u,v)=>V?[X+(i?W-v:v),Y+u]:[X+u,Y+(i?H-v:v)];
+      for(const z of zonas){
+        if(VER.a){
+          const n=Math.max(2,Math.round((z.b-z.a)*7)),lo=z.a+(z.a==0?.06:.015),hi=z.b-(z.b==1?.06:.015);
+          for(let j=0;j<n;j++){const u=(lo+(hi-lo)*(j+.5)/n)*L,A=P(u,2),B=P(u,dep);g+=`<path d="M${A}L${B}" stroke="${CUP}" stroke-width="1.6"/>`}
+          const A=P(z.a*L,dep),B=P(z.b*L,dep);g+=`<path d="M${A}L${B}" stroke="${CUP}" stroke-width=".8" stroke-dasharray="4 3"/>`;
+        }
+        const c=(z.a+z.b)/2*L,[px,py]=P(c,fs*1.05);
+        const an=V?(i?'end':'start'):'middle',ox=V?(i?fs*.6:-fs*.6):0;
+        const l=[];if(VER.m)l.push('−'+f(z.v.Mu));if(VER.a)l.push(z.v.arm);
+        l.forEach((t,j)=>g+=tx(px+ox,V?py+(j-(l.length-1)/2)*fs*1.15:py+(i?-1:1)*j*fs*1.15,t,CUP,an));
+      }
+    });
+  }
+  return g;
+}
+document.addEventListener('click',ev=>{const b=ev.target.closest?.('[data-ver]');if(b){VER[b.dataset.ver]=!VER[b.dataset.ver];saveVer();renderLib()}});
+document.addEventListener('change',ev=>{const t=ev.target;if(t.dataset?.vc){VER[t.dataset.vc]=t.checked;saveVer();renderLib()}else if(t.matches?.('[data-vs]')){VER.s=t.value;saveVer();renderLib()}});
 function svgPt(svg,ev){return new DOMPoint(ev.clientX,ev.clientY).matrixTransform(svg.getScreenCTM().inverse())}
 function snapAxis(v,size,cands,tol){
   let best=null,d=tol;
