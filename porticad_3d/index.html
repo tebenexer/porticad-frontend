@@ -994,6 +994,14 @@
         style="width:100%;padding:7px 9px;background:var(--bg);color:var(--text);
                border:1px solid var(--accent);border-radius:5px;
                font-family:var(--mono);font-size:12px;margin-bottom:12px;box-sizing:border-box;"/>
+      <div style="display:flex;gap:8px;margin-bottom:8px;">
+        <button onclick="usarServidor('railway')"
+          style="flex:1;padding:7px;background:var(--bg3);border:1px solid var(--border);color:var(--text);border-radius:5px;cursor:pointer;font-family:var(--mono);font-size:11px;">Railway (internet)</button>
+        <button onclick="usarServidor('local')"
+          style="flex:1;padding:7px;background:var(--bg3);border:1px solid var(--border);color:var(--text);border-radius:5px;cursor:pointer;font-family:var(--mono);font-size:11px;">Local (esta PC)</button>
+      </div>
+      <a href="https://github.com/tebenexer/porticad-backend/releases/latest/download/PortiCAD-Servidor-Setup.exe" target="_blank" rel="noopener"
+        style="display:block;margin-bottom:12px;padding:7px;text-align:center;color:var(--accent);border:1px solid var(--border);border-radius:5px;font-size:11px;text-decoration:none;">⬇ Descargar servidor local (Windows)</a>
       <div style="display:flex;gap:8px;">
         <button onclick="probarConexion()"
           style="flex:1;padding:7px;background:rgba(88,166,255,0.15);
@@ -5184,7 +5192,20 @@ function _dibujarDiagrama(scene, tipo) {
 // ═══════════════════════════════════════════════════════════════════
 // CONEXIÓN CON EL BACKEND 3D (api3d.py)
 // ═══════════════════════════════════════════════════════════════════
-let _backendURL = localStorage.getItem('porticad3d_backend') || 'https://porticad-backend-production.up.railway.app';
+const _SERVIDORES = {railway:'https://porticad-backend-production.up.railway.app', local:'http://127.0.0.1:8765'};
+let _backendURL = localStorage.getItem('porticad3d_backend') || _SERVIDORES.railway;
+(function(){
+  // Misma elección que en PortiCAD 2D; una URL personalizada se respeta.
+  const m = localStorage.getItem('porticad_servidor');
+  if (_SERVIDORES[m] && Object.values(_SERVIDORES).includes(_backendURL)) _backendURL = _SERVIDORES[m];
+  const inp = document.getElementById('inp-backend-url');
+  if (inp) inp.value = _backendURL;
+})();
+function usarServidor(m) {
+  localStorage.setItem('porticad_servidor', m);
+  document.getElementById('inp-backend-url').value = _SERVIDORES[m];
+  probarConexion();
+}
 let _ultimoAnalisis = null;  // guarda el último resultado del backend
 
 // ── Guardar URL ───────────────────────────────────────────────────

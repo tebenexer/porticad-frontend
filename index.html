@@ -11054,13 +11054,37 @@ setApoyoPreset('empotrado');
 
   <!-- Backend URL -->
   <div style="font-size:12px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:0.05em; margin-bottom:8px; padding-bottom:4px; border-bottom:1px solid var(--border);">
-    Backend
+    Servidor de cálculo
   </div>
   <div class="field">
-    <label style="font-size:12px; color:var(--muted);">URL del servidor</label>
+    <select id="srv-modo" style="width:100%; padding:7px; font-size:13px; background:var(--bg); color:var(--text); border:1px solid var(--border); border-radius:5px;">
+      <option value="railway">Railway (internet)</option>
+      <option value="local">Local (esta PC)</option>
+    </select>
     <input id="api-url" value="https://porticad-backend-production.up.railway.app" style="display:none;" />
+    <a href="https://github.com/tebenexer/porticad-backend/releases/latest/download/PortiCAD-Servidor-Setup.exe" target="_blank" rel="noopener"
+       style="display:block; margin-top:8px; padding:8px; text-align:center; font-size:12px; font-weight:600; color:var(--blue-text); border:1px solid var(--border); border-radius:5px; text-decoration:none;">⬇ Descargar servidor local (Windows)</a>
+    <div style="font-size:11px; color:var(--muted); margin-top:6px; line-height:1.4;">Para usar Local: instala, abre "PortiCAD servidor local" y deja su ventana abierta. La descarga es privada por ahora.</div>
   </div>
 </div>
+<script>
+(function(){
+  const URLS={railway:'https://porticad-backend-production.up.railway.app',local:'http://127.0.0.1:8765'};
+  let m='railway';
+  try{
+    const q=new URLSearchParams(location.search).get('servidor');
+    if(URLS[q]) localStorage.setItem('porticad_servidor',q);
+    if(URLS[localStorage.getItem('porticad_servidor')]) m=localStorage.getItem('porticad_servidor');
+  }catch(e){}
+  const inp=document.getElementById('api-url'), sel=document.getElementById('srv-modo');
+  inp.value=URLS[m]; sel.value=m;
+  sel.onchange=function(){
+    inp.value=URLS[sel.value];
+    try{localStorage.setItem('porticad_servidor',sel.value)}catch(e){}
+    checkServerStatus(); cargarContador();
+  };
+})();
+</script>
 <!-- Modal para nombre de archivo -->
 <div id="modal-filename" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.55);
   z-index:99999; align-items:center; justify-content:center;">

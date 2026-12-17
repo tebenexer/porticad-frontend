@@ -4,31 +4,43 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Presentador</title>
-<!-- Se abre la app directamente (no dentro de esta pagina): asi el navegador deja elegir carpetas
-     de la PC y las pantallas comparten sus permisos. -->
-<meta http-equiv="refresh" content="0; url=https://presentador.porticad.app/admin">
-<script>location.replace("https://presentador.porticad.app/admin");</script>
+<!-- Si Railway responde se abre la app alli; si no, se ofrece la version de esta PC. -->
 <style>
-  html, body {
-    margin: 0;
-    height: 100%;
-    background: #0b0b12;
-    color: #ccc;
-    font-family: Arial, Helvetica, sans-serif;
-  }
-  body {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    text-align: center;
-  }
-  a { color: #7db3ff; }
+  html, body { margin:0; min-height:100%; background:#0b0b12; color:#ccc; font-family:Arial, Helvetica, sans-serif; }
+  body { display:flex; align-items:center; justify-content:center; text-align:center; min-height:100vh; }
+  main { width:min(400px, calc(100% - 32px)); }
+  h1 { font-size:22px; color:#fff; }
+  p { line-height:1.5; }
+  .b { display:block; margin-top:12px; padding:14px; border-radius:10px; border:1px solid #2d3a50; color:#dbe8ff; text-decoration:none; }
+  .b.p { background:#1a5fa8; border-color:#1a5fa8; color:#fff; font-weight:bold; }
+  small { display:block; margin-top:18px; color:#8a93a3; line-height:1.5; }
+  [hidden] { display:none !important; }
 </style>
 </head>
 <body>
-  <p>
-    Abriendo el presentador&hellip;<br>
-    Si no se abre solo, <a href="https://presentador.porticad.app/admin">pulsa aqu&iacute;</a>.
-  </p>
+<main>
+  <p id="buscando">Conectando con el presentador&hellip;</p>
+  <div id="opciones" hidden>
+    <h1>El servidor en internet no est&aacute; disponible</h1>
+    <p>Puedes usar el Presentador en esta PC. Abre primero la app <b>Presentador</b> y luego pulsa:</p>
+    <a class="b p" href="http://127.0.0.1:5000/admin">Abrir en esta PC</a>
+    <a class="b" href="http://127.0.0.1:5000/">Abrir el proyector en esta PC</a>
+    <a class="b" href="https://github.com/tebenexer/porticad-presentador/releases/latest/download/Presentador-Setup.exe">&#11015; Descargar instalador (Windows)</a>
+    <a class="b" href="https://presentador.porticad.app/admin">Reintentar en internet</a>
+    <small>La descarga es privada por ahora: hay que tener abierta la sesi&oacute;n de GitHub con acceso.</small>
+  </div>
+</main>
+<script>
+(async function(){
+  const destino = "https://presentador.porticad.app/admin";
+  try {
+    const c = new AbortController(); setTimeout(() => c.abort(), 6000);
+    const r = await fetch("https://presentador.porticad.app/api/servidor", { signal: c.signal, cache: "no-store" });
+    if (r.ok && (await r.json()).modo) { location.replace(destino); return; }
+  } catch (e) {}
+  document.getElementById("buscando").hidden = true;
+  document.getElementById("opciones").hidden = false;
+})();
+</script>
 </body>
 </html>
