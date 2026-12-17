@@ -113,7 +113,7 @@ body.d3 .split[data-v="--w1"]{display:none}
 .ley h4{margin:0 0 6px;font-size:13px}
 .ley ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(330px,100%),1fr));gap:6px 18px}
 .ley li{display:flex;gap:10px;align-items:center}
-.ley svg{flex:none;width:52px!important;height:18px!important;max-height:none!important}
+.ley svg{flex:none;margin:0!important;width:52px!important;height:18px!important;max-height:none!important}
 .ley b{display:inline;font-weight:600}
 .ley span{text-align:left}
 #recp{border:1px solid var(--acc);border-radius:10px;padding:12px;margin:10px 0}
@@ -676,14 +676,14 @@ function renderLib(){
 }
 let MV=null,DG=null,noClick=false;
 const VK='porticad_losas_ver',CUP='#e03131',CUN='#7c3aed',CDN='#2f9e44';
-let VER={m:false,a:false,up:true,dn:true,x:true,y:true,s:'mid'};
+let VER={m:false,a:false,up:true,dn:true,x:true,y:true,c:true,s:'mid'};
 try{const q=JSON.parse(localStorage.getItem(VK));if(q)for(const k in VER)if(typeof q[k]==typeof VER[k])VER[k]=q[k]}catch(e){}
 function saveVer(){try{localStorage.setItem(VK,JSON.stringify(VER))}catch(e){}}
 function barraVer(){
   const sw=(k,t)=>`<button type="button" class="vsw" role="switch" aria-checked="${VER[k]}" data-ver="${k}"><i></i>${t}</button>`;
   const ck=(k,t,c)=>`<label><input type="checkbox" data-vc="${k}" ${VER[k]?'checked':''}>${c?`<span class="vk" style="background:${c}"></span>`:''}${t}</label>`;
   let h='<div class="vbar">'+sw('m','Momentos por lado')+sw('a','Armado');
-  if(VER.m||VER.a)h+='<span class="vg">'+ck('up',(VER.a?'Arriba':'Negativos (arriba)')+`: <span class="vk" style="background:${CUN}"></span>unión de losas <span class="vk" style="background:${CUP}"></span>borde sin losa`)+ck('dn',VER.a?'Abajo':'Positivos (abajo)',CDN)+ck('x','Dirección X')+ck('y','Dirección Y')+`<label>Franja<select data-vs><option value="mid" ${VER.s=='mid'?'selected':''}>central</option><option value="col" ${VER.s=='col'?'selected':''}>de columna</option></select></label></span>`;
+  if(VER.m||VER.a)h+='<span class="vg">'+ck('up',(VER.a?'Arriba':'Negativos (arriba)')+`: <span class="vk" style="background:${CUN}"></span>unión de losas <span class="vk" style="background:${CUP}"></span>borde sin losa`)+ck('dn',VER.a?'Abajo':'Positivos (abajo)',CDN)+(VER.a&&VER.up?ck('c','Cotas'):'')+ck('x','Dirección X')+ck('y','Dirección Y')+`<label>Franja<select data-vs><option value="mid" ${VER.s=='mid'?'selected':''}>central</option><option value="col" ${VER.s=='col'?'selected':''}>de columna</option></select></label></span>`;
   return h+'</div>';
 }
 function datosVer(it,fm){
@@ -693,16 +693,17 @@ function datosVer(it,fm){
     if(!Q.ok)return null;
     for(const ax of ['X','Y']){
       const D=Q[ax].data,q=x=>({Mu:x[VER.s].Mu,arm:x[VER.s].r.s>0?`#${p.bar} @ ${x[VER.s].r.s}`:'subir h'}),L=ax=='X'?it.w:it.l;
-      R[ax]={e:[q(D[0]),q(D.length==3?D[2]:D[0])],pos:q(D[1]),top:(VER.s=='col'?.30:.22)*Q[ax].ln/L};
+      R[ax]={e:[q(D[0]),q(D.length==3?D[2]:D[0])],pos:q(D[1]),top:(VER.s=='col'?.30:.22)*Q[ax].ln/L,len:(VER.s=='col'?.30:.22)*Q[ax].ln};
     }
     return R;
   }
   const d=document.createElement('div');d.innerHTML=one(p);
   const rows=[...d.querySelectorAll('table')[0].querySelectorAll('tbody tr')].map(tr=>{const c=tr.children;return{Mu:parseFloat(c[1].textContent),arm:c.length>4?c[4].textContent.replace(' cm',''):'subir h'}});
   const ax=it.dir=='Y'?'Y':'X',ks=extremos(it),c=p.cond,temp=rows.pop();
+  const len=c=='vol'?p.L:.25*(c=='simple'?p.L:p.L-p.bs/100);
   if(c=='simple')R[ax]={e:[null,null],pos:rows[0],top:.25};
-  else if(c=='vol')R[ax]={e:[rows[0],null],pos:rows[1],top:.96};
-  else{let e=[rows[0],rows[2]];if(c=='ext'&&fm[ks[0]]===true)e.reverse();R[ax]={e,pos:rows[1],top:.25}}
+  else if(c=='vol')R[ax]={e:[rows[0],null],pos:rows[1],top:.96,len};
+  else{let e=[rows[0],rows[2]];if(c=='ext'&&fm[ks[0]]===true)e.reverse();R[ax]={e,pos:rows[1],top:.25,len}}
   R[ax=='X'?'Y':'X']={e:[null,null],pos:{Mu:null,arm:temp.arm+' temp.'},top:0,temp:true};
   return R;
 }
@@ -725,6 +726,7 @@ function leyenda(){
     if(VER.up)h+=li(ln(CUN,1.8),'<b>Morado continuo:</b> acero negativo, arriba, sobre la unión entre dos losas')+li(ln(CUN,1,'4 3'),'<b>Morado punteado:</b> hasta dónde llega ese acero dentro de la losa')+li(ln(CUP,1.8),'<b>Rojo continuo:</b> acero negativo, arriba, en un borde sin losa al lado')+li(ln(CUP,1,'4 3'),'<b>Rojo punteado:</b> hasta dónde llega ese acero dentro de la losa');
     if(VER.dn){h+=li(ln(CDN,2.2),'<b>Verde continuo:</b> acero positivo, abajo, el principal');
       if(P.some(o=>o.t==1))h+=li(ln(CDN,2.2,'7 5'),'<b>Verde punteado:</b> acero de temperatura, abajo, perpendicular al principal')}
+    if(VER.up&&VER.c)h+=li('<path d="M6 13H46M6 9v8M46 9v8" fill="none" stroke="var(--ink)"/><text x="26" y="6" font-size="10" font-weight="600" fill="var(--ink)" text-anchor="middle">0.83 m</text>','<b>Cota:</b> largo del acero negativo dentro de la losa, medido desde la cara del apoyo (viga o muro)');
     h+=li(num('var(--ink)','#3 @ 20'),'Barra #3 separada cada 20 cm');
   }
   if(VER.m){
@@ -738,7 +740,7 @@ function capasVer(o,X,Y,W,H){
   const fm=antesDe(o),D=datosVer(o,fm),fs=Math.max(6.5,Math.min(13,Math.min(W,H)/21));
   const tx=(x,y,t,c,a='middle')=>`<text x="${x}" y="${y}" font-size="${fs}" font-weight="600" fill="${c}" text-anchor="${a}" dominant-baseline="middle" stroke="var(--card,#fff)" stroke-width="${fs*.28}" stroke-linejoin="round" paint-order="stroke">${t}</text>`;
   if(!D)return tx(X+W/2,Y+H*.78,'método directo',CUP)+tx(X+W/2,Y+H*.78+fs*1.2,'no aplica',CUP);
-  let g='';const ks=extremos(o),ct=contactos(o);
+  let g='',cotas='';const ks=extremos(o),ct=contactos(o);
   for(const ax of ['X','Y']){
     if(!VER[ax.toLowerCase()])continue;
     const d=D[ax],V=ax=='X',E=V?['eL','eR']:['eT','eB'];
@@ -757,6 +759,11 @@ function capasVer(o,X,Y,W,H){
       }
       const S=V?W:H,L=V?H:W,dep=Math.min(d.top,.96)*S;
       const P=(u,v)=>V?[X+(i?W-v:v),Y+u]:[X+u,Y+(i?H-v:v)];
+      if(VER.a&&VER.c&&zonas.length&&d.len>0){
+        const u=L*.32,A=P(u,0),B=P(u,dep),t=fs*.4,I='var(--ink)';
+        cotas+=`<path d="M${A}L${B}`+(V?`M${A[0]} ${A[1]-t}v${2*t}M${B[0]} ${B[1]-t}v${2*t}`:`M${A[0]-t} ${A[1]}h${2*t}M${B[0]-t} ${B[1]}h${2*t}`)+`" fill="none" stroke="${I}" stroke-width="1"/>`
+          +(V?tx((A[0]+B[0])/2,A[1]-fs*.8,f(d.len)+' m',I):tx(A[0]-fs*.5,(A[1]+B[1])/2,f(d.len)+' m',I,'end'));
+      }
       const U=ks.includes(k)?tramos(o,k):[];
       zonas=zonas.flatMap(z=>{const out=[];let u=z.a;
         for(const [a,b] of U){const s0=Math.max(a,z.a),s1=Math.min(b,z.b);if(s1-s0<.005)continue;if(s0>u+.005)out.push({a:u,b:s0,v:z.v,c:CUP});out.push({a:s0,b:s1,v:z.v,c:CUN});u=s1}
@@ -774,7 +781,7 @@ function capasVer(o,X,Y,W,H){
       }
     });
   }
-  return g;
+  return g+cotas;
 }
 document.addEventListener('click',ev=>{const b=ev.target.closest?.('[data-ver]');if(b){VER[b.dataset.ver]=!VER[b.dataset.ver];saveVer();renderLib()}});
 document.addEventListener('change',ev=>{const t=ev.target;if(t.dataset?.vc){VER[t.dataset.vc]=t.checked;saveVer();renderLib()}else if(t.matches?.('[data-vs]')){VER.s=t.value;saveVer();renderLib()}});
