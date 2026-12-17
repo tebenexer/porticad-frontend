@@ -96,6 +96,7 @@ body.d0 #addb,body.d0 #sum{display:none}body.d0 main{display:none}#inicio{displa
 #inicio .go{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 #inicio .go button{padding:10px 16px;border:1px solid var(--acc);border-radius:8px;background:var(--acc);color:var(--bg);font:inherit;font-weight:600;cursor:pointer}
 #inicio .go button.alt{background:var(--bg);color:var(--ink);border-color:var(--line);font-weight:400}
+#inicio .av{margin-top:12px;padding:12px;border:1px solid #e8590c;border-left-width:5px;border-radius:8px;background:color-mix(in srgb,#e8590c 8%,var(--bg))}#inicio .av b{color:#c2410c}#inicio .av p{margin:5px 0;font-size:13.5px}#inicio .av ul{margin:5px 0;padding-left:20px;font-size:13.5px}
 #inicio svg{width:100%;height:auto;display:block;max-height:62vh}
 body.d0 #addp{display:none}body.d3 #sum{visibility:hidden}
 #lista,#mapa{display:none}
@@ -933,7 +934,15 @@ function iniRender(){
   const r=I.r.toFixed(2).replace(/\.?0+$/,''),eje=I.dir=='X'?'X':'Y';
   $('i_res').innerHTML=`<div class="res"><b class="t">${I.uno?'Losa en una dirección':'Losa en dos direcciones'}</b><p>Luz corta ${I.c} m · luz larga ${I.m} m · relación larga/corta = <b>${r}</b></p><p>${I.uno?`La relación pasa de 2: casi toda la carga viaja por la luz corta, así que se diseña como una franja de 1 m de ancho con la luz en ${eje} (${I.c} m). En el otro sentido solo va acero por retracción y temperatura.`:`La relación no pasa de 2: la losa se flexiona en ambos sentidos y se diseña con momentos en X y en Y (método directo, con coeficientes si el directo no aplica).`}</p></div><div class="go"><button type="button" id="i_go">${I.uno?'Diseñar en una dirección':'Diseñar en dos direcciones'}</button><button type="button" class="alt" id="i_alt">${I.uno?'Diseñar en dos direcciones':'Diseñar en una dirección'}</button></div>`;
   $('i_plano').innerHTML=iniPlano(I);
-  $('i_go').onclick=()=>iniIr(I.uno);$('i_alt').onclick=()=>iniIr(!I.uno);
+  $('i_go').onclick=()=>iniIr(I.uno);$('i_alt').onclick=()=>iniAviso(I);
+}
+function iniAviso(I){
+  const el=$('i_av')||Object.assign(document.createElement('div'),{id:'i_av',className:'av'});
+  $('i_res').append(el);
+  el.innerHTML=I.uno?`<b>Atención: este paño es de una dirección (relación ${I.r.toFixed(2)})</b><p>Diseñarlo en dos direcciones es posible, pero:</p><ul><li>El método directo de ACI 318 solo aplica si la relación larga/corta no pasa de 2. La app te dará los momentos por coeficientes, que son aproximados para un paño tan alargado.</li><li>Casi toda la carga va por la luz corta; los momentos de la luz larga salen muy pequeños y poco realistas.</li><li>Los dos lados largos deben estar apoyados en vigas o muros.</li></ul><p>Lo recomendado es diseñar en una dirección.</p>`:`<b>Atención: este paño trabaja en dos direcciones (relación ${I.r.toFixed(2)})</b><p>Diseñarlo en una dirección es permitido si lo justificas, pero:</p><ul><li>Es conservador: toda la carga se manda por la luz corta, con más momento y más acero que en dos direcciones.</li><li>Debes poner acero inferior en la luz larga (no basta el de retracción y temperatura) y revisar el agrietamiento.</li><li>Los cuatro bordes deben estar apoyados en vigas o muros, no solo los dos largos.</li><li>Los lados cortos rígidos hacen que la losa se comporte en dos direcciones aunque la calcules en una.</li></ul><p>Lo recomendado es diseñar en dos direcciones.</p>`;
+  el.insertAdjacentHTML('beforeend',`<div class="go"><button type="button" class="alt" id="i_cont">Continuar de todos modos</button><button type="button" class="alt" id="i_canc">Cancelar</button></div>`);
+  $('i_cont').onclick=()=>iniIr(!I.uno);$('i_canc').onclick=()=>el.remove();
+  el.scrollIntoView({block:'nearest'});
 }
 function iniIr(uno){
   const I=iniInfo(),set=(i,v)=>{$(i).value=v};
