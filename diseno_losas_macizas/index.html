@@ -95,7 +95,9 @@ body.d3 .split[data-v="--w1"]{display:none}
 @media(min-width:1101px){body.d3 main{grid-template-columns:340px minmax(0,1fr);gap:12px}}
 @media(max-width:1100px){body.d3 main{grid-template-columns:minmax(0,1fr)}}
 #mapa svg{width:100%;height:auto;max-width:none;max-height:calc(100vh - var(--hh,110px) - 130px);display:block}
-#mapa g[data-id]{cursor:pointer}
+#mapa g[data-id]{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+#mapa svg{overflow:visible}
+#mapa svg.drag,#mapa svg.drag g[data-id]{cursor:grabbing}
 #addp{position:fixed;left:16px;top:calc(var(--hh,110px) + 6px);z-index:20;width:min(300px,calc(100vw - 32px));box-sizing:border-box;box-shadow:0 8px 24px #0003}
 .lb input,.lb select{display:block;box-sizing:border-box;width:100%;margin-top:3px;padding:7px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font:inherit}
 .lb label{display:block;font-size:13px;color:var(--mut);margin-top:8px}
@@ -463,6 +465,7 @@ function renderLib(){
   L.innerHTML=h;
   if(!P.length){M.innerHTML='<b>Disposición en planta</b><p class="note">Aquí aparecerán las losas a escala según las vayas ubicando.</p>';return}
   const x0=Math.min(...P.map(o=>o.x)),y0=Math.min(...P.map(o=>o.y)),x1=Math.max(...P.map(o=>o.x+o.w)),y1=Math.max(...P.map(o=>o.y+o.l)),sc=800/Math.max(x1-x0,y1-y0),m=50;
+  MV={x0,y0,sc,m};
   let g=`<svg viewBox="0 0 ${(x1-x0)*sc+2*m} ${(y1-y0)*sc+2*m}" role="img" aria-label="Disposición de losas en planta">`;
   const warn=[],N={eL:'izquierdo',eR:'derecho',eT:'superior',eB:'inferior'};
   P.forEach((o,k)=>{
@@ -477,9 +480,61 @@ function renderLib(){
   });
   const e=.02;
   P.forEach((a,i)=>P.slice(i+1).forEach(b=>{if(a.x<b.x+b.w-e&&a.x+a.w>b.x+e&&a.y<b.y+b.l-e&&a.y+a.l>b.y+e)warn.unshift(`<b>${esc(a.name)}</b> y <b>${esc(b.name)}</b> se solapan. Reubica una de las dos.`)}));
-  M.innerHTML=`<b>Disposición en planta</b> <span class="note">· ${P.length} losa${P.length>1?'s':''} · ${f(P.reduce((t,o)=>t+o.w*o.l,0))} m²</span>`+g+'</svg><p class="note">Toca una losa para seleccionarla. Línea gruesa: borde discontinuo. Flecha: dirección en que trabaja la losa.</p>'+(warn.length?`<div class="msg">${warn.join('<br>')}<br>Si cambias un borde, abre la losa, ajusta el switch y pulsa + Agregar losa → Actualizar.</div>`:'');
+  M.innerHTML=`<b>Disposición en planta</b> <span class="note">· ${P.length} losa${P.length>1?'s':''} · ${f(P.reduce((t,o)=>t+o.w*o.l,0))} m²</span>`+g+'</svg><p class="note">Arrastra una losa para moverla: se pega a los lados de las demás (Alt para moverla libre, Esc para cancelar). Línea gruesa: borde discontinuo. Flecha: dirección en que trabaja la losa.</p>'+(warn.length?`<div class="msg">${warn.join('<br>')}<br>Si cambias un borde, abre la losa, ajusta el switch y pulsa + Agregar losa → Actualizar.</div>`:'');
 }
+let MV=null,DG=null,noClick=false;
+function svgPt(svg,ev){return new DOMPoint(ev.clientX,ev.clientY).matrixTransform(svg.getScreenCTM().inverse())}
+function snapAxis(v,size,cands,tol){
+  let best=null,d=tol;
+  for(const c of cands)for(const t of [c,c-size]){const k=Math.abs(t-v);if(k<=d){d=k;best={v:t,line:c}}}
+  return best;
+}
+document.addEventListener('pointerdown',ev=>{
+  noClick=false;
+  const el=ev.target.closest('#mapa g[data-id]');if(!el||DG||ev.button!==0||!ev.isPrimary)return;
+  const it=LIB.items.find(i=>i.id==el.dataset.id),svg=el.ownerSVGElement;if(!it)return;
+  DG={it,el,svg,id:ev.pointerId,p:svgPt(svg,ev),cx:ev.clientX,cy:ev.clientY,x:it.x,y:it.y,on:false,
+      pxm:svg.getScreenCTM().a*MV.sc};
+});
+document.addEventListener('pointermove',ev=>{
+  if(!DG||ev.pointerId!=DG.id)return;
+  if(!DG.on){
+    if(Math.hypot(ev.clientX-DG.cx,ev.clientY-DG.cy)<4)return;
+    DG.on=true;DG.svg.classList.add('drag');DG.svg.appendChild(DG.el);
+    const L=document.createElementNS('http://www.w3.org/2000/svg','path');
+    L.setAttribute('stroke','#e8710a');L.setAttribute('stroke-width','1.5');L.setAttribute('stroke-dasharray','6 4');L.setAttribute('fill','none');L.setAttribute('pointer-events','none');
+    DG.svg.appendChild(L);DG.guide=L;
+  }
+  const q=svgPt(DG.svg,ev),it=DG.it,{x0,y0,sc,m}=MV;
+  let x=DG.x+(q.x-DG.p.x)/sc,y=DG.y+(q.y-DG.p.y)/sc,sx=null,sy=null;
+  if(!ev.altKey){
+    const O=LIB.items.filter(o=>o!==it&&placed(o)),tol=14/DG.pxm;
+    const near=(a,al,b,bl)=>a<b+bl+tol&&a+al>b-tol;
+    const X=O.filter(o=>near(y,it.l,o.y,o.l)).flatMap(o=>[o.x,o.x+o.w]);
+    sx=snapAxis(x,it.w,X,tol);if(sx)x=sx.v;
+    const Y=O.filter(o=>near(x,it.w,o.x,o.w)).flatMap(o=>[o.y,o.y+o.l]);
+    sy=snapAxis(y,it.l,Y,tol);if(sy)y=sy.v;
+  }
+  if(!sx)x=Math.round(x*20)/20;
+  if(!sy)y=Math.round(y*20)/20;
+  DG.nx=+x.toFixed(4);DG.ny=+y.toFixed(4);
+  DG.el.setAttribute('transform',`translate(${(DG.nx-DG.x)*sc} ${(DG.ny-DG.y)*sc})`);
+  const b=DG.svg.viewBox.baseVal;let d='';
+  if(sx)d+=`M${m+(sx.line-x0)*sc} 0V${b.height}`;
+  if(sy)d+=`M0 ${m+(sy.line-y0)*sc}H${b.width}`;
+  DG.guide.setAttribute('d',d);
+});
+function endDrag(commit){
+  const D=DG;DG=null;if(!D||!D.on)return;
+  noClick=true;LIB.sel=D.it.id;LIB.del=null;
+  if(commit&&D.nx!==undefined){D.it.x=D.nx;D.it.y=D.ny;saveLib()}
+  renderLib();
+}
+document.addEventListener('pointerup',ev=>{if(DG&&ev.pointerId==DG.id)endDrag(true)});
+document.addEventListener('pointercancel',ev=>{if(DG&&ev.pointerId==DG.id)endDrag(false)});
+document.addEventListener('keydown',ev=>{if(ev.key=='Escape'&&DG)endDrag(false)});
 document.addEventListener('click',ev=>{
+  if(noClick){noClick=false;return}
   const g=i=>document.getElementById(i);
   const sv=ev.target.closest('#mapa g[data-id]');if(sv){LIB.sel=sv.dataset.id;renderLib();return}
   const b=ev.target.closest('[data-a]');
