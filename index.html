@@ -1268,7 +1268,10 @@ _fbAuth.onAuthStateChanged(user => {
     </button>
     <div class="backend-status version-tip" data-version="v1.0005" style="cursor:pointer;" onclick="checkServerStatus()" title="Clic para verificar conexión">
       <div class="status-dot checking" id="dot"></div>
-      <span id="backend-url" style="font-size:11px;color:var(--muted);font-weight:600;letter-spacing:0.03em;">VERIFICANDO…</span>
+      <span style="display:flex;flex-direction:column;line-height:1.15;">
+        <span id="backend-url" style="font-size:11px;color:var(--muted);font-weight:600;letter-spacing:0.03em;">VERIFICANDO…</span>
+        <span id="backend-modo" hidden style="font-size:9px;color:var(--muted);font-weight:600;letter-spacing:0.08em;"></span>
+      </span>
     </div>
   </div>
 </div>
@@ -5746,6 +5749,7 @@ async function calcular() {
       const _lbl = document.getElementById('backend-url');
       if (_dot) { _dot.className = 'status-dot off'; }
       if (_lbl) { _lbl.textContent = 'OFFLINE'; _lbl.style.color = '#ef4444'; }
+      document.getElementById('backend-modo').hidden = true;
     }
   }
 
@@ -9636,6 +9640,8 @@ async function checkServerStatus() {
   if (!dot || !label) return;
 
   // Set checking state
+  const sub = document.getElementById('backend-modo');
+  sub.hidden = true;
   dot.className   = 'status-dot checking';
   label.textContent = 'VERIFICANDO…';
   label.style.color = '#f59e0b';
@@ -9651,6 +9657,8 @@ async function checkServerStatus() {
       dot.className     = 'status-dot';
       label.textContent = 'ONLINE';
       label.style.color = '#22c55e';
+      sub.textContent   = /\/\/(127\.0\.0\.1|localhost)/.test(url) ? 'LOCAL' : 'WEB';
+      sub.hidden        = false;
     } else {
       throw new Error('HTTP ' + res.status);
     }
