@@ -675,7 +675,7 @@ function renderLib(){
   M.innerHTML=`<div class="rtop"><span><b>Disposición en planta</b> <span class="note">· ${P.length} losa${P.length>1?'s':''} · ${f(P.reduce((t,o)=>t+o.w*o.l,0))} m²</span></span><span class="acts" style="margin:0">${LIB.undo?'<button class="btn" data-a="recundo">Deshacer recálculo</button>':''}<button class="btn p" data-a="recalc">Recalcular según el dibujo</button></span></div>`+barraVer()+panelRecalculo()+g+'</svg>'+leyenda()+(VER.m||VER.a?'<p class="note">Los valores salen de como está calculada cada losa; si moviste alguna, pulsa antes <b>Recalcular según el dibujo</b>.</p>':'')+'<p class="note">Arrastra una losa para moverla: se pega a los lados de las demás (Alt para moverla libre, Esc para cancelar).</p>'+(warn.length?`<div class="msg">${warn.join('<br>')}<br>Pulsa <b>Recalcular según el dibujo</b> para ajustarlas.</div>`:'');
 }
 let MV=null,DG=null,noClick=false;
-const VK='porticad_losas_ver',CUP='#e03131',CUN='#7c3aed',CDN='#2f9e44';
+const VK='porticad_losas_ver',CUP='#e03131',CUN='#7c3aed',CDN='#2f9e44',CCO='#f76707';
 let VER={m:false,a:false,up:true,dn:true,x:true,y:true,c:true,s:'mid'};
 try{const q=JSON.parse(localStorage.getItem(VK));if(q)for(const k in VER)if(typeof q[k]==typeof VER[k])VER[k]=q[k]}catch(e){}
 function saveVer(){try{localStorage.setItem(VK,JSON.stringify(VER))}catch(e){}}
@@ -683,7 +683,7 @@ function barraVer(){
   const sw=(k,t)=>`<button type="button" class="vsw" role="switch" aria-checked="${VER[k]}" data-ver="${k}"><i></i>${t}</button>`;
   const ck=(k,t,c)=>`<label><input type="checkbox" data-vc="${k}" ${VER[k]?'checked':''}>${c?`<span class="vk" style="background:${c}"></span>`:''}${t}</label>`;
   let h='<div class="vbar">'+sw('m','Momentos por lado')+sw('a','Armado');
-  if(VER.m||VER.a)h+='<span class="vg">'+ck('up',(VER.a?'Arriba':'Negativos (arriba)')+`: <span class="vk" style="background:${CUN}"></span>unión de losas <span class="vk" style="background:${CUP}"></span>borde sin losa`)+ck('dn',VER.a?'Abajo':'Positivos (abajo)',CDN)+(VER.a&&VER.up?ck('c','Cotas'):'')+ck('x','Dirección X')+ck('y','Dirección Y')+`<label>Franja<select data-vs><option value="mid" ${VER.s=='mid'?'selected':''}>central</option><option value="col" ${VER.s=='col'?'selected':''}>de columna</option></select></label></span>`;
+  if(VER.m||VER.a)h+='<span class="vg">'+ck('up',(VER.a?'Arriba':'Negativos (arriba)')+`: <span class="vk" style="background:${CUN}"></span>unión de losas <span class="vk" style="background:${CUP}"></span>borde sin losa`)+ck('dn',VER.a?'Abajo':'Positivos (abajo)',CDN)+(VER.a&&VER.up?ck('c','Cotas',CCO):'')+ck('x','Dirección X')+ck('y','Dirección Y')+`<label>Franja<select data-vs><option value="mid" ${VER.s=='mid'?'selected':''}>central</option><option value="col" ${VER.s=='col'?'selected':''}>de columna</option></select></label></span>`;
   return h+'</div>';
 }
 function datosVer(it,fm){
@@ -726,7 +726,7 @@ function leyenda(){
     if(VER.up)h+=li(ln(CUN,1.8),'<b>Morado continuo:</b> acero negativo, arriba, sobre la unión entre dos losas')+li(ln(CUN,1,'4 3'),'<b>Morado punteado:</b> hasta dónde llega ese acero dentro de la losa')+li(ln(CUP,1.8),'<b>Rojo continuo:</b> acero negativo, arriba, en un borde sin losa al lado')+li(ln(CUP,1,'4 3'),'<b>Rojo punteado:</b> hasta dónde llega ese acero dentro de la losa');
     if(VER.dn){h+=li(ln(CDN,2.2),'<b>Verde continuo:</b> acero positivo, abajo, el principal');
       if(P.some(o=>o.t==1))h+=li(ln(CDN,2.2,'7 5'),'<b>Verde punteado:</b> acero de temperatura, abajo, perpendicular al principal')}
-    if(VER.up&&VER.c)h+=li('<path d="M6 13H46M6 9v8M46 9v8" fill="none" stroke="var(--ink)"/><text x="26" y="6" font-size="10" font-weight="600" fill="var(--ink)" text-anchor="middle">0.83 m</text>','<b>Cota:</b> largo del acero negativo dentro de la losa, medido desde la cara del apoyo (viga o muro)');
+    if(VER.up&&VER.c)h+=li('<path d="M6 15H46M6 12v6M46 12v6" fill="none" stroke="${CCO}" stroke-width="1.8"/><rect x="8" y="0" width="36" height="12" rx="4" fill="${CCO}"/><text x="26" y="6.5" font-size="9.5" font-weight="700" fill="#fff" text-anchor="middle" dominant-baseline="central">0.83 m</text>','<b>Cota naranja:</b> largo del acero negativo dentro de la losa, medido desde la cara del apoyo (viga o muro)');
     h+=li(num('var(--ink)','#3 @ 20'),'Barra #3 separada cada 20 cm');
   }
   if(VER.m){
@@ -760,9 +760,10 @@ function capasVer(o,X,Y,W,H){
       const S=V?W:H,L=V?H:W,dep=Math.min(d.top,.96)*S;
       const P=(u,v)=>V?[X+(i?W-v:v),Y+u]:[X+u,Y+(i?H-v:v)];
       if(VER.a&&VER.c&&zonas.length&&d.len>0){
-        const u=L*.32,A=P(u,0),B=P(u,dep),t=fs*.4,I='var(--ink)';
-        cotas+=`<path d="M${A}L${B}`+(V?`M${A[0]} ${A[1]-t}v${2*t}M${B[0]} ${B[1]-t}v${2*t}`:`M${A[0]-t} ${A[1]}h${2*t}M${B[0]-t} ${B[1]}h${2*t}`)+`" fill="none" stroke="${I}" stroke-width="1"/>`
-          +(V?tx((A[0]+B[0])/2,A[1]-fs*.8,f(d.len)+' m',I):tx(A[0]-fs*.5,(A[1]+B[1])/2,f(d.len)+' m',I,'end'));
+        const u=L*.32,A=P(u,0),B=P(u,dep),t=fs*.4,I=CCO,et=f(d.len)+' m',bw=fs*3.7,bh=fs*1.35,
+          chip=(x,y)=>`<rect x="${x-bw/2}" y="${y-bh/2}" width="${bw}" height="${bh}" rx="${bh*.3}" fill="${I}"/><text x="${x}" y="${y}" font-size="${fs}" font-weight="700" fill="#fff" text-anchor="middle" dominant-baseline="central">${et}</text>`;
+        cotas+=`<path d="M${A}L${B}`+(V?`M${A[0]} ${A[1]-t}v${2*t}M${B[0]} ${B[1]-t}v${2*t}`:`M${A[0]-t} ${A[1]}h${2*t}M${B[0]-t} ${B[1]}h${2*t}`)+`" fill="none" stroke="${I}" stroke-width="1.8" stroke-linecap="round"/>`
+          +(V?chip((A[0]+B[0])/2,A[1]-fs*.95):chip(A[0]-bw/2-fs*.35,(A[1]+B[1])/2));
       }
       const U=ks.includes(k)?tramos(o,k):[];
       zonas=zonas.flatMap(z=>{const out=[];let u=z.a;
