@@ -440,7 +440,7 @@ function doSave(upd){
   if(tab==1){b=parseFloat(g('ln_b').value);if(!(b>0)){g('ln_err').hidden=false;return}dir=g('ln_dir').value;[w,l]=dir=='X'?[p.L,b]:[b,p.L]}else{w=p.Lx;l=p.Ly}
   let name=g('ln_name').value.trim()||(ed?ed.name:nextName());
   if(LIB.items.some(i=>i!==ed&&i.name.toLowerCase()==name.toLowerCase()))name=nextName();
-  const it={t:tab,f:snap(),w,l,b,dir,name,hc:document.querySelector('#sum .kpi b').textContent};
+  const it={t:tab,h0:undefined,f:snap(),w,l,b,dir,name,hc:document.querySelector('#sum .kpi b').textContent};
   if(ed)Object.assign(ed,it);else{const n={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),x:null,y:null,...it};LIB.items.push(n);LIB.edit=n.id;LIB.sel=n.id}
   saveLib();g('addp').hidden=true;run();
 }
@@ -529,30 +529,54 @@ function antesDe(it){
   const n=contactos(it); // losa guardada sin lado: se asume continua donde tiene más contacto
   const izq=n[ks[0]].len>=n[ks[1]].len;return{...it.f,[ks[0]]:izq,[ks[1]]:!izq};
 }
+function grupos(P){ // losas que se tocan sin desnivel ni junta
+  const e=.02,no=(o,k)=>o.noc&&o.noc[k],g=P.map((_,i)=>i),R=i=>g[i]==i?i:g[i]=R(g[i]);
+  P.forEach((a,i)=>P.forEach((b,j)=>{if(i==j)return;
+    const oy=Math.min(a.y+a.l,b.y+b.l)-Math.max(a.y,b.y)>e,ox=Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x)>e;
+    if((Math.abs(a.x+a.w-b.x)<e&&oy&&!no(a,'eR')&&!no(b,'eL'))||(Math.abs(a.y+a.l-b.y)<e&&ox&&!no(a,'eB')&&!no(b,'eT')))g[R(i)]=R(j);
+  }));
+  const M={};P.forEach((o,i)=>(M[R(i)]=M[R(i)]||[]).push(o));return Object.values(M);
+}
+function espesores(P){
+  const out={},base=it=>({...conBordes(it,k=>contactos(it)[k].st=='si'),h:it.h0!==undefined?it.h0:it.f.h});
+  for(const G of (LIB.same===false?P.map(o=>[o]):grupos(P))){
+    const B=G.map(it=>{const fm=base(it);return{it,fm,h:disenar(it,fm).h}});
+    let H=Math.max(...B.map(b=>b.h));const gob=B.find(b=>b.h==H).it;
+    if(G.length>1)for(let n=0;n<10;n++){
+      let need=H;for(const b of B)if(b.it.t==2)need=Math.max(need,Math.ceil(hmin2(H,parDe(b.fm))-.01));
+      if(need==H)break;H=need;
+    }
+    for(const b of B)out[b.it.id]=G.length>1?{h:String(H),propio:b.h,H,gob:gob.name}:{h:b.fm.h};
+  }
+  return out;
+}
 function prepararRecalculo(){
   const P=LIB.items.filter(placed),e=.02;
   for(let a=0;a<P.length;a++)for(let b=a+1;b<P.length;b++){const A=P[a],B=P[b];
     if(A.x<B.x+B.w-e&&A.x+A.w>B.x+e&&A.y<B.y+B.l-e&&A.y+A.l>B.y+e)return{error:`${A.name} y ${B.name} se solapan. Sepáralas antes de recalcular.`}}
+  const E=espesores(P);
   return{losas:P.map(it=>{
-    const c=contactos(it),ks=extremos(it),fm=conBordes(it,k=>c[k].st=='si');
+    const c=contactos(it),ks=extremos(it),E1=E[it.id],fm={...conBordes(it,k=>c[k].st=='si'),h:E1.h};
     const antes=disenar(it,antesDe(it)),despues=disenar(it,fm);
     const parciales=ks.filter(k=>c[k].st=='parcial').map(k=>{
-      const alt=disenar(it,conBordes(it,q=>q==k||c[q].st=='si'));
+      const alt=disenar(it,{...conBordes(it,q=>q==k||c[q].st=='si'),h:E1.h});
       const fila=alt.filas.find(r=>r[0].includes('rriba')&&r[0].endsWith(EN[k]));
       return{k,len:c[k].len,L:c[k].L,acero:fila?fila[1]:null,h:alt.h}});
-    return{id:it.id,fm,antes,despues,parciales,c,ks};
+    return{id:it.id,fm,antes,despues,parciales,c,ks,esp:E1};
   })};
 }
 function panelRecalculo(){
   const R=LIB.rec;if(!R)return'';
   if(R.error)return`<div id="recp"><b>No se puede recalcular todavía</b><p>${esc(R.error)}</p><div class="acts"><button class="btn" data-a="recno">Cerrar</button></div></div>`;
-  let h='<div id="recp"><b>Así quedan según el dibujo</b><p class="note">Todavía no se ha cambiado nada. En dos direcciones el acero se lee: franja de columna / franja central.</p>';
+  let h=`<div id="recp"><b>Así quedan según el dibujo</b><p class="note">Todavía no se ha cambiado nada. En dos direcciones el acero se lee: franja de columna / franja central.</p><div class="vbar"><label><input type="checkbox" data-same ${LIB.same===false?'':'checked'}>Mismo espesor en las losas que se tocan (manda la más crítica)</label></div>`;
   for(const x of R.losas){
     const it=LIB.items.find(i=>i.id==x.id);if(!it)continue;
     h+=`<h3>${esc(it.name)} · h: ${x.antes.h} cm${x.antes.h!=x.despues.h?` → ${x.despues.h} cm`:' (igual)'}</h3>`;
+    if(x.esp.H&&x.esp.propio<x.esp.H)h+=`<p class="note">Sola le bastaban ${x.esp.propio} cm. Sube a ${x.esp.H} cm para quedar igual que las losas que toca; el acero ya está recalculado con ese espesor.</p>`;
+    if(x.esp.H&&x.fm.sys!='sin'&&it.t==2&&x.esp.H>=parseFloat(x.fm.hb))h+=`<div class="msg e">Con ${x.esp.H} cm la losa iguala o supera el alto de la viga. Aumenta la viga o separa esta losa con desnivel o junta.</div>`;
     if(x.ks.length)h+=`<p class="note">${x.ks.map(k=>{const c=x.c[k];return`Borde ${EN[k]}: <b style="display:inline">${c.block?'discontinuo (desnivel o junta)':c.st=='si'?'continuo':c.st=='no'?'discontinuo':`parcial, ${f(c.len)} de ${f(c.L)} m`}</b>`}).join(' · ')}</p>`;
     else h+='<p class="note">Voladizo: no cambia con las vecinas. Revisa que su acero superior tenga dónde anclar.</p>';
-    if(x.despues.na)h+='<div class="msg e">Queda con los dos bordes discontinuos en una dirección: el método directo no aplica a esta losa y hay que analizarla por otro método.</div>';
+    if(x.despues.na)h+=`<div class="msg e">${!x.fm.eL&&!x.fm.eR?(!x.fm.eT&&!x.fm.eB?'No tiene ningún borde continuo completo, ni en X ni en Y':'En X no tiene continuidad completa ni a la izquierda ni a la derecha'):'En Y no tiene continuidad completa ni arriba ni abajo'}: el método directo no aplica a esta losa y hay que analizarla por otro método.</div>`;
     else{
       const viejo=Object.fromEntries(x.antes.filas);
       h+='<div class="tw"><table><thead><tr><th>Acero</th><th>Antes</th><th>Después</th></tr></thead><tbody>'+x.despues.filas.map(r=>{const v=viejo[r[0]]||'—';return`<tr class="${v!=r[1]?'ch':''}"><td>${r[0]}</td><td>${esc(v)}</td><td>${esc(r[1])}</td></tr>`}).join('')+'</tbody></table></div>';
@@ -563,7 +587,7 @@ function panelRecalculo(){
 }
 function aplicarRecalculo(){
   LIB.undo=JSON.stringify(LIB.items);
-  for(const x of LIB.rec.losas){const it=LIB.items.find(i=>i.id==x.id);if(!it)continue;it.f=x.fm;it.hc=x.despues.h+' cm';if(LIB.edit==it.id)LIB.edit=null}
+  for(const x of LIB.rec.losas){const it=LIB.items.find(i=>i.id==x.id);if(!it)continue;if(it.h0===undefined)it.h0=it.f.h;it.f=x.fm;it.hc=x.despues.h+' cm';if(LIB.edit==it.id)LIB.edit=null}
   LIB.rec=null;saveLib();renderLib();
 }
 function renderLib(){
@@ -760,6 +784,7 @@ document.addEventListener('click',ev=>{
     place(S,how,A,B);saveLib();
     const nx=LIB.items.find(i=>!placed(i));if(nx)LIB.sel=nx.id;renderLib()}
 });
+document.addEventListener('change',ev=>{if(ev.target.matches?.('[data-same]')){LIB.same=ev.target.checked;LIB.rec=prepararRecalculo();renderLib()}});
 document.addEventListener('change',ev=>{const k=ev.target.dataset?.noc;if(k){const S=LIB.items.find(i=>i.id==LIB.sel);S.noc={...S.noc,[k]:ev.target.checked};LIB.rec=LIB.undo=null;saveLib();renderLib()}});
 document.addEventListener('change',ev=>{if(ev.target.id=='pos'){const v=ev.target.value,a=document.getElementById('wA'),b=document.getElementById('wB');if(a)a.hidden=v=='first';if(b)b.hidden=v!='entre'}});
 document.addEventListener('keydown',ev=>{const P=document.getElementById('addp');if(P.hidden)return;if(ev.key=='Escape')P.hidden=true;if(ev.key=='Enter'&&ev.target.closest('#addp')&&ev.target.tagName=='INPUT'){ev.preventDefault();doSave(!!P.querySelector('[data-a=upd]'))}});
