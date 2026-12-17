@@ -32,7 +32,7 @@ header .migas{margin:0}
 #sum .kpi b{display:block;font-size:16px}#sum .kpi span{display:block;font-size:11.5px;color:var(--mut)}
 @media(max-width:1100px){.top{grid-template-columns:minmax(0,1fr);justify-items:center;gap:6px}.top>span:empty{display:none}h1{font-size:19px}.bar{flex-direction:column;align-items:stretch;gap:8px}.tabs{justify-content:flex-start}#sum .kpis{justify-content:safe center}}
 </style>
-<header><div class="top"><nav class="migas" aria-label="Ruta"><a href="/">PortiCAD</a><span>›</span><span>Multi-Tools</span><span>›</span><span>Diseño de Losas Macizas</span></nav><h1>Diseño de losas macizas monolíticas</h1><span></span></div><div class="bar"><div class="tabs"><button id="t1" class="on">En una Dirección</button><button id="t2">Dos Direcciones</button><button id="t3">Distribución <span id="nlos"></span></button><button id="addb" type="button">+ Agregar losa</button></div><div id="sum"></div></div></header>
+<header><div class="top"><nav class="migas" aria-label="Ruta"><a href="/">PortiCAD</a><span>›</span><span>Multi-Tools</span><span>›</span><span>Diseño de Losas Macizas</span></nav><h1>Diseño de losas macizas monolíticas</h1><span></span></div><div class="bar"><div class="tabs"><button id="t0" class="on">Inicio</button><button id="t1">En una Dirección</button><button id="t2">Dos Direcciones</button><button id="t3">Distribución <span id="nlos"></span></button><button id="addb" type="button">+ Agregar losa</button></div><div id="sum"></div></div></header>
 
 <style>
 main{max-width:1240px;margin:auto;padding:12px 16px 40px;display:grid;grid-template-columns:320px minmax(0,1fr);gap:16px;align-items:start}
@@ -86,7 +86,18 @@ body.d2 #planbox{height:calc(100vh - var(--hh,110px) - 20px);height:calc(100dvh 
 </style>
 <style>
 #addb{border-style:dashed!important;border-color:var(--acc)!important;color:var(--acc)!important;font-weight:600}
-body.d3 #addb{display:none}body.d3 #sum{visibility:hidden}
+body.d0 #addb,body.d0 #sum{display:none}body.d0 main{display:none}#inicio{display:none}body.d0 #inicio{display:block}
+#inicio{max-width:1100px;margin:16px auto;padding:18px}
+#inicio .ig{display:grid;grid-template-columns:minmax(240px,320px) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:840px){#inicio .ig{grid-template-columns:minmax(0,1fr)}}
+#inicio h2{margin:0 0 4px;font-size:18px}#inicio .sub{color:var(--mut);font-size:13px;margin:0 0 6px}
+#inicio .res{margin-top:14px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+#inicio .res b.t{display:block;font-size:16px;color:var(--acc);margin-bottom:4px}#inicio .res p{margin:4px 0;font-size:13.5px}
+#inicio .go{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+#inicio .go button{padding:10px 16px;border:1px solid var(--acc);border-radius:8px;background:var(--acc);color:var(--bg);font:inherit;font-weight:600;cursor:pointer}
+#inicio .go button.alt{background:var(--bg);color:var(--ink);border-color:var(--line);font-weight:400}
+#inicio svg{width:100%;height:auto;display:block;max-height:62vh}
+body.d0 #addp{display:none}body.d3 #sum{visibility:hidden}
 #lista,#mapa{display:none}
 body.d3 #form{display:none}body.d3 #out{display:none}
 body.d3 #lista{display:block;min-width:0;border-left:0;border-radius:0 10px 10px 0}
@@ -136,6 +147,7 @@ body.d3 .split[data-v="--w1"]{display:none}
 @media(max-width:1100px){body.d3 #lista{border-left:1px solid var(--line);border-radius:10px}}
 </style>
 <div id="addp" class="card lb" hidden></div>
+<section id="inicio" class="card"><h2>Dimensiones del paño</h2><p class="sub">Escribe el ancho y el largo de la losa, entre ejes de apoyo. Según su relación se define cómo trabaja y cómo se diseña.</p><div class="ig"><div><label class="f">Ancho, en X (m)<input id="i_a" type="number" value="6" step="0.05" min="0.5"></label><label class="f">Largo, en Y (m)<input id="i_l" type="number" value="5" step="0.05" min="0.5"></label><div id="i_res"></div></div><div id="i_plano"></div></div></section>
 <main><form class="card" id="form" onsubmit="return false">
 <div class="seg" id="ftabs"><button type="button" data-f="geo">Geometría</button><button type="button" data-f="car">Cargas</button><button type="button" data-f="mat">Materiales y sección</button><button type="button" data-f="met" class="m2">Método</button></div>
 <fieldset class="p1" data-g="geo"><legend>Geometría</legend>
@@ -495,7 +507,7 @@ function openAdd(){
   if(!document.querySelector('#sum .kpi')){P.innerHTML='<p>Corrige los datos de entrada antes de guardar la losa.</p><div class="acts"><button class="btn" data-a="cancel">Cerrar</button></div>';return}
   const ed=LIB.items.find(i=>i.id==LIB.edit&&i.t==tab);
   P.innerHTML=`<b>Guardar losa</b><label>Nombre<input id="ln_name" placeholder="${esc(nextName())}" value="${ed?esc(ed.name):''}" maxlength="40"></label>`+
-  (tab==1?`<label>La luz de la losa va en<select id="ln_dir"><option value="X">X (horizontal)</option><option value="Y" ${ed&&ed.dir=='Y'?'selected':''}>Y (vertical)</option></select></label><label>Largo del paño en la otra dirección (m)<input id="ln_b" type="number" step="0.05" min="0.3" value="${ed?ed.b:4}"></label>`:'')+
+  (tab==1?`<label>La luz de la losa va en<select id="ln_dir"><option value="X">X (horizontal)</option><option value="Y" ${(ed?ed.dir:INI.dir)=='Y'?'selected':''}>Y (vertical)</option></select></label><label>Largo del paño en la otra dirección (m)<input id="ln_b" type="number" step="0.05" min="0.3" value="${ed?ed.b:(INI.b||4)}"></label>`:'')+
   `<p id="ln_err" class="bad" hidden>Escribe un largo mayor que 0.</p><div class="acts">${ed?`<button class="btn p" data-a="upd">Actualizar "${esc(ed.name)}"</button><button class="btn" data-a="new">Guardar como nueva</button>`:'<button class="btn p" data-a="new">Guardar</button>'}<button class="btn" data-a="cancel">Cancelar</button></div>`;
   document.getElementById('ln_name').focus();
 }
@@ -895,12 +907,47 @@ document.addEventListener('keydown',ev=>{const P=document.getElementById('addp')
 document.getElementById('addb').onclick=openAdd;
 document.getElementById('t3').onclick=()=>{tab=3;run()};
 new ResizeObserver(()=>document.documentElement.style.setProperty('--hh',document.querySelector('header').offsetHeight+'px')).observe(document.querySelector('header'));
-let tab=1;const $=i=>document.getElementById(i);
+let tab=0;const $=i=>document.getElementById(i);
+const INI=(()=>{let o={};try{o=JSON.parse(localStorage.getItem('porticad_losas_ini'))||{}}catch(e){}return{a:o.a>0?o.a:6,l:o.l>0?o.l:5,dir:'X',b:0}})();
+function iniInfo(){const a=INI.a,l=INI.l,c=Math.min(a,l),m=Math.max(a,l),r=m/c,uno=r>2;return{a,l,c,m,r,uno,dir:a<=l?'X':'Y'}}
+function iniPlano(I){
+  const W=560,H=380,mx=70,my=50,k=Math.min((W-2*mx)/I.a,(H-2*my)/I.l),w=I.a*k,h=I.l*k,x0=(W-w)/2,y0=(H-my-h)/2+12,f2=v=>v.toFixed(2).replace(/\.?0+$/,''),
+  fl=(x1,y1,x2,y2,c,d)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="2.2" ${d?'stroke-dasharray="6 5"':''} marker-start="url(#fa)" marker-end="url(#fa)"/>`,
+  cx=x0+w/2,cy=y0+h/2;let g='';
+  const cotaX=`<line x1="${x0}" y1="${y0+h+22}" x2="${x0+w}" y2="${y0+h+22}" stroke="var(--ink)" marker-start="url(#fc)" marker-end="url(#fc)"/><text x="${cx}" y="${y0+h+40}" text-anchor="middle" font-size="14" font-weight="600" fill="var(--ink)">${f2(I.a)} m</text>`;
+  const cotaY=`<line x1="${x0-22}" y1="${y0}" x2="${x0-22}" y2="${y0+h}" stroke="var(--ink)" marker-start="url(#fc)" marker-end="url(#fc)"/><text transform="translate(${x0-30},${cy}) rotate(-90)" text-anchor="middle" font-size="14" font-weight="600" fill="var(--ink)">${f2(I.l)} m</text>`;
+  if(I.uno){
+    const hz=I.dir=='X';
+    for(let i=1;i<=3;i++){const t=i/4;g+=hz?fl(x0+10,y0+h*t,x0+w-10,y0+h*t,'var(--acc)'):fl(x0+w*t,y0+10,x0+w*t,y0+h-10,'var(--acc)');
+      g+=hz?fl(x0+w*t,y0+8,x0+w*t,y0+h-8,'var(--mut)',1).replace(/ marker-start="url\(#fa\)" marker-end="url\(#fa\)"/,''):fl(x0+8,y0+h*t,x0+w-8,y0+h*t,'var(--mut)',1).replace(/ marker-start="url\(#fa\)" marker-end="url\(#fa\)"/,'')}
+  }else{
+    g+=fl(x0+10,cy,x0+w-10,cy,'var(--acc)')+fl(cx,y0+10,cx,y0+h-10,'var(--acc)');
+    g+=fl(x0+10,y0+h*.25,x0+w-10,y0+h*.25,'var(--acc)').replace('stroke-width="2.2"','stroke-width="1.4" opacity=".6"')+fl(x0+10,y0+h*.75,x0+w-10,y0+h*.75,'var(--acc)').replace('stroke-width="2.2"','stroke-width="1.4" opacity=".6"');
+    g+=fl(x0+w*.25,y0+10,x0+w*.25,y0+h-10,'var(--acc)').replace('stroke-width="2.2"','stroke-width="1.4" opacity=".6"')+fl(x0+w*.75,y0+10,x0+w*.75,y0+h-10,'var(--acc)').replace('stroke-width="2.2"','stroke-width="1.4" opacity=".6"');
+  }
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Plano de la losa"><defs><marker id="fa" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9z" fill="var(--acc)"/></marker><marker id="fc" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9z" fill="var(--ink)"/></marker></defs><rect x="${x0}" y="${y0}" width="${w}" height="${h}" fill="var(--bg)" stroke="var(--ink)" stroke-width="2.5"/>${g}${cotaX}${cotaY}</svg>`;
+}
+function iniRender(){
+  const I=iniInfo(),ok=I.a>0&&I.l>0;
+  if(!ok){$('i_res').innerHTML='';$('i_plano').innerHTML='';return}
+  const r=I.r.toFixed(2).replace(/\.?0+$/,''),eje=I.dir=='X'?'X':'Y';
+  $('i_res').innerHTML=`<div class="res"><b class="t">${I.uno?'Losa en una dirección':'Losa en dos direcciones'}</b><p>Luz corta ${I.c} m · luz larga ${I.m} m · relación larga/corta = <b>${r}</b></p><p>${I.uno?`La relación pasa de 2: casi toda la carga viaja por la luz corta, así que se diseña como una franja de 1 m de ancho con la luz en ${eje} (${I.c} m). En el otro sentido solo va acero por retracción y temperatura.`:`La relación no pasa de 2: la losa se flexiona en ambos sentidos y se diseña con momentos en X y en Y (método directo, con coeficientes si el directo no aplica).`}</p></div><div class="go"><button type="button" id="i_go">${I.uno?'Diseñar en una dirección':'Diseñar en dos direcciones'}</button><button type="button" class="alt" id="i_alt">${I.uno?'Diseñar en dos direcciones':'Diseñar en una dirección'}</button></div>`;
+  $('i_plano').innerHTML=iniPlano(I);
+  $('i_go').onclick=()=>iniIr(I.uno);$('i_alt').onclick=()=>iniIr(!I.uno);
+}
+function iniIr(uno){
+  const I=iniInfo(),set=(i,v)=>{$(i).value=v};
+  if(uno){set('L',I.c);INI.dir=I.dir;INI.b=I.m;tab=1}else{set('Lx',I.a);set('Ly',I.l);tab=2}
+  $('addp').hidden=true;run();window.scrollTo(0,0);
+}
+['i_a','i_l'].forEach(i=>$(i).addEventListener('input',()=>{INI.a=parseFloat($('i_a').value)||0;INI.l=parseFloat($('i_l').value)||0;try{localStorage.setItem('porticad_losas_ini',JSON.stringify({a:INI.a,l:INI.l}))}catch(e){}iniRender()}));
+$('i_a').value=INI.a;$('i_l').value=INI.l;
 function read(){const p={};document.querySelectorAll('#form input,#form select').forEach(e=>p[e.id]=e.type=='checkbox'?e.checked:e.type=='number'?parseFloat(e.value)||0:['cond','sys'].includes(e.id)?e.value:+e.value);return p}
 function run(){
   const p=read();
-  document.body.classList.toggle('d2',tab==2);document.body.classList.toggle('d3',tab==3);
-  $('t3').className=tab==3?'on':'';$('nlos').textContent=LIB.items.length?`(${LIB.items.length})`:'';
+  document.body.classList.toggle('d0',tab==0);document.body.classList.toggle('d2',tab==2);document.body.classList.toggle('d3',tab==3);
+  $('t0').className=tab==0?'on':'';$('t3').className=tab==3?'on':'';$('nlos').textContent=LIB.items.length?`(${LIB.items.length})`:'';
+  if(tab==0){$('t1').className=$('t2').className='';$('addp').hidden=true;iniRender();return}
   if(tab==3){$('t1').className=$('t2').className='';$('addp').hidden=true;renderLib();return}
   if(tab==1&&ftab=='met')ftab='geo';
   document.querySelectorAll('fieldset[data-g]').forEach(e=>e.hidden=e.dataset.g!=ftab||(e.classList.contains('p1')&&tab!=1)||(e.classList.contains('p2')&&tab!=2));
@@ -926,7 +973,7 @@ $('ftabs').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(
       d.onpointermove=q=>set(k,w+q.clientX-x);d.onpointerup=d.onpointercancel=()=>{d.onpointermove=null;d.classList.remove('drag')}};
     d.onkeydown=e=>{const s={ArrowLeft:-20,ArrowRight:20}[e.key];if(s){e.preventDefault();set(k,el().getBoundingClientRect().width+s)}};
   });})();
-$('t1').onclick=()=>{tab=1;$('addp').hidden=true;run()};$('t2').onclick=()=>{tab=2;$('addp').hidden=true;run()};
+$('t0').onclick=()=>{tab=0;run()};$('t1').onclick=()=>{tab=1;$('addp').hidden=true;run()};$('t2').onclick=()=>{tab=2;$('addp').hidden=true;run()};
 $('form').addEventListener('input',run);$('form').addEventListener('change',run);
 run();
 </script>
