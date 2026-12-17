@@ -109,6 +109,13 @@ body.d3 .split[data-v="--w1"]{display:none}
 .lb .vbar select,.vbar select{display:inline;width:auto;margin:0;padding:5px}
 .vbar .vg{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;padding:6px 10px;border:1px solid var(--line);border-radius:8px}
 .vbar .vk{display:inline-block;width:18px;height:4px;border-radius:2px}
+.ley{margin:10px 0 0;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font-size:13px}
+.ley h4{margin:0 0 6px;font-size:13px}
+.ley ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(330px,100%),1fr));gap:6px 18px}
+.ley li{display:flex;gap:10px;align-items:center}
+.ley svg{flex:none;width:52px!important;height:18px!important;max-height:none!important}
+.ley b{display:inline;font-weight:600}
+.ley span{text-align:left}
 #recp{border:1px solid var(--acc);border-radius:10px;padding:12px;margin:10px 0}
 #recp h3{font-size:14px;margin:14px 0 6px}
 #recp td,#recp th{font-size:12.5px}
@@ -665,7 +672,7 @@ function renderLib(){
   });
   const e=.02;
   P.forEach((a,i)=>P.slice(i+1).forEach(b=>{if(a.x<b.x+b.w-e&&a.x+a.w>b.x+e&&a.y<b.y+b.l-e&&a.y+a.l>b.y+e)warn.unshift(`<b>${esc(a.name)}</b> y <b>${esc(b.name)}</b> se solapan. Reubica una de las dos.`)}));
-  M.innerHTML=`<div class="rtop"><span><b>Disposición en planta</b> <span class="note">· ${P.length} losa${P.length>1?'s':''} · ${f(P.reduce((t,o)=>t+o.w*o.l,0))} m²</span></span><span class="acts" style="margin:0">${LIB.undo?'<button class="btn" data-a="recundo">Deshacer recálculo</button>':''}<button class="btn p" data-a="recalc">Recalcular según el dibujo</button></span></div>`+barraVer()+panelRecalculo()+g+'</svg>'+(VER.m||VER.a?'<p class="note">Momentos en t·m por metro de ancho, separación en cm. Morado: acero negativo arriba, sobre la unión entre dos losas. Rojo: acero arriba en un borde sin losa al lado. Ambos llegan hasta la línea punteada. Verde: acero abajo (punteado: temperatura). Salen de como está calculada cada losa; si moviste alguna, pulsa antes <b>Recalcular según el dibujo</b>.</p>':'')+'<p class="note">Arrastra una losa para moverla: se pega a los lados de las demás (Alt para moverla libre, Esc para cancelar). Línea gruesa: borde discontinuo. Flecha: dirección en que trabaja la losa.</p>'+(warn.length?`<div class="msg">${warn.join('<br>')}<br>Pulsa <b>Recalcular según el dibujo</b> para ajustarlas.</div>`:'');
+  M.innerHTML=`<div class="rtop"><span><b>Disposición en planta</b> <span class="note">· ${P.length} losa${P.length>1?'s':''} · ${f(P.reduce((t,o)=>t+o.w*o.l,0))} m²</span></span><span class="acts" style="margin:0">${LIB.undo?'<button class="btn" data-a="recundo">Deshacer recálculo</button>':''}<button class="btn p" data-a="recalc">Recalcular según el dibujo</button></span></div>`+barraVer()+panelRecalculo()+g+'</svg>'+leyenda()+(VER.m||VER.a?'<p class="note">Los valores salen de como está calculada cada losa; si moviste alguna, pulsa antes <b>Recalcular según el dibujo</b>.</p>':'')+'<p class="note">Arrastra una losa para moverla: se pega a los lados de las demás (Alt para moverla libre, Esc para cancelar).</p>'+(warn.length?`<div class="msg">${warn.join('<br>')}<br>Pulsa <b>Recalcular según el dibujo</b> para ajustarlas.</div>`:'');
 }
 let MV=null,DG=null,noClick=false;
 const VK='porticad_losas_ver',CUP='#e03131',CUN='#7c3aed',CDN='#2f9e44';
@@ -706,6 +713,26 @@ function tramos(it,k){
     .map(o=>V?[o.y,o.y+o.l]:[o.x,o.x+o.w]).map(([a,b])=>[Math.max(0,(a-a0)/len),Math.min(1,(b-a0)/len)]).filter(([a,b])=>b-a>.005).sort((a,b)=>a[0]-b[0]);
   const m=[];for(const t of T){const u=m[m.length-1];if(u&&t[0]<=u[1]+.005)u[1]=Math.max(u[1],t[1]);else m.push([...t])}
   return m;
+}
+function leyenda(){
+  const li=(svg,t)=>`<li><svg viewBox="0 0 52 18" aria-hidden="true">${svg}</svg><span>${t}</span></li>`;
+  const ln=(c,w,d)=>`<path d="M2 9H50" stroke="${c}" stroke-width="${w}"${d?` stroke-dasharray="${d}"`:''}/>`;
+  const num=(c,t)=>`<text x="26" y="10" font-size="12" font-weight="600" fill="${c}" text-anchor="middle" dominant-baseline="middle">${t}</text>`;
+  const P=LIB.items.filter(placed),vo=VER.m||VER.a;
+  let h=li(ln('var(--ink)',4),'<b>Línea negra gruesa:</b> borde discontinuo, la losa termina ahí')+li(ln('var(--acc)',1.5),'<b>Línea azul fina:</b> contorno de la losa o borde continuo');
+  if(!vo&&P.some(o=>o.t==1))h+=li(ln('var(--acc)',2)+'<path d="M2 9l9 -5v10zM50 9l-9 -5v10z" fill="var(--acc)"/>','<b>Flecha azul:</b> dirección en que trabaja la losa en una dirección');
+  if(VER.a){
+    if(VER.up)h+=li(ln(CUN,1.8),'<b>Morado continuo:</b> acero negativo, arriba, sobre la unión entre dos losas')+li(ln(CUN,1,'4 3'),'<b>Morado punteado:</b> hasta dónde llega ese acero dentro de la losa')+li(ln(CUP,1.8),'<b>Rojo continuo:</b> acero negativo, arriba, en un borde sin losa al lado')+li(ln(CUP,1,'4 3'),'<b>Rojo punteado:</b> hasta dónde llega ese acero dentro de la losa');
+    if(VER.dn){h+=li(ln(CDN,2.2),'<b>Verde continuo:</b> acero positivo, abajo, el principal');
+      if(P.some(o=>o.t==1))h+=li(ln(CDN,2.2,'7 5'),'<b>Verde punteado:</b> acero de temperatura, abajo, perpendicular al principal')}
+    h+=li(num('var(--ink)','#3 @ 20'),'Barra #3 separada cada 20 cm');
+  }
+  if(VER.m){
+    if(VER.up)h+=li(num(CUN,'−0.82'),'Momento negativo en una unión de losas (t·m por metro)')+li(num(CUP,'−0.13'),'Momento negativo en un borde sin losa (t·m por metro)');
+    if(VER.dn)h+=li(num(CDN,'+0.39'),'Momento positivo en el centro, en X o en Y (t·m por metro)');
+  }
+  h+=li(ln('#e8710a',1.5,'6 4'),'<b>Naranja punteado:</b> guía de alineación, sale solo mientras arrastras una losa');
+  return `<div class="ley"><h4>Leyenda</h4><ul>${h}</ul></div>`;
 }
 function capasVer(o,X,Y,W,H){
   const fm=antesDe(o),D=datosVer(o,fm),fs=Math.max(6.5,Math.min(13,Math.min(W,H)/21));
