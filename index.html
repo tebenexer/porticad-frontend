@@ -149,7 +149,7 @@
     flex-shrink: 0;
     box-shadow: 0 1px 3px rgba(0,0,0,0.15);
   }
-  .logo { font-size: 20px; font-weight: 700; letter-spacing: -0.5px; color: var(--text); }
+  .logo { font-size: 20px; font-weight: 700; letter-spacing: -0.5px; color: var(--text); cursor: pointer; user-select: none; -webkit-user-select: none; }
   .logo span { color: var(--blue); }
   .logo small { font-size: 16px; font-weight: 400; color: var(--muted); margin-left: 4px; }
 
@@ -298,6 +298,7 @@
     border: 1px solid var(--border);
     transition: all 0.12s; color: var(--muted);
     background: transparent;
+    user-select: none; -webkit-user-select: none;
   }
   .icon-btn:hover { background: var(--blue-dim); color: var(--blue-text); border-color: var(--blue); }
   .icon-btn.active { background: var(--blue-dim); border-color: var(--blue); color: var(--blue-text); font-weight: 700; }
@@ -1246,7 +1247,7 @@ _fbAuth.onAuthStateChanged(user => {
 
 <!-- ═══════════════════ TOPBAR ═══════════════════ -->
 <div class="topbar">
-  <div class="logo">Porti<span>CAD</span> <small>web</small></div>
+  <div class="logo" role="button" tabindex="0" title="Volver al inicio" onclick="inicioAbrir()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();inicioAbrir()}">Porti<span>CAD</span> <small>web</small></div>
 
   <!-- Menú Archivo -->
   <div class="menu-wrap" id="menu-archivo-wrap">
