@@ -7231,24 +7231,29 @@ function drawEjesLocales() {
   });
 }
 
-function _drawEjeFlecha(x1, y1, x2, y2, color, label) {
+function _drawEjeFlecha(x1, y1, x2, y2, color, label, opt) {
   const dx = x2-x1, dy = y2-y1;
   const len = Math.sqrt(dx*dx+dy*dy);
   if (len < 1) return;
   const ux = dx/len, uy = dy/len;
-  const hs = 6;
+  const o  = opt || {};
+  const hs = o.cabeza || 6;          // tamaño de la cabeza (px)
+  const hw = o.anchoCabeza || 0.4;   // ancho de la cabeza (proporción del tamaño)
+  const lw = o.grosor || 1.5;        // grosor de la línea (px)
+  const fs = o.texto || 10;          // tamaño del texto (px)
 
-  ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 1.5;
-  ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
+  ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = lw;
+  ctx.beginPath(); ctx.moveTo(x1,y1);
+  ctx.lineTo(o.cabeza ? x2-ux*hs*0.6 : x2, o.cabeza ? y2-uy*hs*0.6 : y2); ctx.stroke();
   // Cabeza
   ctx.beginPath();
   ctx.moveTo(x2, y2);
-  ctx.lineTo(x2-hs*ux+hs*0.4*uy, y2-hs*uy-hs*0.4*ux);
-  ctx.lineTo(x2-hs*ux-hs*0.4*uy, y2-hs*uy+hs*0.4*ux);
+  ctx.lineTo(x2-hs*ux+hs*hw*uy, y2-hs*uy-hs*hw*ux);
+  ctx.lineTo(x2-hs*ux-hs*hw*uy, y2-hs*uy+hs*hw*ux);
   ctx.closePath(); ctx.fill();
   // Etiqueta
-  ctx.font = 'bold 10px Consolas,monospace';
-  ctx.fillText(label, x2+4*ux, y2+4*uy+3);
+  ctx.font = 'bold ' + fs + 'px Consolas,monospace';
+  ctx.fillText(label, x2+4*ux+(o.cabeza ? 2 : 0), y2+4*uy+3);
 }
 
 // ═══════════════════════════════════════════════════════
@@ -7256,13 +7261,14 @@ function _drawEjeFlecha(x1, y1, x2, y2, color, label) {
 // ═══════════════════════════════════════════════════════
 function drawEjesGlobales() {
   const ox = panX, oy = panY; // origen estructural en canvas
-  const escala = Math.max(50, Math.min(80, zoom*1.2));
+  const escala = 95;   // largo fijo de los ejes (px)
+  const optEje = { grosor: 3, cabeza: 12, anchoCabeza: 0.65, texto: 11 };
 
   // ── Xg (rojo) ──
-  _drawEjeFlecha(ox, oy, ox+escala, oy, '#ee3333', 'Xg');
+  _drawEjeFlecha(ox, oy, ox+escala, oy, '#ee3333', 'Xg', optEje);
 
   // ── Yg (morado) — en canvas Y invertido, apunta hacia arriba ──
-  _drawEjeFlecha(ox, oy, ox, oy-escala, '#9933cc', 'Yg');
+  _drawEjeFlecha(ox, oy, ox, oy-escala, '#9933cc', 'Yg', optEje);
 
   // Punto en el origen
   ctx.fillStyle = 'white';
