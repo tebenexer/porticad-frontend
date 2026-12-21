@@ -173,7 +173,7 @@
   .tbtn.tb-act.active   { background: rgba(96,165,250,0.18); border-color: #3b82f6; color: #3b82f6; }
   .tbtn.run {
     display: inline-flex; align-items: center; gap: 9px; height: 40px; padding: 0 20px 0 10px;
-    margin-left: 6px; border: 0; border-radius: 20px;
+    margin-left: 12px; border: 0; border-radius: 20px;
     background: linear-gradient(180deg, #2a82e4 0%, #1a63bf 100%); color: #fff;
     font-size: 14px; font-weight: 600; letter-spacing: 0.2px;
     box-shadow: 0 1px 2px rgba(16,24,40,0.25), 0 4px 12px rgba(26,111,209,0.35), inset 0 1px 0 rgba(255,255,255,0.22);
@@ -1370,6 +1370,9 @@ _fbAuth.onAuthStateChanged(user => {
       </div>
     </div>
 
+    <button class="tbtn run" id="btn-calc" onclick="calcular()"
+      disabled title="Inicia sesión para calcular"
+      style="opacity:0.45;"><span class="run-ico"><svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.4-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5z"/></svg></span>Calcular</button>
   </div>
   <div class="ml-auto" style="display:flex; align-items:center; gap:6px;">
     <button id="btn-login-topbar" onclick="abrirModalLogin()"
@@ -1392,9 +1395,6 @@ _fbAuth.onAuthStateChanged(user => {
       </span>
     </div>
 
-    <button class="tbtn run" id="btn-calc" onclick="calcular()"
-      disabled title="Inicia sesión para calcular"
-      style="opacity:0.45;"><span class="run-ico"><svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.4-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5z"/></svg></span>Calcular</button>
   </div>
 </div>
 
@@ -12204,8 +12204,9 @@ document.addEventListener('DOMContentLoaded', function() {
     const m = $('calc-menu'), b = $('btn-calc'); if (!m || !b) return;
     const r = b.getBoundingClientRect();
     m.style.top = (r.bottom + 6) + 'px';
-    // borde derecho del menú = borde derecho del botón (el menú cuelga justo debajo)
-    const der = Math.min(r.right, window.innerWidth - 8);
+    // borde derecho del menú cerca de la pestaña que oculta el panel derecho (sin tocarla)
+    const rp = document.getElementById('right-panel'), rpl = rp ? rp.getBoundingClientRect().left : window.innerWidth;
+    const der = Math.min(window.innerWidth - 8, rpl - 12 > r.left + 20 ? rpl - 12 : r.right);
     m.style.left = Math.max(8, der - m.offsetWidth) + 'px';
   }
   function lista() {
