@@ -439,6 +439,51 @@
     border: 1px solid #3a3f47;
   }
 
+
+  /* ── Pantalla de inicio ───────────────────────────── */
+  #inicio-app {
+    position: fixed; inset: 0; z-index: 9000; display: none; overflow-y: auto;
+    background: var(--bg); font-family: 'Segoe UI', system-ui, sans-serif; color: var(--text);
+  }
+  #inicio-app.open { display: block; }
+  .ini-wrap { max-width: 1000px; margin: 0 auto; padding: 34px 28px 40px; }
+  .ini-head { display: flex; align-items: center; gap: 14px; margin-bottom: 26px; }
+  .ini-head h1 { font-size: 26px; font-weight: 600; letter-spacing: -0.3px; }
+  .ini-head h1 span { color: var(--blue); }
+  .ini-head p { font-size: 14px; color: var(--muted); margin-top: 2px; }
+  .ini-close {
+    margin-left: auto; width: 34px; height: 34px; border-radius: 8px; border: 1px solid var(--border);
+    background: #fff; color: var(--muted); font-size: 17px; cursor: pointer; line-height: 1;
+  }
+  .ini-close:hover { color: var(--text); border-color: var(--border2); }
+  .ini-sec { font-size: 12.5px; text-transform: uppercase; letter-spacing: 0.7px; color: var(--muted);
+    border-bottom: 1px solid var(--border); padding-bottom: 5px; margin: 0 0 14px; display: flex; gap: 10px; align-items: baseline; }
+  .ini-sec small { text-transform: none; letter-spacing: 0; font-size: 12px; opacity: .85; }
+  .ini-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px; margin-bottom: 30px; }
+  .ini-card {
+    position: relative; text-align: left; padding: 0; background: #fff; border: 1px solid #cdd1d8; border-radius: 12px;
+    cursor: pointer; overflow: hidden; font: inherit; color: inherit;
+    box-shadow: 0 1px 2px rgba(16,24,40,0.06); transition: transform .12s, box-shadow .12s, border-color .12s;
+  }
+  .ini-card:hover { transform: translateY(-2px); border-color: var(--blue); box-shadow: 0 6px 16px rgba(16,24,40,0.12); }
+  .ini-card:focus-visible { outline: 2px solid rgba(26,111,209,0.6); outline-offset: 2px; }
+  .ini-thumb { aspect-ratio: 8 / 5; background: #fff; display: flex; align-items: center; justify-content: center; border-bottom: 1px solid #e3e6eb; }
+  .ini-thumb img { width: 100%; height: 100%; object-fit: contain; display: block; }
+  .ini-blank { font-size: 15px; color: var(--muted); text-align: center; line-height: 1.5; }
+  .ini-blank b { display: block; font-size: 22px; color: var(--blue); font-weight: 600; }
+  .ini-meta { padding: 10px 14px 12px; }
+  .ini-meta strong { display: block; font-size: 14.5px; font-weight: 600; }
+  .ini-meta span { font-size: 12.5px; color: var(--muted); }
+  .ini-card.vacio { cursor: default; border-style: dashed; background: transparent; box-shadow: none; }
+  .ini-card.vacio:hover { transform: none; border-color: #cdd1d8; box-shadow: none; }
+  .ini-card.vacio .ini-thumb { background: transparent; border-bottom: 1px dashed #d3d6dc; color: #a2a8b4; font-size: 13px; text-align: center; padding: 0 20px; }
+  .ini-del {
+    position: absolute; top: 8px; right: 8px; width: 26px; height: 26px; border-radius: 6px; border: 1px solid #d3d6dc;
+    background: rgba(255,255,255,0.95); color: var(--muted); font-size: 14px; line-height: 1; cursor: pointer; display: none;
+  }
+  .ini-card:hover .ini-del, .ini-del:focus-visible { display: block; }
+  .ini-del:hover { color: var(--red); border-color: var(--red); }
+
   /* ── Sistema de controles del panel: grupo + fila (mismo esqueleto para interruptores y sliders) ── */
   .ctl-group {
     background: #fff; border: 1px solid #d3d6dc; border-radius: 8px;
@@ -1147,6 +1192,10 @@ _fbAuth.onAuthStateChanged(user => {
   <div class="menu-wrap" id="menu-archivo-wrap">
     <button class="menu-btn" onclick="toggleMenu('archivo')">Archivo ▾</button>
     <div class="menu-drop" id="menu-archivo" style="display:none">
+      <div class="menu-item" onclick="document.querySelectorAll('.menu-drop').forEach(d=>d.style.display='none');inicioAbrir()">
+        <span class="menu-ico">🏠</span> Inicio
+      </div>
+      <div class="menu-sep"></div>
       <div class="menu-item" onclick="archivoNuevo()">
         <span class="menu-ico">📄</span> Nuevo
         <span class="menu-atajo">Ctrl+N</span>
@@ -10445,10 +10494,6 @@ window.addEventListener('resize', resize);
 
 setTimeout(() => {
   resize();
-  nudos  = [{x:0,y:0},{x:3,y:0},{x:6,y:0}];
-  barras = [{ni:0,nj:1},{ni:1,nj:2}];
-  apoyos = [{nudo:0,tipo:'empotrado'},{nudo:2,tipo:'fijo'}];
-  cargas = [{nudo:2,Fx:0,Fy:-15,M:0}];
 
   // Activar botones de ortogonal y snap visualmente
   document.getElementById('tool-ortogonal').classList.add('active');
@@ -10458,9 +10503,10 @@ setTimeout(() => {
   document.getElementById('esc-def').value = 25;
   onEscalaResultadosChange();
 
-  updateStatus(); 
+  updateStatus();
   draw();
-  setMsg('Ejemplo cargado — presiona Calcular');
+  setMsg('Elige cómo empezar');
+  if (typeof inicioAbrir === 'function') inicioAbrir(true);
 }, 100);
 // ═══════════════════════════════════════════════════════
 // ═══════════════════════════════════════════════════════
@@ -11686,6 +11732,24 @@ document.addEventListener('DOMContentLoaded', function() {
   </div>
 </div>
 
+
+<!-- ═══════════════ PANTALLA DE INICIO ═══════════════ -->
+<div id="inicio-app" role="dialog" aria-modal="true" aria-labelledby="ini-titulo">
+  <div class="ini-wrap">
+    <div class="ini-head">
+      <div>
+        <h1 id="ini-titulo">Porti<span>CAD</span> 2D</h1>
+        <p>Elige cómo empezar</p>
+      </div>
+      <button class="ini-close" onclick="inicioCerrar()" aria-label="Cerrar inicio" title="Cerrar (Esc)">✕</button>
+    </div>
+    <div class="ini-sec">Empezar</div>
+    <div class="ini-grid" id="ini-empezar"></div>
+    <div class="ini-sec">Proyectos recientes <small>Guardados solo en este navegador</small></div>
+    <div class="ini-grid" id="ini-recientes"></div>
+  </div>
+</div>
+
 <div id="range-tooltip"></div>
 
 <script>
@@ -11755,6 +11819,242 @@ document.addEventListener('DOMContentLoaded', function() {
     sl.addEventListener('touchstart', () => showTip(sl), { passive: true });
     sl.addEventListener('touchend',   hideTip);
   });
+})();
+</script>
+
+<script>
+// ═══════════════════════════════════════════════════════
+// PANTALLA DE INICIO — pizarra en blanco, ejemplos y últimos 3 proyectos (localStorage)
+// ═══════════════════════════════════════════════════════
+(function () {
+  const KEY = 'porticad_recientes_v1', MAX = 3;
+  let proyectoId = null, proyectoNombre = null, baseline = null;
+
+  // ── Modelos de ejemplo (unidades: m, kN, kN/m) ──
+  function sec(name, b, h) {
+    return { name, tipo: 'R', E: 21000000, pesoEspecifico: 24, A: b * h, I: b * Math.pow(h, 3) / 12, b, h };
+  }
+  function ejemploViga() {
+    const v = sec('V30x50', 0.30, 0.50);
+    return {
+      version: '1.1',
+      nudos: [{x:0,y:0},{x:3,y:0},{x:6,y:0}],
+      barras: [{ni:0,nj:1},{ni:1,nj:2}],
+      apoyos: [{nudo:0,tipo:'fijo',angulo:0},{nudo:2,tipo:'movil',angulo:0}],
+      cargas: [{nudo:2,Fx:0,Fy:-20,M:0,caso:'__default__'}],
+      propiedadesBarras: {0:v,1:v}, cargasDistribuidas: {}, resortes: {}, articulaciones: {},
+      casosCarga: {'__default__':'Default (todas)'}, combosCarga: {}
+    };
+  }
+  function ejemploPortico() {
+    const c = sec('C30x30', 0.30, 0.30), v = sec('V25x50', 0.25, 0.50);
+    const g = (q1, q2, barra) => ({ tipo:'global', q1, q2, angulo:270, dirX:Math.cos(270*Math.PI/180), dirY:Math.sin(270*Math.PI/180), caso:'__default__', _barraIdx:barra });
+    return {
+      version: '1.1',
+      nudos: [{x:0,y:0},{x:5,y:0},{x:0,y:3},{x:5,y:3},{x:0,y:6},{x:5,y:6}],
+      barras: [{ni:0,nj:2},{ni:2,nj:4},{ni:1,nj:3},{ni:3,nj:5},{ni:2,nj:3},{ni:4,nj:5}],
+      apoyos: [{nudo:0,tipo:'empotrado',angulo:0},{nudo:1,tipo:'fijo',angulo:0}],
+      cargas: [{nudo:5,Fx:20,Fy:0,M:0,caso:'__default__'}],
+      propiedadesBarras: {0:c,1:c,2:c,3:c,4:v,5:v},
+      cargasDistribuidas: { '5___default__': g(20,20,5), '4___default__': g(0,25,4) },
+      resortes: {}, articulaciones: {},
+      casosCarga: {'__default__':'Default (todas)'}, combosCarga: {}
+    };
+  }
+  const EJEMPLOS = [
+    { id:'blanco',  titulo:'En blanco',               desc:'Pizarra vacía',                          modelo:null },
+    { id:'viga',    titulo:'Viga simplemente apoyada', desc:'Carga puntual al centro',                 modelo:ejemploViga,   nombre:'Viga simplemente apoyada' },
+    { id:'portico', titulo:'Pórtico de 2 niveles',     desc:'Cargas distribuidas y puntual',           modelo:ejemploPortico, nombre:'Pórtico de 2 niveles' }
+  ];
+
+  // ── Miniaturas dibujadas desde el propio modelo ──
+  function miniatura(m) {
+    if (!m || !m.nudos || !m.nudos.length) return null;
+    const W = 360, H = 225, pad = 40, cv2 = document.createElement('canvas');
+    cv2.width = W; cv2.height = H;
+    const c = cv2.getContext('2d');
+    c.fillStyle = '#fff'; c.fillRect(0, 0, W, H);
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    m.nudos.forEach(n => { x0 = Math.min(x0, n.x); x1 = Math.max(x1, n.x); y0 = Math.min(y0, n.y); y1 = Math.max(y1, n.y); });
+    const w = x1 - x0, h = y1 - y0;
+    const k = Math.min((W - 2*pad) / (w || 1), (H - 2*pad - 10) / (h || 1), 70);
+    const ox = (W - w*k) / 2 - x0*k, oy = (H + h*k) / 2 + y0*k + 6;
+    const X = x => ox + x*k, Y = y => oy - y*k;
+    const nd = i => m.nudos[i];
+    c.lineCap = 'round'; c.lineJoin = 'round';
+
+    // cargas distribuidas
+    const cd = m.cargasDistribuidas || {};
+    let qmax = 0;
+    Object.values(cd).forEach(q => { qmax = Math.max(qmax, Math.abs(q.q1 ?? q.qIzq ?? 0), Math.abs(q.q2 ?? q.qDer ?? 0)); });
+    c.strokeStyle = c.fillStyle = '#d33a3a'; c.lineWidth = 1.5;
+    Object.values(cd).forEach(q => {
+      const b = m.barras[q._barraIdx]; if (!b) return;
+      const a = nd(b.ni), z = nd(b.nj);
+      const qa = q.q1 ?? q.qIzq ?? 0, qb = q.q2 ?? q.qDer ?? 0;
+      const dx = q.dirX ?? 0, dy = q.dirY ?? -1;
+      const sx = dx, sy = -dy, N = 8;
+      const tops = [];
+      for (let i = 0; i <= N; i++) {
+        const t = i / N, px = X(a.x + (z.x - a.x)*t), py = Y(a.y + (z.y - a.y)*t);
+        const L = 4 + 22 * Math.abs(qa + (qb - qa)*t) / (qmax || 1);
+        const tx = px - sx*L, ty = py - sy*L;
+        tops.push([tx, ty]);
+        if (L > 6) {
+          c.beginPath(); c.moveTo(tx, ty); c.lineTo(px, py); c.stroke();
+          c.beginPath(); c.moveTo(px, py);
+          c.lineTo(px - sx*5 + sy*3, py - sy*5 - sx*3); c.lineTo(px - sx*5 - sy*3, py - sy*5 + sx*3); c.closePath(); c.fill();
+        }
+      }
+      c.beginPath(); tops.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.stroke();
+    });
+
+    // barras
+    c.strokeStyle = '#1a5fa8'; c.lineWidth = 4;
+    (m.barras || []).forEach(b => {
+      const a = nd(b.ni), z = nd(b.nj); if (!a || !z) return;
+      c.beginPath(); c.moveTo(X(a.x), Y(a.y)); c.lineTo(X(z.x), Y(z.y)); c.stroke();
+    });
+    c.fillStyle = '#fff'; c.strokeStyle = '#1a5fa8'; c.lineWidth = 1.5;
+    m.nudos.forEach(n => { c.beginPath(); c.arc(X(n.x), Y(n.y), 3, 0, 7); c.fill(); c.stroke(); });
+
+    // apoyos
+    c.strokeStyle = '#444'; c.fillStyle = '#9aa0ab'; c.lineWidth = 1.5;
+    (m.apoyos || []).forEach(ap => {
+      const n = nd(ap.nudo); if (!n) return;
+      const px = X(n.x), py = Y(n.y), s = 9;
+      if (ap.tipo === 'empotrado') {
+        c.fillRect(px - 12, py + 3, 24, 7); c.strokeRect(px - 12, py + 3, 24, 7);
+      } else {
+        c.beginPath(); c.moveTo(px, py + 2); c.lineTo(px - s, py + 2 + s*1.4); c.lineTo(px + s, py + 2 + s*1.4); c.closePath(); c.fill(); c.stroke();
+        if (ap.tipo === 'movil') { c.beginPath(); c.moveTo(px - 12, py + 2 + s*1.4 + 4); c.lineTo(px + 12, py + 2 + s*1.4 + 4); c.stroke(); }
+      }
+    });
+
+    // cargas puntuales
+    c.strokeStyle = c.fillStyle = '#d33a3a'; c.lineWidth = 2;
+    (m.cargas || []).forEach(q => {
+      const n = nd(q.nudo - 1); if (!n) return;
+      const fx = q.Fx || 0, fy = q.Fy || 0, f = Math.hypot(fx, fy); if (!f) return;
+      const ux = fx / f, uy = -fy / f, L = 34, px = X(n.x), py = Y(n.y);
+      c.beginPath(); c.moveTo(px - ux*L, py - uy*L); c.lineTo(px, py); c.stroke();
+      c.beginPath(); c.moveTo(px, py); c.lineTo(px - ux*8 + uy*4, py - uy*8 - ux*4); c.lineTo(px - ux*8 - uy*4, py - uy*8 + ux*4); c.closePath(); c.fill();
+    });
+    return cv2.toDataURL('image/png');
+  }
+
+  // ── Almacenamiento de recientes ──
+  function leer() { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { return []; } }
+  function escribir(a) {
+    for (;;) {
+      try { localStorage.setItem(KEY, JSON.stringify(a)); return true; }
+      catch (e) { if (a.length <= 1) return false; a.pop(); }
+    }
+  }
+  function snapshot() { return JSON.stringify(_modeloActual()); }
+  function nombreActual() {
+    if (typeof archivoActual === 'string' && archivoActual) return archivoActual.replace(/\.porticad$/i, '');
+    return proyectoNombre || 'Proyecto sin título';
+  }
+  function guardarReciente() {
+    if (!nudos.length) return;
+    const snap = snapshot();
+    if (snap === baseline) return;
+    baseline = snap;
+    if (!proyectoId) proyectoId = 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    const modelo = JSON.parse(snap);
+    const reg = { id: proyectoId, nombre: nombreActual(), fecha: Date.now(), thumb: miniatura(modelo), modelo };
+    const a = leer().filter(r => r.id !== proyectoId);
+    a.unshift(reg);
+    escribir(a.slice(0, MAX));
+  }
+  setInterval(() => { try { guardarReciente(); } catch (e) {} }, 3000);
+  window.addEventListener('beforeunload', () => { try { guardarReciente(); } catch (e) {} });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { try { guardarReciente(); } catch (e) {} } });
+
+  // Abrir un archivo o «Nuevo» desvincula el proyecto actual de los recientes
+  const _cargar0 = window._cargarModelo;
+  window._cargarModelo = function (d) { try { guardarReciente(); } catch (e) {} proyectoId = null; proyectoNombre = null; baseline = null; return _cargar0(d); };
+  const _limpiar0 = window.limpiar;
+  window.limpiar = function (conf) {
+    try { guardarReciente(); } catch (e) {}
+    const r = _limpiar0.apply(this, arguments);
+    if (!nudos.length) { proyectoId = null; proyectoNombre = null; baseline = null; }
+    return r;
+  };
+
+  // ── Vista ──
+  function ajustarVista() {
+    if (!nudos.length) { panX = cv.width * 0.2; panY = cv.height * 0.7; zoom = 60; return; }
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    nudos.forEach(n => { x0 = Math.min(x0, n.x); x1 = Math.max(x1, n.x); y0 = Math.min(y0, n.y); y1 = Math.max(y1, n.y); });
+    const w = x1 - x0, h = y1 - y0;
+    zoom = Math.max(25, Math.min(110, Math.min(cv.width * 0.62 / (w || 1), cv.height * 0.55 / (h || 1))));
+    panX = cv.width / 2 - ((x0 + x1) / 2) * zoom;
+    panY = cv.height / 2 + ((y0 + y1) / 2) * zoom;
+  }
+
+  function entrar(modelo, id, nombre) {
+    try { guardarReciente(); } catch (e) {}
+    if (modelo) {
+      _cargar0(modelo);
+      archivoActual = null; _actualizarTitulo();
+    } else {
+      _limpiar0(false); document.title = 'PortiCAD Web';
+    }
+    proyectoId = id || null; proyectoNombre = nombre || null; baseline = nudos.length ? snapshot() : null;
+    ajustarVista(); updateStatus(); draw();
+    cerrar();
+    setMsg(modelo ? (nombre || 'Proyecto') + ' — presiona Calcular' : 'Pizarra en blanco');
+  }
+
+  // ── Interfaz ──
+  const $ = id => document.getElementById(id);
+  const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
+  function fechaTxt(ms) {
+    try { return new Date(ms).toLocaleString('es-DO', { day:'numeric', month:'short', hour:'2-digit', minute:'2-digit' }); } catch (e) { return ''; }
+  }
+  function tarjeta(thumbHtml, titulo, desc) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'ini-card';
+    b.innerHTML = '<div class="ini-thumb">' + thumbHtml + '</div><div class="ini-meta"><strong>' + esc(titulo) + '</strong><span>' + esc(desc) + '</span></div>';
+    return b;
+  }
+  function pintar() {
+    const e = $('ini-empezar'); e.innerHTML = '';
+    EJEMPLOS.forEach(ej => {
+      let thumb;
+      if (!ej.modelo) thumb = '<div class="ini-blank"><b>En</b>Blanco</div>';
+      else { if (!ej._thumb) ej._thumb = miniatura(ej.modelo()); thumb = '<img alt="" src="' + ej._thumb + '">'; }
+      const t = tarjeta(thumb, ej.titulo, ej.desc);
+      t.onclick = () => entrar(ej.modelo ? ej.modelo() : null, null, ej.nombre);
+      e.appendChild(t);
+    });
+    const r = $('ini-recientes'); r.innerHTML = '';
+    const rec = leer();
+    for (let i = 0; i < MAX; i++) {
+      const it = rec[i];
+      if (!it) {
+        const v = tarjeta('Aquí aparecerá tu proyecto', 'Proyecto ' + (i + 1), 'Se guarda solo al trabajar');
+        v.classList.add('vacio'); v.tabIndex = -1; r.appendChild(v); continue;
+      }
+      const t = tarjeta(it.thumb ? '<img alt="" src="' + it.thumb + '">' : '', it.nombre, fechaTxt(it.fecha));
+      t.onclick = () => entrar(it.modelo, it.id, it.nombre);
+      const x = document.createElement('span');
+      x.className = 'ini-del'; x.setAttribute('role', 'button'); x.setAttribute('aria-label', 'Quitar de recientes'); x.title = 'Quitar de recientes'; x.textContent = '✕';
+      x.style.cssText += ';text-align:center;line-height:24px';
+      x.onclick = ev => { ev.stopPropagation(); escribir(leer().filter(q => q.id !== it.id)); if (proyectoId === it.id) { proyectoId = null; baseline = null; } pintar(); };
+      t.appendChild(x);
+      r.appendChild(t);
+    }
+  }
+  function cerrar() { $('inicio-app').classList.remove('open'); }
+  window.inicioCerrar = cerrar;
+  window.inicioAbrir = function () {
+    try { guardarReciente(); } catch (e) {}
+    pintar(); $('inicio-app').classList.add('open');
+  };
+  document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && $('inicio-app').classList.contains('open')) cerrar(); });
 })();
 </script>
 
