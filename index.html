@@ -458,6 +458,13 @@
 
 
   /* ── Pantalla de inicio ───────────────────────────── */
+  .un-box { display:grid; grid-template-columns:1fr 1fr; gap:8px 10px; }
+  .un-box .un-grupo { grid-column:1 / -1; font-size:11.5px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:var(--muted); }
+  .un-box .un-grupo small { font-weight:400; text-transform:none; letter-spacing:0; opacity:.85; }
+  .un-box label { display:flex; flex-direction:column; gap:3px; font-size:12px; color:var(--muted); }
+  .un-box select { font-family:var(--mono); font-size:13px; background:var(--bg); color:var(--text); border:1px solid var(--border); border-radius:5px; padding:6px 7px; cursor:pointer; }
+  #inicio-app .un-box { grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); }
+  #inicio-app .un-box .un-grupo { margin-top:2px; }
   #inicio-app {
     position: fixed; inset: 0; z-index: 9000; display: none; overflow-y: auto;
     background: var(--bg); font-family: 'Segoe UI', system-ui, sans-serif; color: var(--text);
@@ -1968,21 +1975,21 @@ _fbAuth.onAuthStateChanged(user => {
               <div id="cp-panel-cart">
                 <div style="display:grid; grid-template-columns:1fr 1fr; gap:5px;">
                   <div>
-                    <div style="font-size:10px; color:#60a5fa; font-weight:700; margin-bottom:2px;">Fx (kN)</div>
+                    <div style="font-size:10px; color:#60a5fa; font-weight:700; margin-bottom:2px;" data-un="Fx">Fx (kN)</div>
                     <input id="cp-Fx" type="number" step="any" placeholder="0"
                       style="width:100%; text-align:center; font-family:var(--mono); font-size:13px;
                              padding:5px 0; border-radius:4px; border:1px solid var(--border); background:var(--bg); color:var(--text);"
                       oninput="actualizarPolarPreview()"/>
                   </div>
                   <div>
-                    <div style="font-size:10px; color:#f87171; font-weight:700; margin-bottom:2px;">Fy (kN)</div>
+                    <div style="font-size:10px; color:#f87171; font-weight:700; margin-bottom:2px;" data-un="Fy">Fy (kN)</div>
                     <input id="cp-Fy" type="number" step="any" placeholder="0"
                       style="width:100%; text-align:center; font-family:var(--mono); font-size:13px;
                              padding:5px 0; border-radius:4px; border:1px solid var(--border); background:var(--bg); color:var(--text);"
                       oninput="actualizarPolarPreview()"/>
                   </div>
                   <div style="grid-column:span 2;">
-                    <div style="font-size:10px; color:#c4b5fd; font-weight:700; margin-bottom:2px;">M (kNm)</div>
+                    <div style="font-size:10px; color:#c4b5fd; font-weight:700; margin-bottom:2px;" data-un="M">M (kNm)</div>
                     <input id="cp-M" type="number" step="any" placeholder="0"
                       style="width:100%; text-align:center; font-family:var(--mono); font-size:13px;
                              padding:5px 0; border-radius:4px; border:1px solid var(--border); background:var(--bg); color:var(--text);"/>
@@ -1994,7 +2001,7 @@ _fbAuth.onAuthStateChanged(user => {
               <div id="cp-panel-polar" style="display:none;">
                 <div style="display:grid; grid-template-columns:1fr 1fr; gap:5px;">
                   <div>
-                    <div style="font-size:10px; color:#fbbf24; font-weight:700; margin-bottom:2px;">F (kN)</div>
+                    <div style="font-size:10px; color:#fbbf24; font-weight:700; margin-bottom:2px;" data-un="F">F (kN)</div>
                     <input id="cp-F" type="number" step="any" placeholder="10"
                       style="width:100%; text-align:center; font-family:var(--mono); font-size:13px;
                              padding:5px 0; border-radius:4px; border:1px solid var(--border); background:var(--bg); color:var(--text);"
@@ -2008,7 +2015,7 @@ _fbAuth.onAuthStateChanged(user => {
                       oninput="actualizarPolarPreview()"/>
                   </div>
                   <div style="grid-column:span 2;">
-                    <div style="font-size:10px; color:#c4b5fd; font-weight:700; margin-bottom:2px;">M (kNm)</div>
+                    <div style="font-size:10px; color:#c4b5fd; font-weight:700; margin-bottom:2px;" data-un="M">M (kNm)</div>
                     <input id="cp-Mp" type="number" step="any" placeholder="0"
                       style="width:100%; text-align:center; font-family:var(--mono); font-size:13px;
                              padding:5px 0; border-radius:4px; border:1px solid var(--border); background:var(--bg); color:var(--text);"/>
@@ -2314,7 +2321,7 @@ _fbAuth.onAuthStateChanged(user => {
             <div class="section-title">Intensidad perpendicular a la barra</div>
             <div style="display:flex; align-items:center; gap:8px; margin-bottom:8px;">
               <div style="flex:1;">
-                <div style="font-size:10px; color:#f87171; font-weight:700; margin-bottom:3px;">qi inicio (kN/m)</div>
+                <div style="font-size:10px; color:#f87171; font-weight:700; margin-bottom:3px;" data-un="qi">qi inicio (kN/m)</div>
                 <input id="cd-qIzq" type="number" step="any" placeholder="0"
                   style="width:100%; text-align:center; font-family:var(--mono); font-size:13px;
                          padding:6px 0; border-radius:5px; border:1px solid rgba(239,68,68,0.4);
@@ -2327,7 +2334,7 @@ _fbAuth.onAuthStateChanged(user => {
                 </svg>
               </div>
               <div style="flex:1;">
-                <div style="font-size:10px; color:#f87171; font-weight:700; margin-bottom:3px;">qf final (kN/m)</div>
+                <div style="font-size:10px; color:#f87171; font-weight:700; margin-bottom:3px;" data-un="qf">qf final (kN/m)</div>
                 <input id="cd-qDer" type="number" step="any" placeholder="0"
                   style="width:100%; text-align:center; font-family:var(--mono); font-size:13px;
                          padding:6px 0; border-radius:5px; border:1px solid rgba(239,68,68,0.4);
@@ -2345,7 +2352,7 @@ _fbAuth.onAuthStateChanged(user => {
             <div class="section-title">Intensidad en dirección global</div>
             <div style="display:flex; align-items:center; gap:8px; margin-bottom:10px;">
               <div style="flex:1;">
-                <div style="font-size:10px; color:#60a5fa; font-weight:700; margin-bottom:3px;">qi inicio (kN/m)</div>
+                <div style="font-size:10px; color:#60a5fa; font-weight:700; margin-bottom:3px;" data-un="qi">qi inicio (kN/m)</div>
                 <input id="cd-gq1" type="number" step="any" placeholder="0"
                   style="width:100%; text-align:center; font-family:var(--mono); font-size:13px;
                          padding:6px 0; border-radius:5px; border:1px solid rgba(96,165,250,0.4);
@@ -2357,7 +2364,7 @@ _fbAuth.onAuthStateChanged(user => {
                 </svg>
               </div>
               <div style="flex:1;">
-                <div style="font-size:10px; color:#60a5fa; font-weight:700; margin-bottom:3px;">qf final (kN/m)</div>
+                <div style="font-size:10px; color:#60a5fa; font-weight:700; margin-bottom:3px;" data-un="qf">qf final (kN/m)</div>
                 <input id="cd-gq2" type="number" step="any" placeholder="0"
                   style="width:100%; text-align:center; font-family:var(--mono); font-size:13px;
                          padding:6px 0; border-radius:5px; border:1px solid rgba(96,165,250,0.4);
@@ -2415,7 +2422,7 @@ _fbAuth.onAuthStateChanged(user => {
             <div class="section-title">Intensidad axial (a lo largo de la barra)</div>
             <div style="display:flex; align-items:center; gap:8px; margin-bottom:8px;">
               <div style="flex:1;">
-                <div style="font-size:10px; color:#fb923c; font-weight:700; margin-bottom:3px;">qi inicio (kN/m)</div>
+                <div style="font-size:10px; color:#fb923c; font-weight:700; margin-bottom:3px;" data-un="qi">qi inicio (kN/m)</div>
                 <input id="cd-ax1" type="number" step="any" placeholder="0"
                   style="width:100%; text-align:center; font-family:var(--mono); font-size:13px;
                          padding:6px 0; border-radius:5px; border:1px solid rgba(251,146,60,0.4);
@@ -2427,7 +2434,7 @@ _fbAuth.onAuthStateChanged(user => {
                 </svg>
               </div>
               <div style="flex:1;">
-                <div style="font-size:10px; color:#fb923c; font-weight:700; margin-bottom:3px;">qf final (kN/m)</div>
+                <div style="font-size:10px; color:#fb923c; font-weight:700; margin-bottom:3px;" data-un="qf">qf final (kN/m)</div>
                 <input id="cd-ax2" type="number" step="any" placeholder="0"
                   style="width:100%; text-align:center; font-family:var(--mono); font-size:13px;
                          padding:6px 0; border-radius:5px; border:1px solid rgba(251,146,60,0.4);
@@ -2817,6 +2824,94 @@ _fbAuth.onAuthStateChanged(user => {
 
 <div id="hover-tooltip"></div>
 
+<script>
+// ═══════════════════════════════════════════════════════
+// UNIDADES — el modelo siempre vive en m y kN; solo se convierte al escribir y al mostrar
+// ═══════════════════════════════════════════════════════
+const UN = (function () {
+  const LONG = { m:{f:1,t:'m'}, cm:{f:0.01,t:'cm'}, mm:{f:0.001,t:'mm'}, ft:{f:0.3048,t:'ft'}, in:{f:0.0254,t:'in'} };
+  const FZA  = { kN:{f:1,t:'kN'}, ton:{f:9.80665,t:'tf'}, N:{f:0.001,t:'N'}, kgf:{f:0.00980665,t:'kgf'} };
+  const DESP = { m:'m', cm:'cm', mm:'mm', in:'in' };
+  const KEY = 'porticad_unidades_v1';
+  const s = { len:'m', fza:'kN', rF:'kN', rD:'cm' };
+  try { Object.assign(s, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
+  if (!LONG[s.len]) s.len = 'm';
+  if (!FZA[s.fza]) s.fza = 'kN';
+  if (!FZA[s.rF]) s.rF = 'kN';
+  if (!DESP[s.rD]) s.rD = 'cm';
+  const lf = () => LONG[s.len].f, ff = () => FZA[s.fza].f;
+  const limpia = v => (isFinite(v) ? parseFloat(v.toPrecision(10)) : v);
+  const api = {
+    estado: () => ({ ...s }),
+    lf, ff,
+    tL: () => LONG[s.len].t, tF: () => FZA[s.fza].t,
+    tM: () => FZA[s.fza].t + '·' + LONG[s.len].t,
+    tQ: () => FZA[s.fza].t + '/' + LONG[s.len].t,
+    // modelo (m, kN) → unidades de trabajo
+    len:  v => limpia(v / lf()),
+    fza:  v => limpia(v / ff()),
+    mom:  v => limpia(v / (ff() * lf())),
+    q:    v => limpia(v * lf() / ff()),
+    // unidades de trabajo → modelo (m, kN)
+    toLen: v => v * lf(),
+    toF:   v => v * ff(),
+    toM:   v => v * ff() * lf(),
+    toQ:   v => v * ff() / lf(),
+    _cbs: [],
+    onChange(fn) { api._cbs.push(fn); },
+    set(k, v, desdeSelect) {
+      if (!(k in s) || s[k] === v) return;
+      if ((k === 'len' && !LONG[v]) || ((k === 'fza' || k === 'rF') && !FZA[v]) || (k === 'rD' && !DESP[v])) return;
+      s[k] = v;
+      try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {}
+      api.aplicar(desdeSelect);
+    },
+    // refleja el estado en etiquetas, selectores de resultados, interfaz y dibujo
+    aplicar(desdeSelect) {
+      const m = { Fx:'Fx ('+api.tF()+')', Fy:'Fy ('+api.tF()+')', F:'F ('+api.tF()+')', M:'M ('+api.tM()+')',
+                  qi:'qi inicio ('+api.tQ()+')', qf:'qf final ('+api.tQ()+')' };
+      document.querySelectorAll('[data-un]').forEach(el => { if (m[el.dataset.un]) el.textContent = m[el.dataset.un]; });
+      if (!desdeSelect) {
+        const a = document.getElementById('res-unidad-fuerza'), b = document.getElementById('res-unidad-despl');
+        if (a && a.value !== s.rF) a.value = s.rF;
+        if (b && b.value !== s.rD) b.value = s.rD;
+      }
+      document.querySelectorAll('select[data-un-key]').forEach(sel => { if (sel.value !== s[sel.dataset.unKey]) sel.value = s[sel.dataset.unKey]; });
+      // formularios de carga con valores ya cargados desde el modelo
+      try { if (typeof cpCargarCasoExistente === 'function' && document.getElementById('cp-form')?.style.display !== 'none') cpCargarCasoExistente(); } catch (e) {}
+      try { if (typeof cdCargarCasoExistente === 'function' && document.getElementById('cd-form')?.style.display !== 'none') cdCargarCasoExistente(); } catch (e) {}
+      try { if (typeof cpActualizarCargasNudo === 'function') cpActualizarCargasNudo(); } catch (e) {}
+      try { if (typeof cdActualizarCargasBarra === 'function') cdActualizarCargasBarra(); } catch (e) {}
+      try { if (typeof renderResultados === 'function' && typeof resultados !== 'undefined' && resultados && Object.keys(resultados).length) renderResultados(); } catch (e) {}
+      try { if (typeof draw === 'function') draw(); } catch (e) {}
+      try { if (typeof drawReglas === 'function') drawReglas(); } catch (e) {}
+      api._cbs.forEach(fn => { try { fn(); } catch (e) {} });
+    },
+    // controles reutilizables (Settings y pantalla de inicio)
+    construirUI(el) {
+      if (!el) return;
+      const opt = (obj, key, lbl) => Object.keys(obj).map(k => '<option value="' + k + '">' + (lbl ? lbl[k] : obj[k].t) + '</option>').join('');
+      const rl = { kN:'kN, kN·m', ton:'tf, tf·m', N:'N, N·m', kgf:'kgf, kgf·m' };
+      const rd = { m:'m', cm:'cm', mm:'mm', in:'in' };
+      const fl = { kN:'kN', ton:'tf (ton-f)', N:'N', kgf:'kgf' };
+      el.innerHTML =
+        '<div class="un-box">' +
+        '<div class="un-grupo">Trabajo <small>al escribir datos</small></div>' +
+        '<label>Longitud<select data-un-key="len">' + opt(LONG, 'len') + '</select></label>' +
+        '<label>Fuerza<select data-un-key="fza">' + opt(FZA, 'fza', fl) + '</select></label>' +
+        '<div class="un-grupo">Resultados</div>' +
+        '<label>Fuerzas y momentos<select data-un-key="rF">' + opt(FZA, 'rF', rl) + '</select></label>' +
+        '<label>Desplazamientos<select data-un-key="rD">' + opt(DESP, 'rD', rd) + '</select></label>' +
+        '</div>';
+      el.querySelectorAll('select').forEach(sel => {
+        sel.value = s[sel.dataset.unKey];
+        sel.onchange = () => api.set(sel.dataset.unKey, sel.value);
+      });
+    }
+  };
+  return api;
+})();
+</script>
 <script>
 // ═══════════════════════════════════════════════════════
 // ESTADO DEL MODELO
@@ -3221,13 +3316,13 @@ function distCommit() {
     const dx = parseFloat(partes[0].replace(',','.'));
     const dy = parseFloat((partes[1]||'0').replace(',','.'));
     if (isNaN(dx) || isNaN(dy)) { setMsg('⚠ Coordenadas inválidas'); distReset(); return; }
-    nx = parseFloat((ref.x + dx).toFixed(6));
-    ny = parseFloat((ref.y + dy).toFixed(6));
+    nx = parseFloat((ref.x + UN.toLen(dx)).toFixed(6));
+    ny = parseFloat((ref.y + UN.toLen(dy)).toFixed(6));
     // Sin snap — el usuario especificó coordenadas exactas
 
   } else {
     // ── Modo distancia polar (comportamiento original) ─────
-    const val = parseFloat(distBuffer.replace(',', '.'));
+    const val = UN.toLen(parseFloat(distBuffer.replace(',', '.')));
     if (isNaN(val) || val <= 0) { distReset(); return; }
 
     const dx = cursorMundo.x - ref.x;
@@ -3346,7 +3441,7 @@ cv.addEventListener('mousemove', e => {
   cursorCanvas = { x: cx, y: cy };
 
   document.getElementById('coords').textContent =
-    'x: ' + pos.x.toFixed(2) + '  y: ' + pos.y.toFixed(2);
+    'x: ' + UN.len(pos.x).toFixed(2) + '  y: ' + UN.len(pos.y).toFixed(2) + ' ' + UN.tL();
 
   // Actualizar overlay de distancia si hay algo escrito
   if (distBuffer.length > 0) distActualizar();
@@ -3907,7 +4002,7 @@ function _tooltipCargaDistHTML(barraIdx) {
     const caso = c.caso && c.caso !== '__default__' ? (casosCarga[c.caso] || c.caso) : null;
     html += '<div style="' + (n > 1 ? 'margin-top:5px;border-top:1px solid rgba(255,255,255,0.15);padding-top:5px;' : '') + '">' +
       '<b>' + (nombre[c.tipo] || 'Distribuida') + '</b> <span style="color:#9aa4b2">(' + (detalle[c.tipo] || '') + extra + ')</span><br>' +
-      (Math.abs(a - b) < 1e-9 ? 'q = ' + a.toFixed(2) : 'qi = ' + a.toFixed(2) + ' → qf = ' + b.toFixed(2)) + ' kN/m · ' + forma(a, b) +
+      (Math.abs(a - b) < 1e-9 ? 'q = ' + UN.q(a).toFixed(2) : 'qi = ' + UN.q(a).toFixed(2) + ' → qf = ' + UN.q(b).toFixed(2)) + ' ' + UN.tQ() + ' · ' + forma(a, b) +
       (caso ? '<br><span style="color:#9aa4b2">Caso: ' + caso + '</span>' : '') + '</div>';
   });
   return n ? html : null;
@@ -4426,7 +4521,7 @@ function drawCargas() {
       ctx.fillStyle = arrowColor;
       ctx.font      = `bold ${tamFuenteCargas}px Consolas, monospace`;
       ctx.textAlign = 'center';
-      ctx.fillText(mag.toFixed(2)+' kN', sx, sy - tamFuenteCargas * 0.5 - 4);
+      ctx.fillText(UN.fza(mag).toFixed(2)+' '+UN.tF(), sx, sy - tamFuenteCargas * 0.5 - 4);
 
       // Ángulo
       const angDeg = Math.atan2(Fy, Fx) * 180 / Math.PI;
@@ -4491,7 +4586,7 @@ function drawMomento(x, y, momento) {
   ctx.font = `bold ${tamFuenteCargas}px Consolas,monospace`;
   ctx.fillStyle = '#c4b5fd';
   ctx.textAlign = lblX > x ? 'left' : 'right';
-  ctx.fillText(momento.toFixed(2)+' kNm', lblX, lblY);
+  ctx.fillText(UN.mom(momento).toFixed(2)+' '+UN.tM(), lblX, lblY);
   ctx.textAlign = 'left';
 }
 
@@ -6375,7 +6470,7 @@ function cpActualizarCargasNudo() {
       border-radius:4px;background:rgba(0,0,0,0.04);border-left:3px solid ${col};">
       <span style="font-size:11px;font-weight:600;color:${col};min-width:36px;">[${casoNom}]</span>
       <span style="font-size:11px;font-family:var(--mono);flex:1;color:#333;">
-        Fx=${c.Fx||0} Fy=${c.Fy||0} M=${c.M||0}
+        Fx=${UN.fza(c.Fx||0)} Fy=${UN.fza(c.Fy||0)} M=${UN.mom(c.M||0)} <span style="color:#888">${UN.tF()}</span>
       </span>
       <button onclick="cpEliminarCasoCarga(${id},'${c.caso||'__default__'}')"
         style="background:none;border:none;color:#ef4444;cursor:pointer;font-size:11px;">✕</button>
@@ -6390,9 +6485,9 @@ function cpCargarCasoExistente() {
   const id  = nudoIdx + 1;
   const caso = document.getElementById('cp-caso')?.value || '__default__';
   const ex  = cargas.find(c => c.nudo === id && c.caso === caso);
-  document.getElementById('cp-Fx').value = ex ? (ex.Fx||0) : '';
-  document.getElementById('cp-Fy').value = ex ? (ex.Fy||0) : '';
-  document.getElementById('cp-M').value  = ex ? (ex.M ||0) : '';
+  document.getElementById('cp-Fx').value = ex ? UN.fza(ex.Fx||0) : '';
+  document.getElementById('cp-Fy').value = ex ? UN.fza(ex.Fy||0) : '';
+  document.getElementById('cp-M').value  = ex ? UN.mom(ex.M ||0) : '';
 }
 
 function cpEliminarCasoCarga(nudoId, caso) {
@@ -6449,13 +6544,13 @@ function asignarCargaPuntual() {
   let Fx = 0, Fy = 0, M = 0;
 
   if (modo === 'cartesiano') {
-    Fx = parseFloat(document.getElementById('cp-Fx').value) || 0;
-    Fy = parseFloat(document.getElementById('cp-Fy').value) || 0;
-    M  = parseFloat(document.getElementById('cp-M').value)  || 0;
+    Fx = UN.toF(parseFloat(document.getElementById('cp-Fx').value) || 0);
+    Fy = UN.toF(parseFloat(document.getElementById('cp-Fy').value) || 0);
+    M  = UN.toM(parseFloat(document.getElementById('cp-M').value)  || 0);
   } else {
-    const F   = parseFloat(document.getElementById('cp-F').value)   || 0;
+    const F   = UN.toF(parseFloat(document.getElementById('cp-F').value)   || 0);
     const ang = parseFloat(document.getElementById('cp-ang').value) || 0;
-    M         = parseFloat(document.getElementById('cp-Mp').value)  || 0;
+    M         = UN.toM(parseFloat(document.getElementById('cp-Mp').value)  || 0);
     Fx = F * Math.cos(ang * Math.PI/180);
     Fy = F * Math.sin(ang * Math.PI/180);
   }
@@ -6707,9 +6802,9 @@ function cdActualizarCargasBarra() {
     const casoNom = casosCarga[c.caso||'__default__'] || 'Default';
     const ci  = casoKeys.indexOf(c.caso||'__default__');
     const col = COMBO_COLORS[Math.max(0,ci) % COMBO_COLORS.length];
-    const lbl = c.tipo==='local'  ? `q=${c.qIzq||0}→${c.qDer||0} kN/m` :
-                c.tipo==='global' ? `q=${c.q1||0}→${c.q2||0} kN/m θ=${c.angulo??270}°` :
-                                    `ax=${c.ax1||0}→${c.ax2||0} kN/m`;
+    const lbl = c.tipo==='local'  ? `q=${UN.q(c.qIzq||0)}→${UN.q(c.qDer||0)} ${UN.tQ()}` :
+                c.tipo==='global' ? `q=${UN.q(c.q1||0)}→${UN.q(c.q2||0)} ${UN.tQ()} θ=${c.angulo??270}°` :
+                                    `ax=${UN.q(c.ax1||0)}→${UN.q(c.ax2||0)} ${UN.tQ()}`;
     return `<div style="display:flex;align-items:center;gap:5px;padding:4px 6px;margin-bottom:4px;
       border-radius:4px;background:rgba(0,0,0,0.04);border-left:3px solid ${col};">
       <span style="font-size:11px;font-weight:600;color:${col};min-width:36px;">[${casoNom}]</span>
@@ -6735,9 +6830,9 @@ function cdCargarCasoExistente() {
   // Pre-llenar según tipo
   setCDTipo(ex.tipo);
   onCDTipoChange();
-  if (ex.tipo==='local')  { document.getElementById('cd-qIzq').value=ex.qIzq||0; document.getElementById('cd-qDer').value=ex.qDer||0; }
-  if (ex.tipo==='global') { document.getElementById('cd-gq1').value=ex.q1||0; document.getElementById('cd-gq2').value=ex.q2||0; document.getElementById('cd-angulo').value=ex.angulo??270; onGlobalAngInput(); }
-  if (ex.tipo==='axial')  { document.getElementById('cd-ax1').value=ex.ax1||0; document.getElementById('cd-ax2').value=ex.ax2||0; }
+  if (ex.tipo==='local')  { document.getElementById('cd-qIzq').value=UN.q(ex.qIzq||0); document.getElementById('cd-qDer').value=UN.q(ex.qDer||0); }
+  if (ex.tipo==='global') { document.getElementById('cd-gq1').value=UN.q(ex.q1||0); document.getElementById('cd-gq2').value=UN.q(ex.q2||0); document.getElementById('cd-angulo').value=ex.angulo??270; onGlobalAngInput(); }
+  if (ex.tipo==='axial')  { document.getElementById('cd-ax1').value=UN.q(ex.ax1||0); document.getElementById('cd-ax2').value=UN.q(ex.ax2||0); }
 }
 
 function cdEliminarCasoCarga(key) {
@@ -6782,21 +6877,21 @@ function asignarCargaDist() {
   const tipo = _cdTipoActual;
   let carga = { tipo };
   if (tipo === 'local') {
-    const qIzq = parseFloat(document.getElementById('cd-qIzq').value) || 0;
-    const qDer = parseFloat(document.getElementById('cd-qDer').value) || 0;
+    const qIzq = UN.toQ(parseFloat(document.getElementById('cd-qIzq').value) || 0);
+    const qDer = UN.toQ(parseFloat(document.getElementById('cd-qDer').value) || 0);
     if (!qIzq && !qDer) { alert('Ingresa al menos un valor distinto de cero.'); return; }
     carga = { tipo, qIzq, qDer, fIzq: 0, fDer: 0 };
   } else if (tipo === 'global') {
-    const q1     = parseFloat(document.getElementById('cd-gq1').value)    || 0;
-    const q2     = parseFloat(document.getElementById('cd-gq2').value)    || 0;
+    const q1     = UN.toQ(parseFloat(document.getElementById('cd-gq1').value)    || 0);
+    const q2     = UN.toQ(parseFloat(document.getElementById('cd-gq2').value)    || 0);
     const angulo = (v => isNaN(v) ? 270 : v)(parseFloat(document.getElementById('cd-angulo').value));
     if (!q1 && !q2) { alert('Ingresa al menos un valor de carga.'); return; }
     carga = { tipo, q1, q2, angulo,
               dirX: Math.cos(angulo*Math.PI/180),
               dirY: Math.sin(angulo*Math.PI/180) };
   } else {
-    const ax1 = parseFloat(document.getElementById('cd-ax1').value) || 0;
-    const ax2 = parseFloat(document.getElementById('cd-ax2').value) || 0;
+    const ax1 = UN.toQ(parseFloat(document.getElementById('cd-ax1').value) || 0);
+    const ax2 = UN.toQ(parseFloat(document.getElementById('cd-ax2').value) || 0);
     if (!ax1 && !ax2) { alert('Ingresa al menos un valor de carga axial.'); return; }
     carga = { tipo, ax1, ax2 };
   }
@@ -6938,12 +7033,12 @@ function drawCargasDistribuidas() {
       if (Math.abs(q1) > 1e-9) {
         const d1 = Math.sign(q1) * (Math.abs(q1)*ESCALA + off);
         ctx.textAlign = 'left';
-        ctx.fillText(`qi=${q1.toFixed(1)} kN/m`, x1 + nx2*d1 + 3, y1 + ny2*d1);
+        ctx.fillText(`qi=${UN.q(q1).toFixed(1)} ${UN.tQ()}`, x1 + nx2*d1 + 3, y1 + ny2*d1);
       }
       if (Math.abs(q2) > 1e-9) {
         const d2 = Math.sign(q2) * (Math.abs(q2)*ESCALA + off);
         ctx.textAlign = 'right';
-        ctx.fillText(`qd=${q2.toFixed(1)} kN/m`, x2 + nx2*d2 - 3, y2 + ny2*d2);
+        ctx.fillText(`qd=${UN.q(q2).toFixed(1)} ${UN.tQ()}`, x2 + nx2*d2 - 3, y2 + ny2*d2);
       }
       if (c.tipo === 'global') {
         ctx.font = `${tamFuenteCargas}px Consolas,monospace`;
@@ -6986,11 +7081,11 @@ function drawCargasDistribuidas() {
       ctx.fillStyle = axColor2;
       if (Math.abs(ax1) > 1e-9) {
         ctx.textAlign = 'left';
-        ctx.fillText(`qi=${ax1.toFixed(1)} kN/m`, x1 + perpX*16 + 3, y1 + perpY*16);
+        ctx.fillText(`qi=${UN.q(ax1).toFixed(1)} ${UN.tQ()}`, x1 + perpX*16 + 3, y1 + perpY*16);
       }
       if (Math.abs(ax2) > 1e-9) {
         ctx.textAlign = 'right';
-        ctx.fillText(`qd=${ax2.toFixed(1)} kN/m`, x2 + perpX*16 - 3, y2 + perpY*16);
+        ctx.fillText(`qd=${UN.q(ax2).toFixed(1)} ${UN.tQ()}`, x2 + perpX*16 - 3, y2 + perpY*16);
       }
       ctx.textAlign = 'left';
     }
@@ -10053,7 +10148,8 @@ function drawReglas() {
   const k = 0.14;
   const fondo = 'rgb(' + [0,1,2].map(i => Math.round(bg[i]*(1-k) + neutro[i]*k)).join(',') + ')';
   const tinta = gc.texto;
-  const { paso, menor } = _pasoRegla(zoom);
+  const fL = UN.lf();
+  const { paso, menor } = _pasoRegla(zoom * fL);
   const top = _reglaSup ? REGLA_H : 0;
 
   // ── Regla superior (eje X) ──
@@ -10062,9 +10158,9 @@ function drawReglas() {
     g.fillStyle = fondo; g.fillRect(0, 0, W, REGLA_H);
     g.strokeStyle = tinta; g.fillStyle = tinta; g.lineWidth = 1;
     g.font = '10px Consolas, monospace'; g.textBaseline = 'top'; g.textAlign = 'left';
-    const x0 = mx(0), x1 = mx(W);
+    const x0 = mx(0) / fL, x1 = mx(W) / fL;
     for (let v = Math.floor(x0/menor)*menor; v <= x1 + menor; v += menor) {
-      const px = Math.round(wx(v)) + 0.5;
+      const px = Math.round(wx(v * fL)) + 0.5;
       const esMayor = Math.abs(v/paso - Math.round(v/paso)) < 1e-6;
       g.globalAlpha = esMayor ? 0.9 : 0.5;
       g.beginPath(); g.moveTo(px, REGLA_H); g.lineTo(px, REGLA_H - (esMayor ? 11 : 5)); g.stroke();
@@ -10086,9 +10182,9 @@ function drawReglas() {
     g.fillStyle = fondo; g.fillRect(0, 0, REGLA_W, hh);
     g.strokeStyle = tinta; g.fillStyle = tinta; g.lineWidth = 1;
     g.font = '10px Consolas, monospace'; g.textBaseline = 'top'; g.textAlign = 'left';
-    const yTop = my(top), yBot = my(H);
+    const yTop = my(top) / fL, yBot = my(H) / fL;
     for (let v = Math.floor(yBot/menor)*menor; v <= yTop + menor; v += menor) {
-      const py = Math.round(wy(v) - top) + 0.5;
+      const py = Math.round(wy(v * fL) - top) + 0.5;
       if (py < -10 || py > hh + 10) continue;
       const esMayor = Math.abs(v/paso - Math.round(v/paso)) < 1e-6;
       g.globalAlpha = esMayor ? 0.9 : 0.5;
@@ -11271,6 +11367,13 @@ setApoyoPreset('empotrado');
     <span id="cbg-label" style="font-size:11px; color:var(--muted); font-family:var(--mono);"></span>
   </div>
 
+  <!-- Unidades -->
+  <div style="font-size:12px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:0.05em; margin-bottom:8px; padding-bottom:4px; border-bottom:1px solid var(--border);">
+    Unidades
+  </div>
+  <div id="un-settings" style="margin-bottom:6px;"></div>
+  <div style="font-size:11px; color:var(--muted); line-height:1.4; margin-bottom:14px;">Aplican a cargas, coordenadas escritas y reglas. Sección, E y resortes se escriben en m y kN.</div>
+
   <!-- Reglas de la pizarra -->
   <div style="font-size:12px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:0.05em; margin-bottom:8px; padding-bottom:4px; border-bottom:1px solid var(--border);">
     Reglas de la pizarra
@@ -11292,7 +11395,7 @@ setApoyoPreset('empotrado');
   </div>
   <div class="field">
     <select id="srv-modo" style="width:100%; padding:7px; font-size:13px; background:var(--bg); color:var(--text); border:1px solid var(--border); border-radius:5px;">
-      <option value="railway">Railway (internet)</option>
+      <option value="railway">Servidor web</option>
       <option value="local">Local (esta PC)</option>
     </select>
     <input id="api-url" value="https://porticad-backend-production.up.railway.app" style="display:none;" />
@@ -11886,6 +11989,8 @@ document.addEventListener('DOMContentLoaded', function() {
       </div>
       <button class="ini-close" onclick="inicioCerrar()" aria-label="Cerrar inicio" title="Cerrar (Esc)">✕</button>
     </div>
+    <div class="ini-sec">Unidades <small>Elige con qué trabajar y cómo ver los resultados</small></div>
+    <div id="ini-unidades" style="margin-bottom:28px;"></div>
     <div class="ini-sec">Empezar</div>
     <div class="ini-grid" id="ini-empezar"></div>
     <div class="ini-sec">Proyectos recientes <small>Guardados solo en este navegador</small></div>
@@ -12267,6 +12372,28 @@ document.addEventListener('DOMContentLoaded', function() {
   document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && $('calc-menu').classList.contains('open')) cerrar(); });
   // Si el modelo se limpia o se abre otro, ya no hay resultados: el menú se cierra
   setInterval(() => { if ($('calc-menu').classList.contains('open') && !resultados) cerrar(); }, 500);
+})();
+</script>
+
+<script>
+// Unidades: controles de Settings y de la pantalla de inicio, sincronizados con los selectores de resultados
+(function () {
+  function init() {
+    UN.construirUI(document.getElementById('un-settings'));
+    UN.construirUI(document.getElementById('ini-unidades'));
+    const a = document.getElementById('res-unidad-fuerza'), b = document.getElementById('res-unidad-despl');
+    const st = UN.estado();
+    if (a) a.value = st.rF;
+    if (b) b.value = st.rD;
+    if (a) a.addEventListener('change', () => UN.set('rF', a.value, true));
+    if (b) b.addEventListener('change', () => UN.set('rD', b.value, true));
+    UN.onChange(() => {
+      const e = UN.estado();
+      document.querySelectorAll('select[data-un-key]').forEach(sel => { sel.value = e[sel.dataset.unKey]; });
+    });
+    UN.aplicar(true);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
 </script>
 
