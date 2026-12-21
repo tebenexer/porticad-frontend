@@ -1818,6 +1818,48 @@ _fbAuth.onAuthStateChanged(user => {
                  oninput="onEscalaChange()" />
           <span class="scale-val" id="esc-dist-val">1.0×</span>
         </div>
+        </div>
+
+        <div class="section-title sec-head" role="button" tabindex="0" aria-expanded="true" onclick="toggleSec(this)" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();toggleSec(this)}">Escala de resultados<span class="sec-chev"></span></div>
+        <div class="ctl-group">
+
+        <!-- Escala deformada -->
+        <div class="scale-row">
+          <span class="scale-lbl">Deformada</span>
+          <input type="range" id="esc-def" min="10" max="1000" step="0.01" value="25"
+                 oninput="onEscalaResultadosChange()" />
+          <span class="scale-val" id="esc-def-val">25×</span>
+        </div>
+        <!-- Escala momentos -->
+        <div class="scale-row">
+          <span class="scale-lbl">Momentos</span>
+          <input type="range" id="esc-mom" min="0.001" max="0.3" step="0.001" value="0.02"
+                 oninput="onEscalaResultadosChange()" />
+          <span class="scale-val" id="esc-mom-val">0.02</span>
+        </div>
+        <!-- Escala cortante -->
+        <div class="scale-row">
+          <span class="scale-lbl">Cortante</span>
+          <input type="range" id="esc-cor" min="0.001" max="0.3" step="0.001" value="0.02"
+                 oninput="onEscalaResultadosChange()" />
+          <span class="scale-val" id="esc-cor-val">0.02</span>
+        </div>
+        <!-- Escala axial -->
+        <div class="scale-row">
+          <span class="scale-lbl">Axial</span>
+          <input type="range" id="esc-axi" min="0.001" max="0.3" step="0.001" value="0.02"
+                 oninput="onEscalaResultadosChange()" />
+          <span class="scale-val" id="esc-axi-val">0.02</span>
+        </div>
+        <!-- Escala envolvente -->
+        <div class="scale-row">
+          <span class="scale-lbl">Envolvente</span>
+          <input type="range" id="esc-env" min="0.001" max="0.3" step="0.001" value="0.025"
+                 oninput="onEscalaResultadosChange()" />
+          <span class="scale-val" id="esc-env-val">0.025</span>
+        </div>
+
+
 
 
         <!-- Tamaño fuente valores -->
@@ -1827,47 +1869,6 @@ _fbAuth.onAuthStateChanged(user => {
                  oninput="onFuenteDiagChange()" />
           <span class="scale-val" id="esc-font-diag-val">11px</span>
         </div>
-        </div>
-
-        <div class="section-title sec-head" role="button" tabindex="0" aria-expanded="true" onclick="toggleSec(this)" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();toggleSec(this)}">Escala de envolvente<span class="sec-chev"></span></div>
-        <div class="ctl-group">
-
-        <!-- Escala deformada -->
-        <div class="scale-row" hidden>
-          <span class="scale-lbl">Deformada</span>
-          <input type="range" id="esc-def" min="10" max="1000" step="0.01" value="25"
-                 oninput="onEscalaResultadosChange()" />
-          <span class="scale-val" id="esc-def-val">25×</span>
-        </div>
-        <!-- Escala momentos -->
-        <div class="scale-row" hidden>
-          <span class="scale-lbl">Momentos</span>
-          <input type="range" id="esc-mom" min="0.001" max="0.3" step="0.001" value="0.02"
-                 oninput="onEscalaResultadosChange()" />
-          <span class="scale-val" id="esc-mom-val">0.02</span>
-        </div>
-        <!-- Escala cortante -->
-        <div class="scale-row" hidden>
-          <span class="scale-lbl">Cortante</span>
-          <input type="range" id="esc-cor" min="0.001" max="0.3" step="0.001" value="0.02"
-                 oninput="onEscalaResultadosChange()" />
-          <span class="scale-val" id="esc-cor-val">0.02</span>
-        </div>
-        <!-- Escala axial -->
-        <div class="scale-row" hidden>
-          <span class="scale-lbl">Axial</span>
-          <input type="range" id="esc-axi" min="0.001" max="0.3" step="0.001" value="0.02"
-                 oninput="onEscalaResultadosChange()" />
-          <span class="scale-val" id="esc-axi-val">0.02</span>
-        </div>
-        <!-- Escala envolvente -->
-        <div class="scale-row" style="border-top:0">
-          <span class="scale-lbl">Envolvente</span>
-          <input type="range" id="esc-env" min="0.001" max="0.3" step="0.001" value="0.025"
-                 oninput="onEscalaResultadosChange()" />
-          <span class="scale-val" id="esc-env-val">0.025</span>
-        </div>
-
         </div>
       </div>
 
@@ -12138,6 +12139,8 @@ document.addEventListener('DOMContentLoaded', function() {
       const chip = () => { $('cm-val').textContent = v ? v.textContent : s.value; };
       chip();
       s.addEventListener('input', () => { o.value = s.value; o.dispatchEvent(new Event('input', { bubbles: true })); chip(); });
+      // si se mueve el slider original del panel derecho, el del menú lo sigue
+      o.addEventListener('input', () => { if (document.activeElement !== s) { s.value = o.value; chip(); } });
     }
     $('cm-lista').hidden = true; $('cm-detalle').hidden = false; posicionar();
   }
