@@ -461,13 +461,14 @@
 
 
   /* ── Pantalla de inicio ───────────────────────────── */
-  .un-box { display:grid; grid-template-columns:1fr 1fr; gap:8px 10px; }
+  .un-box { display:block; }
+  .un-col { display:grid; grid-template-columns:1fr 1fr; gap:8px 10px; margin-bottom:10px; }
   .un-box .un-grupo { grid-column:1 / -1; font-size:11.5px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:var(--muted); }
   .un-box .un-grupo small { font-weight:400; text-transform:none; letter-spacing:0; opacity:.85; }
   .un-box label { display:flex; flex-direction:column; gap:3px; font-size:12px; color:var(--muted); }
   .un-box select { font-family:var(--mono); font-size:13px; background:var(--bg); color:var(--text); border:1px solid var(--border); border-radius:5px; padding:6px 7px; cursor:pointer; }
-  #inicio-app .un-box { grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); }
-  #inicio-app .un-box .un-grupo { margin-top:2px; }
+  #inicio-app .un-box { display:flex; flex-wrap:wrap; gap:14px 64px; }
+  #inicio-app .un-col { grid-template-columns:repeat(2,170px); margin-bottom:0; }
   #inicio-app {
     position: fixed; inset: 0; z-index: 9000; display: none; overflow-y: auto;
     background: var(--bg); font-family: 'Segoe UI', system-ui, sans-serif; color: var(--text);
@@ -2898,14 +2899,15 @@ const UN = (function () {
       const rd = { m:'m', cm:'cm', mm:'mm', in:'in' };
       const fl = { kN:'kN', ton:'tf (ton-f)', N:'N', kgf:'kgf' };
       el.innerHTML =
-        '<div class="un-box">' +
+        '<div class="un-box"><div class="un-col">' +
         '<div class="un-grupo">Trabajo <small>al escribir datos</small></div>' +
         '<label>Longitud<select data-un-key="len">' + opt(LONG, 'len') + '</select></label>' +
         '<label>Fuerza<select data-un-key="fza">' + opt(FZA, 'fza', fl) + '</select></label>' +
+        '</div><div class="un-col">' +
         '<div class="un-grupo">Resultados</div>' +
         '<label>Fuerzas y momentos<select data-un-key="rF">' + opt(FZA, 'rF', rl) + '</select></label>' +
         '<label>Desplazamientos<select data-un-key="rD">' + opt(DESP, 'rD', rd) + '</select></label>' +
-        '</div>';
+        '</div></div>';
       el.querySelectorAll('select').forEach(sel => {
         sel.value = s[sel.dataset.unKey];
         sel.onchange = () => api.set(sel.dataset.unKey, sel.value);
