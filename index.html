@@ -211,6 +211,24 @@
     padding: 5px 10px; border-radius: 12px; background: rgba(15,23,42,0.72); color: #fff; font: 12px 'Segoe UI',system-ui,sans-serif; user-select: none; -webkit-user-select: none; }
   .mv-esc input[type=range] { width: 100%; margin: 0; }
   .mv-esc b { font: 600 12px var(--mono, monospace); min-width: 46px; text-align: right; }
+  /* Editor de cargas en vivo (clic sobre una carga en modo Selección) */
+  #cl-live { position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%); z-index: 60; display: none; width: min(440px, calc(100% - 24px));
+    background: rgba(15,23,42,0.9); color: #fff; border: 1px solid rgba(148,163,184,0.35); border-radius: 12px; padding: 10px 12px 11px;
+    font: 12.5px 'Segoe UI',system-ui,sans-serif; box-shadow: 0 8px 24px rgba(0,0,0,0.35); user-select: none; -webkit-user-select: none; }
+  #cl-live.on { display: block; }
+  #cl-live .cl-h { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  #cl-live .cl-h b { font-size: 13.5px; font-weight: 600; flex: 1; }
+  #cl-live select { background: rgba(255,255,255,0.12); color: #fff; border: 1px solid rgba(255,255,255,0.2); border-radius: 6px; font-size: 12px; padding: 2px 4px; max-width: 130px; }
+  #cl-live select option { color: #111; }
+  #cl-live .cl-x { border: 0; background: rgba(255,255,255,0.16); color: #fff; border-radius: 12px; width: 24px; height: 24px; cursor: pointer; font-size: 13px; padding: 0; }
+  #cl-live .cl-x:hover { background: rgba(255,255,255,0.3); }
+  #cl-live .cl-f { display: grid; grid-template-columns: 48px 1fr 78px 44px; align-items: center; gap: 8px; margin: 5px 0; }
+  #cl-live .cl-f span { color: #cbd5e1; }
+  #cl-live .cl-f input[type=range] { width: 100%; margin: 0; }
+  #cl-live .cl-f input[type=number] { width: 78px; background: rgba(255,255,255,0.12); color: #fff; border: 1px solid rgba(255,255,255,0.22); border-radius: 6px; padding: 3px 5px; font: 12px var(--mono, monospace); }
+  #cl-live .cl-f small { color: #94a3b8; font-size: 11px; }
+  #cl-live .cl-u { display: flex; align-items: center; gap: 6px; color: #cbd5e1; margin-top: 4px; }
+  #cl-live .cl-n { margin-top: 6px; padding-top: 6px; border-top: 1px solid rgba(255,255,255,0.14); color: #fbbf24; font-size: 11.5px; display: none; }
   .tbtn.run:disabled { cursor: not-allowed; filter: grayscale(0.55); box-shadow: none; transform: none; }
   .tbtn.run.calculando .run-ico svg { display: none; }
   .tbtn.run.calculando .run-ico::after {
@@ -1727,6 +1745,7 @@ _fbAuth.onAuthStateChanged(user => {
   <!-- Canvas principal -->
   <div class="canvas-wrap" id="wrap">
     <canvas id="cv" style="touch-action:none;"></canvas>
+    <div id="cl-live" role="dialog" aria-label="Editar carga seleccionada"></div>
     <canvas id="regla-sup" class="regla"></canvas>
     <canvas id="regla-der" class="regla"></canvas>
     <div class="canvas-hint" id="hint">Modo nudo — clic para agregar</div>
@@ -12550,6 +12569,198 @@ document.addEventListener('DOMContentLoaded', function() {
     }
     if (b) { b.classList.toggle('on', activo); b.setAttribute('aria-pressed', activo ? 'true' : 'false'); }
   };
+})();
+</script>
+
+<script>
+// ═══════════════════════════════════════════════════════
+// EDITOR DE CARGAS EN VIVO — en modo Selección, clic sobre una carga (puntual o distribuida) y mover sus valores con sliders
+// El modelo se actualiza mientras se mueve el slider; Deshacer revierte todo el gesto de una vez.
+// ═══════════════════════════════════════════════════════
+(function () {
+  const panel = document.getElementById('cl-live');
+  const drawPrev = window.draw;
+  let sel = null;            // { tipo:'punt', nudo } | { tipo:'dist', barra, key }
+  let rangos = {};           // clave de fila → R (máximo absoluto del slider)
+  let historial = false, uniforme = false;
+
+  const nice = x => { const p = Math.pow(10, Math.floor(Math.log10(x))), m = x / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p; };
+  const num = v => parseFloat((+v).toFixed(4));
+
+  function objPunt() { return cargas.find(c => c.nudo === sel.nudo + 1 && (c.caso || '__default__') === sel.caso); }
+  function objDist() { return cargasDistribuidas[sel.key]; }
+  function obj() { return sel ? (sel.tipo === 'punt' ? objPunt() : objDist()) : null; }
+
+  function filas() {
+    const c = obj(); if (!c) return [];
+    if (sel.tipo === 'punt') return [
+      { k: 'Fx', l: 'Fx', u: UN.tF(), base: UN.fza(10), get: () => UN.fza(c.Fx || 0), set: v => { c.Fx = UN.toF(v); } },
+      { k: 'Fy', l: 'Fy', u: UN.tF(), base: UN.fza(10), get: () => UN.fza(c.Fy || 0), set: v => { c.Fy = UN.toF(v); } },
+      { k: 'M',  l: 'M',  u: UN.tM(), base: UN.mom(20), get: () => UN.mom(c.M || 0),  set: v => { c.M = UN.toM(v); } }
+    ];
+    const q = (k, l, f1, f2) => [
+      { k: k + '1', l: l[0], u: UN.tQ(), base: UN.q(10), get: () => UN.q(c[f1] || 0), set: v => { c[f1] = UN.toQ(v); }, par: 0 },
+      { k: k + '2', l: l[1], u: UN.tQ(), base: UN.q(10), get: () => UN.q(c[f2] || 0), set: v => { c[f2] = UN.toQ(v); }, par: 1 }
+    ];
+    if (c.tipo === 'local')  return q('l', ['qi', 'qf'], 'qIzq', 'qDer');
+    if (c.tipo === 'axial')  return q('a', ['qi', 'qf'], 'ax1', 'ax2');
+    return q('g', ['qi', 'qf'], 'q1', 'q2').concat([
+      { k: 'ang', l: 'θ', u: '°', fijo: [0, 360], get: () => c.angulo ?? 270,
+        set: v => { c.angulo = v; c.dirX = Math.cos(v * Math.PI / 180); c.dirY = Math.sin(v * Math.PI / 180); } }]);
+  }
+
+  function titulo() {
+    if (sel.tipo === 'punt') return 'Carga puntual · Nudo ' + (sel.nudo + 1);
+    const c = objDist(), n = { local: 'local', global: 'global', axial: 'axial' }[c.tipo] || '';
+    return 'Carga distribuida ' + n + ' · Barra ' + (sel.barra + 1);
+  }
+
+  function casosDisponibles() {
+    if (sel.tipo === 'punt') return cargas.filter(c => c.nudo === sel.nudo + 1).map(c => c.caso || '__default__');
+    return Object.entries(cargasDistribuidas).filter(([k, c]) => c._barraIdx === sel.barra).map(([k, c]) => [k, c.caso || '__default__']);
+  }
+  const nombreCaso = id => (casosCarga && casosCarga[id]) || (id === '__default__' ? 'Default' : id);
+
+  function construir() {
+    const c = obj(); if (!c) { cerrar(); return; }
+    const fs = filas(), casos = casosDisponibles();
+    let h = '<div class="cl-h"><b>' + titulo() + '</b>';
+    if (casos.length > 1) {
+      h += '<select aria-label="Caso de carga">' + casos.map(x => {
+        const id = sel.tipo === 'punt' ? x : x[1], val = sel.tipo === 'punt' ? x : x[0];
+        const on = sel.tipo === 'punt' ? id === sel.caso : val === sel.key;
+        return '<option value="' + val + '"' + (on ? ' selected' : '') + '>' + nombreCaso(id) + '</option>';
+      }).join('') + '</select>';
+    }
+    h += '<button type="button" class="cl-x" aria-label="Cerrar" title="Cerrar (Esc)">✕</button></div>';
+    fs.forEach(f => {
+      const v = f.get();
+      let R;
+      if (f.fijo) R = null; else { R = rangos[f.k] || nice(Math.max(Math.abs(v) * 2, f.base)); rangos[f.k] = R; }
+      const min = f.fijo ? f.fijo[0] : -R, max = f.fijo ? f.fijo[1] : R, step = f.fijo ? 1 : R / 400;
+      h += '<div class="cl-f" data-k="' + f.k + '"><span>' + f.l + '</span>' +
+           '<input type="range" min="' + min + '" max="' + max + '" step="' + step + '" value="' + v + '" aria-label="' + f.l + '">' +
+           '<input type="number" step="any" value="' + num(v) + '" aria-label="' + f.l + ' (valor)"><small>' + f.u + '</small></div>';
+    });
+    if (sel.tipo === 'dist' && fs.some(f => f.par === 1)) {
+      const a = fs.find(f => f.par === 0).get(), b = fs.find(f => f.par === 1).get();
+      if (uniforme === null) uniforme = Math.abs(a - b) < 1e-9;
+      h += '<label class="cl-u"><input type="checkbox" id="cl-uni"' + (uniforme ? ' checked' : '') + '> Uniforme (qi = qf)</label>';
+    }
+    h += '<div class="cl-n" id="cl-aviso">Los resultados quedaron desactualizados: pulsa Calcular para actualizarlos.</div>';
+    panel.innerHTML = h; panel.classList.add('on');
+    enlazar(fs);
+  }
+
+  function enlazar(fs) {
+    panel.querySelector('.cl-x').onclick = cerrar;
+    const sc = panel.querySelector('select');
+    if (sc) sc.onchange = () => { if (sel.tipo === 'punt') sel.caso = sc.value; else sel.key = sc.value; rangos = {}; uniforme = null; construir(); draw(); };
+    const uni = panel.querySelector('#cl-uni');
+    if (uni) uni.onchange = () => {
+      uniforme = uni.checked;
+      if (uniforme) { gesto(); const a = fs.find(f => f.par === 0); const b = fs.find(f => f.par === 1); b.set(a.get()); cambio(); construir(); }
+    };
+    fs.forEach(f => {
+      const fila = panel.querySelector('.cl-f[data-k="' + f.k + '"]');
+      const rg = fila.querySelector('input[type=range]'), nm = fila.querySelector('input[type=number]');
+      const aplicar = v => {
+        if (isNaN(v)) return;
+        gesto(); f.set(v);
+        if (uniforme && f.par !== undefined) { const o = fs.find(g => g.par === 1 - f.par); o.set(v); sincronizarFila(o, v); }
+        cambio();
+      };
+      const sincronizarFila = (g, v) => {
+        const fl = panel.querySelector('.cl-f[data-k="' + g.k + '"]'); if (!fl) return;
+        fl.querySelector('input[type=range]').value = v; fl.querySelector('input[type=number]').value = num(v);
+      };
+      rg.addEventListener('input', () => { const v = parseFloat(rg.value); nm.value = num(v); aplicar(v); });
+      nm.addEventListener('input', () => { const v = parseFloat(nm.value); if (!isNaN(v)) { rg.value = v; aplicar(v); } });
+      const fin = () => {
+        historial = false;
+        if (!f.fijo) {   // si el valor se acerca al tope, ampliar el rango del slider
+          const v = Math.abs(f.get()), R = rangos[f.k];
+          if (v > R * 0.9) { rangos[f.k] = nice(v * 2); construir(); }
+          else if (R > 10 * f.base && v < R / 8) { rangos[f.k] = nice(Math.max(v * 2, f.base)); construir(); }
+        }
+        listas();
+      };
+      rg.addEventListener('change', fin); nm.addEventListener('change', fin);
+    });
+  }
+
+  function gesto() { if (!historial) { historial = true; try { guardarHistorial(); } catch (e) {} } }
+  function cambio() {
+    draw();
+    const av = document.getElementById('cl-aviso');
+    if (av) av.style.display = (resultados && resultados.solicitaciones) ? 'block' : 'none';
+  }
+  function listas() {
+    try { if (typeof actualizarListaCargas === 'function') actualizarListaCargas(); } catch (e) {}
+    try { if (typeof actualizarListaCargasDist === 'function') actualizarListaCargasDist(); } catch (e) {}
+    try { if (typeof cpActualizarCargasNudo === 'function') cpActualizarCargasNudo(); } catch (e) {}
+    try { if (typeof cdActualizarCargasBarra === 'function') cdActualizarCargasBarra(); } catch (e) {}
+  }
+  function cerrar() { if (!sel) return; sel = null; panel.classList.remove('on'); panel.innerHTML = ''; historial = false; draw(); }
+
+  // ── Detección del clic ──
+  function distSeg(px, py, ax, ay, bx, by) {
+    const dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy;
+    let t = l2 ? ((px - ax) * dx + (py - ay) * dy) / l2 : 0; t = Math.max(0, Math.min(1, t));
+    return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
+  }
+  function hitCargaPuntual(cx, cy) {
+    const LEN = 40 * escalaPunt;
+    for (const c of cargas) {
+      const i = c.nudo - 1; if (i < 0 || i >= nudos.length) continue;
+      const x = wx(nudos[i].x), y = wy(nudos[i].y), Fx = c.Fx || 0, Fy = c.Fy || 0;
+      if (Math.abs(Fx) > 1e-6 || Math.abs(Fy) > 1e-6) {
+        const a = Math.atan2(-Fy, Fx), sx = x - LEN * Math.cos(a), sy = y - LEN * Math.sin(a);
+        if (distSeg(cx, cy, sx, sy, x, y) < 9) return c;
+      }
+      if (Math.abs(c.M || 0) > 1e-6) { const d = Math.hypot(cx - x, cy - y); if (d > 14 && d < 40) return c; }
+    }
+    return null;
+  }
+
+  cv.addEventListener('click', e => {
+    if (mode !== 'select') return;
+    const r = cv.getBoundingClientRect(), cx = e.clientX - r.left, cy = e.clientY - r.top;
+    if (hitNudo(cx, cy) !== -1) return;                       // nodos: comportamiento existente
+    const p = hitCargaPuntual(cx, cy);
+    if (p) { sel = { tipo: 'punt', nudo: p.nudo - 1, caso: p.caso || '__default__' }; }
+    else {
+      const b = hitCargaDist(cx, cy);
+      if (b !== -1 && b !== undefined) {
+        const ent = Object.entries(cargasDistribuidas).filter(([k, c]) => c._barraIdx === b);
+        if (!ent.length) { cerrar(); return; }
+        sel = { tipo: 'dist', barra: b, key: ent[0][0] };
+      } else { cerrar(); return; }
+    }
+    rangos = {}; uniforme = null; historial = false;
+    construir(); draw();
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && sel) cerrar(); });
+
+  // ── Resaltado de la carga seleccionada ──
+  window.draw = function () {
+    drawPrev.apply(this, arguments);
+    if (!sel) return;
+    if (mode !== 'select') { sel = null; panel.classList.remove('on'); return; }
+    const c = obj(); if (!c) return;
+    ctx.save(); ctx.setLineDash([6, 4]); ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2;
+    if (sel.tipo === 'punt') {
+      const n = nudos[sel.nudo]; if (n) { ctx.beginPath(); ctx.arc(wx(n.x), wy(n.y), 24, 0, Math.PI * 2); ctx.stroke(); }
+    } else {
+      const b = barras[sel.barra];
+      if (b) { ctx.globalAlpha = 0.5; ctx.setLineDash([]); ctx.lineWidth = 8; ctx.lineCap = 'round'; ctx.beginPath();
+        ctx.moveTo(wx(nudos[b.ni].x), wy(nudos[b.ni].y)); ctx.lineTo(wx(nudos[b.nj].x), wy(nudos[b.nj].y)); ctx.stroke(); }
+    }
+    ctx.restore();
+  };
+  // al cambiar de unidades, reconstruir el panel con las unidades nuevas
+  if (typeof UN !== 'undefined') UN.onChange(() => { if (sel) { rangos = {}; construir(); } });
+  window.clCerrar = cerrar;
 })();
 </script>
 
