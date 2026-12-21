@@ -190,6 +190,27 @@
     box-shadow: 0 2px 4px rgba(16,24,40,0.25), 0 8px 18px rgba(26,111,209,0.42), inset 0 1px 0 rgba(255,255,255,0.28); }
   .tbtn.run:active { transform: translateY(0); filter: brightness(0.95); box-shadow: 0 1px 2px rgba(16,24,40,0.3), inset 0 1px 3px rgba(0,0,0,0.2); }
   .tbtn.run:focus-visible { outline: 3px solid rgba(26,111,209,0.45); outline-offset: 2px; }
+  /* Vista de 4 pantallas: botón a la izquierda de Calcular */
+  .tbtn.mv { position: absolute; right: 584px; top: 0; bottom: 0; margin: auto 0 !important; height: 40px; z-index: 5;
+    display: inline-flex; align-items: center; gap: 8px; padding: 0 16px; border-radius: 20px; font-size: 14px; font-weight: 600;
+    background: var(--surface); color: var(--blue-text); border: 1px solid var(--border2, var(--border)); user-select: none; -webkit-user-select: none; }
+  .tbtn.mv:hover { background: var(--blue-dim); border-color: var(--blue); }
+  .tbtn.mv.on { background: var(--blue); color: #fff; border-color: var(--blue); }
+  #mv-app { position: absolute; inset: 0; z-index: 70; display: none; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 4px;
+    background: var(--canvas-bg); padding: 4px; }
+  #mv-app.on { display: grid; }
+  .mv-celda { position: relative; overflow: hidden; border: 1px solid rgba(128,140,160,0.45); border-radius: 6px; min-width: 0; min-height: 0; }
+  .mv-celda canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; touch-action: none; }
+  .mv-celda canvas.arrastrando { cursor: grabbing; }
+  .mv-tit { position: absolute; top: 6px; left: 8px; display: flex; align-items: center; gap: 7px; padding: 3px 5px 3px 9px; border-radius: 14px;
+    background: rgba(15,23,42,0.72); color: #fff; font: 600 12.5px 'Segoe UI',system-ui,sans-serif; user-select: none; -webkit-user-select: none; }
+  .mv-tit i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+  .mv-tit button { border: 0; background: rgba(255,255,255,0.16); color: #fff; border-radius: 10px; width: 22px; height: 22px; cursor: pointer; font-size: 13px; line-height: 1; padding: 0; }
+  .mv-tit button:hover { background: rgba(255,255,255,0.3); }
+  .mv-esc { position: absolute; left: 8px; right: 8px; bottom: 6px; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px;
+    padding: 5px 10px; border-radius: 12px; background: rgba(15,23,42,0.72); color: #fff; font: 12px 'Segoe UI',system-ui,sans-serif; user-select: none; -webkit-user-select: none; }
+  .mv-esc input[type=range] { width: 100%; margin: 0; }
+  .mv-esc b { font: 600 12px var(--mono, monospace); min-width: 46px; text-align: right; }
   .tbtn.run:disabled { cursor: not-allowed; filter: grayscale(0.55); box-shadow: none; transform: none; }
   .tbtn.run.calculando .run-ico svg { display: none; }
   .tbtn.run.calculando .run-ico::after {
@@ -1386,6 +1407,8 @@ _fbAuth.onAuthStateChanged(user => {
       disabled title="Inicia sesión para calcular"
       style="opacity:0.45;"><span class="run-ico"><svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.4-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5z"/></svg></span>Calcular</button>
   </div>
+  <button class="tbtn mv" id="btn-mv" onclick="mvToggle()" aria-pressed="false"
+    title="Vista de 4 pantallas: Momento, Cortante, Axial y Deformada con reacciones"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg><span>4 vistas</span></button>
   <div class="ml-auto" style="display:flex; align-items:center; gap:6px;">
     <button id="btn-login-topbar" onclick="abrirModalLogin()"
       style="font-size:11px; padding:4px 8px; border-radius:5px; border:1px solid #60a5fa;
@@ -12400,6 +12423,133 @@ document.addEventListener('DOMContentLoaded', function() {
     UN.aplicar(true);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
+</script>
+
+<script>
+// ═══════════════════════════════════════════════════════
+// VISTA DE 4 PANTALLAS — Momento, Cortante, Axial y Deformada+Reacciones, cada una con su zoom, paneo y escala
+// Usa la pizarra principal como lienzo de trabajo y copia el resultado a cada celda; el modelo no se toca.
+// ═══════════════════════════════════════════════════════
+(function () {
+  const DEFS = [
+    { k: 'mom', titulo: 'Momento flector', color: '#cc88ff', vis: { mom: true }, esc: 'esc-mom' },
+    { k: 'cor', titulo: 'Cortante',        color: '#44ee88', vis: { cor: true }, esc: 'esc-cor' },
+    { k: 'axi', titulo: 'Axial',           color: '#ff6666', vis: { axi: true }, esc: 'esc-axi' },
+    { k: 'def', titulo: 'Deformada y reacciones', color: '#22c55e', vis: { def: true, rea: true }, esc: 'esc-def' }
+  ];
+  const wrapEl = document.getElementById('wrap');
+  const drawOrig = window.draw;
+  let activo = false, renderizando = false, raf = 0, root = null, celdas = [];
+
+  function construir() {
+    root = document.createElement('div'); root.id = 'mv-app';
+    root.setAttribute('role', 'region'); root.setAttribute('aria-label', 'Vista de 4 pantallas');
+    DEFS.forEach(d => {
+      const o = document.getElementById(d.esc);
+      const el = document.createElement('div'); el.className = 'mv-celda';
+      el.innerHTML =
+        '<canvas></canvas>' +
+        '<div class="mv-tit"><i style="background:' + d.color + '"></i><span>' + d.titulo + '</span>' +
+        '<button type="button" title="Ajustar al modelo (o doble clic)" aria-label="Ajustar ' + d.titulo + ' al modelo">⌖</button></div>' +
+        '<div class="mv-esc"><span>Escala</span><input type="range" min="' + o.min + '" max="' + o.max + '" step="' + o.step + '" value="' + o.value + '" aria-label="Escala de ' + d.titulo + '"><b></b></div>';
+      const c = { def: d, el, cv: el.querySelector('canvas'), rng: el.querySelector('input'), chip: el.querySelector('b'),
+                  zoom: 40, panX: 0, panY: 0, ajustado: false };
+      c.rng.addEventListener('input', () => {
+        o.value = c.rng.value;
+        o.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+      el.querySelector('button').addEventListener('click', () => { ajustar(c); pedir(); });
+      c.cv.addEventListener('dblclick', () => { ajustar(c); pedir(); });
+      c.cv.addEventListener('wheel', e => {
+        e.preventDefault();
+        const f = e.deltaY < 0 ? 1.1 : 0.9, r = c.cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+        c.panX = x + (c.panX - x) * f; c.panY = y + (c.panY - y) * f; c.zoom = Math.max(2, Math.min(2000, c.zoom * f));
+        pedir();
+      }, { passive: false });
+      let ult = null;
+      c.cv.addEventListener('pointerdown', e => { ult = { x: e.clientX, y: e.clientY }; c.cv.setPointerCapture(e.pointerId); c.cv.classList.add('arrastrando'); });
+      c.cv.addEventListener('pointermove', e => {
+        if (!ult) return;
+        c.panX += e.clientX - ult.x; c.panY += e.clientY - ult.y; ult = { x: e.clientX, y: e.clientY }; pedir();
+      });
+      const fin = () => { ult = null; c.cv.classList.remove('arrastrando'); };
+      c.cv.addEventListener('pointerup', fin); c.cv.addEventListener('pointercancel', fin);
+      o.addEventListener('input', () => sincronizar());
+      root.appendChild(el); celdas.push(c);
+    });
+    wrapEl.appendChild(root);
+  }
+
+  function sincronizar() {
+    celdas.forEach(c => {
+      const o = document.getElementById(c.def.esc), t = document.getElementById(c.def.esc + '-val');
+      if (c.rng.value !== o.value) c.rng.value = o.value;
+      c.chip.textContent = t ? t.textContent : o.value;
+    });
+  }
+
+  function ajustar(c) {
+    const w = c.cv.clientWidth, h = c.cv.clientHeight;
+    if (!w || !h || !nudos.length) return;
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    nudos.forEach(n => { x0 = Math.min(x0, n.x); x1 = Math.max(x1, n.x); y0 = Math.min(y0, n.y); y1 = Math.max(y1, n.y); });
+    x0 -= 1.3; x1 += 1.3; y0 -= 1.5; y1 += 1.8;
+    const top = 38, bot = 44, ah = Math.max(40, h - top - bot);
+    c.zoom = Math.max(5, Math.min(120, Math.min(w / (x1 - x0), ah / (y1 - y0))));
+    c.panX = w / 2 - ((x0 + x1) / 2) * c.zoom;
+    c.panY = top + ah / 2 + ((y0 + y1) / 2) * c.zoom;
+    c.ajustado = true;
+  }
+
+  function pedir() { if (!raf) raf = requestAnimationFrame(() => { raf = 0; render(); }); }
+
+  function render() {
+    if (!activo || renderizando) return;
+    renderizando = true;
+    const tam = celdas.map(c => [c.cv.clientWidth, c.cv.clientHeight]);
+    const g = { zoom, panX, panY, pendNudo, nudoOrigenNudo, vis, barraInspeccionada, w: cv.width, h: cv.height };
+    try {
+      celdas.forEach((c, i) => {
+        const [w, h] = tam[i]; if (!w || !h) return;
+        if (!c.ajustado) ajustar(c);
+        cv.width = w; cv.height = h;                       // la pizarra sirve de lienzo de trabajo
+        zoom = c.zoom; panX = c.panX; panY = c.panY; pendNudo = null; nudoOrigenNudo = null; barraInspeccionada = null;
+        vis = Object.assign({ def: false, mom: false, cor: false, axi: false, rea: false, eloc: false, eglo: false }, c.def.vis);
+        drawOrig();
+        if (c.cv.width !== w || c.cv.height !== h) { c.cv.width = w; c.cv.height = h; }
+        const x = c.cv.getContext('2d'); x.clearRect(0, 0, w, h); x.drawImage(cv, 0, 0);
+      });
+    } finally {
+      zoom = g.zoom; panX = g.panX; panY = g.panY; pendNudo = g.pendNudo; nudoOrigenNudo = g.nudoOrigenNudo;
+      vis = g.vis; barraInspeccionada = g.barraInspeccionada; cv.width = g.w; cv.height = g.h;
+      renderizando = false;
+    }
+  }
+
+  window.draw = function () { drawOrig.apply(this, arguments); if (activo && !renderizando) pedir(); };
+  if (typeof window.calcMenuAbrir === 'function') {
+    const m = window.calcMenuAbrir; window.calcMenuAbrir = function () { if (!activo) return m.apply(this, arguments); };
+  }
+  window.addEventListener('resize', () => { if (activo) pedir(); });
+
+  window.mvToggle = function (forzar) {
+    const quiere = typeof forzar === 'boolean' ? forzar : !activo;
+    const b = document.getElementById('btn-mv');
+    if (quiere === activo) return;
+    if (quiere) {
+      if (!resultados || !resultados.solicitaciones) { try { setMsg('⚠ Calcula primero para ver las 4 pantallas'); } catch (e) {} return; }
+      if (!root) construir();
+      try { if (typeof calcMenuCerrar === 'function') calcMenuCerrar(); } catch (e) {}
+      activo = true; root.classList.add('on'); sincronizar();
+      celdas.forEach(c => { c.ajustado = false; });
+      requestAnimationFrame(() => requestAnimationFrame(render));
+    } else {
+      activo = false; root.classList.remove('on');
+      try { resize(); } catch (e) { drawOrig(); }
+    }
+    if (b) { b.classList.toggle('on', activo); b.setAttribute('aria-pressed', activo ? 'true' : 'false'); }
+  };
 })();
 </script>
 
