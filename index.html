@@ -11447,9 +11447,9 @@ setApoyoPreset('empotrado');
       <option value="local">Local (esta PC)</option>
     </select>
     <input id="api-url" value="https://porticad-backend-production.up.railway.app" style="display:none;" />
-    <a href="https://github.com/tebenexer/porticad-backend/releases/latest/download/PortiCAD-Servidor-Setup.exe" target="_blank" rel="noopener"
-       style="display:block; margin-top:8px; padding:8px; text-align:center; font-size:12px; font-weight:600; color:var(--blue-text); border:1px solid var(--border); border-radius:5px; text-decoration:none;">⬇ Descargar servidor local (Windows)</a>
-    <div style="font-size:11px; color:var(--muted); margin-top:6px; line-height:1.4;">Para usar Local: instala, abre "PortiCAD servidor local" y deja su ventana abierta. La descarga es privada por ahora.</div>
+    <button type="button" onclick="descargaLocalAbrir()"
+       style="display:block; width:100%; margin-top:8px; padding:8px; text-align:center; font-size:12px; font-weight:600; color:var(--blue-text); background:transparent; border:1px solid var(--border); border-radius:5px; cursor:pointer;">⬇ Descargar servidor local (Windows)</button>
+    <div style="font-size:11px; color:var(--muted); margin-top:6px; line-height:1.4;">Para usar Local: instala, abre "PortiCAD servidor local" y deja su ventana abierta. Para descargarlo se pide un código de 6 cifras que se envía por correo.</div>
   </div>
 </div>
 <script>
@@ -12791,6 +12791,76 @@ document.addEventListener('DOMContentLoaded', function() {
   // al cambiar de unidades, reconstruir el panel con las unidades nuevas
   if (typeof UN !== 'undefined') UN.onChange(() => { if (sel) { rangos = {}; construir(); } });
   window.clCerrar = cerrar;
+})();
+</script>
+
+<script>
+// ═══════════════════════════════════════════════════════
+// DESCARGA DEL SERVIDOR LOCAL — pide un código de 6 cifras (llega por correo) y luego descarga el instalador
+// ═══════════════════════════════════════════════════════
+(function () {
+  const BASE = 'https://porticad-backend-production.up.railway.app';
+  let ov = null, espera = 0, tmr = 0;
+
+  function api(ruta, cuerpo) {
+    return fetch(BASE + ruta, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: cuerpo ? JSON.stringify(cuerpo) : undefined })
+      .then(r => r.json().catch(() => ({})).then(j => { if (!r.ok) throw new Error(j.detail || 'Error ' + r.status); return j; }));
+  }
+  const $ = id => ov.querySelector(id);
+  function msg(t, mal) { const m = $('#dl-msg'); m.textContent = t || ''; m.style.color = mal ? '#f87171' : 'var(--muted)'; }
+
+  function construir() {
+    ov = document.createElement('div');
+    ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.55);z-index:99999;display:flex;align-items:center;justify-content:center;';
+    ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', 'Descargar servidor local');
+    ov.innerHTML =
+      '<div style="background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:22px 24px;width:min(380px,calc(100% - 32px));box-shadow:0 8px 32px rgba(0,0,0,0.4);">' +
+      '<div style="font-size:15px;font-weight:700;color:var(--blue-text);margin-bottom:6px;">⬇ Servidor local (Windows)</div>' +
+      '<div style="font-size:12.5px;color:var(--muted);line-height:1.5;margin-bottom:14px;">Te enviamos un código de 6 cifras al correo del administrador. Escríbelo aquí para descargar.</div>' +
+      '<button type="button" id="dl-pedir" style="width:100%;padding:9px;font-size:13px;font-weight:600;color:#fff;background:var(--blue);border:0;border-radius:6px;cursor:pointer;">Enviar código</button>' +
+      '<div id="dl-paso2" style="display:none;margin-top:14px;">' +
+      '<input id="dl-cod" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" aria-label="Código de 6 cifras" ' +
+      'style="width:100%;box-sizing:border-box;text-align:center;font:700 24px var(--mono,monospace);letter-spacing:8px;padding:9px;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:6px;outline:none;">' +
+      '<button type="button" id="dl-ok" style="width:100%;margin-top:10px;padding:9px;font-size:13px;font-weight:600;color:#fff;background:#16a34a;border:0;border-radius:6px;cursor:pointer;">Verificar y descargar</button></div>' +
+      '<div id="dl-msg" aria-live="polite" style="font-size:12px;margin-top:10px;min-height:18px;color:var(--muted);"></div>' +
+      '<div style="text-align:right;margin-top:6px;"><button type="button" id="dl-cerrar" style="padding:6px 16px;background:none;border:1px solid var(--border);color:var(--muted);border-radius:5px;cursor:pointer;font-size:13px;">Cerrar</button></div></div>';
+    document.body.appendChild(ov);
+    $('#dl-cerrar').onclick = cerrar;
+    ov.addEventListener('mousedown', e => { if (e.target === ov) cerrar(); });
+    $('#dl-pedir').onclick = pedir;
+    $('#dl-ok').onclick = verificar;
+    $('#dl-cod').addEventListener('input', e => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 6); if (e.target.value.length === 6) verificar(); });
+    $('#dl-cod').addEventListener('keydown', e => { if (e.key === 'Enter') verificar(); });
+    document.addEventListener('keydown', esc);
+  }
+  function esc(e) { if (e.key === 'Escape' && ov) cerrar(); }
+  function cerrar() { if (!ov) return; clearInterval(tmr); document.removeEventListener('keydown', esc); ov.remove(); ov = null; }
+
+  function cuenta() {
+    clearInterval(tmr);
+    const b = $('#dl-pedir');
+    const t = () => { if (!ov) return; if (espera > 0) { b.disabled = true; b.style.opacity = '0.6'; b.textContent = 'Reenviar código (' + espera + ' s)'; espera--; } else { clearInterval(tmr); b.disabled = false; b.style.opacity = '1'; b.textContent = 'Reenviar código'; } };
+    t(); tmr = setInterval(t, 1000);
+  }
+  function pedir() {
+    const b = $('#dl-pedir'); b.disabled = true; msg('Enviando…');
+    api('/descarga/solicitar').then(j => {
+      msg('Código enviado a ' + j.destino + '. Vale ' + j.vence_min + ' minutos.');
+      $('#dl-paso2').style.display = 'block'; $('#dl-cod').value = ''; $('#dl-cod').focus();
+      espera = 60; cuenta();
+    }).catch(e => { msg(e.message === 'Failed to fetch' ? 'No se pudo conectar con el servidor.' : e.message, true); b.disabled = false; });
+  }
+  function verificar() {
+    const c = $('#dl-cod').value;
+    if (c.length !== 6) { msg('Escribe las 6 cifras del código.', true); return; }
+    $('#dl-ok').disabled = true; msg('Verificando…');
+    api('/descarga/verificar', { codigo: c }).then(j => {
+      msg('Código correcto. Empieza la descarga…');
+      window.location.href = BASE + '/descarga/instalador?token=' + encodeURIComponent(j.token);
+      setTimeout(cerrar, 4000);
+    }).catch(e => { msg(e.message === 'Failed to fetch' ? 'No se pudo conectar con el servidor.' : e.message, true); $('#dl-ok').disabled = false; });
+  }
+  window.descargaLocalAbrir = function () { if (!ov) construir(); };
 })();
 </script>
 
