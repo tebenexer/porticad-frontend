@@ -12723,30 +12723,60 @@ document.addEventListener('DOMContentLoaded', function() {
     return null;
   }
 
+  function abrirPunt(nudoIdx) {
+    const c = cargas.find(k => k.nudo === nudoIdx + 1); if (!c) return false;
+    sel = { tipo: 'punt', nudo: nudoIdx, caso: c.caso || '__default__' };
+    rangos = {}; uniforme = null; historial = false; construir(); draw(); return true;
+  }
+  function abrirDist(barra) {
+    const ent = Object.entries(cargasDistribuidas).filter(([k, c]) => c._barraIdx === barra); if (!ent.length) return false;
+    sel = { tipo: 'dist', barra, key: ent[0][0] };
+    rangos = {}; uniforme = null; historial = false; construir(); draw(); return true;
+  }
+  function bajoCursor(cx, cy) {
+    if (hitNudo(cx, cy) !== -1) return null;
+    const p = hitCargaPuntual(cx, cy); if (p) return { tipo: 'punt', nudo: p.nudo - 1 };
+    const b = hitCargaDist(cx, cy); if (b !== -1 && b !== undefined) return { tipo: 'dist', barra: b };
+    return null;
+  }
+  const pos = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+
+  let dn = null;
+  cv.addEventListener('mousedown', e => { dn = [e.clientX, e.clientY]; });
   cv.addEventListener('click', e => {
-    if (mode !== 'select') return;
-    const r = cv.getBoundingClientRect(), cx = e.clientX - r.left, cy = e.clientY - r.top;
-    if (hitNudo(cx, cy) !== -1) return;                       // nodos: comportamiento existente
-    const p = hitCargaPuntual(cx, cy);
-    if (p) { sel = { tipo: 'punt', nudo: p.nudo - 1, caso: p.caso || '__default__' }; }
-    else {
-      const b = hitCargaDist(cx, cy);
-      if (b !== -1 && b !== undefined) {
-        const ent = Object.entries(cargasDistribuidas).filter(([k, c]) => c._barraIdx === b);
-        if (!ent.length) { cerrar(); return; }
-        sel = { tipo: 'dist', barra: b, key: ent[0][0] };
-      } else { cerrar(); return; }
+    if (dn && Math.hypot(e.clientX - dn[0], e.clientY - dn[1]) > 4) return;   // fue un arrastre (selección por caja o paneo)
+    const [cx, cy] = pos(e);
+    if (mode === 'select' || mode === 'selbox') {
+      const h = bajoCursor(cx, cy);
+      if (h && (h.tipo === 'punt' ? abrirPunt(h.nudo) : abrirDist(h.barra))) return;
+      if (hitNudo(cx, cy) === -1) cerrar();
+    } else if (mode === 'carga') {            // C.Punt: al elegir un nudo con carga, abrir también los sliders
+      const n = hitNudo(cx, cy);
+      if (n !== -1 && nudosSelCarga.has(n) && abrirPunt(n)) return;
+      cerrar();
+    } else if (mode === 'cdist') {            // C.Dist: igual con las barras
+      const b = hitBarra(cx, cy);
+      if (b !== -1 && barrasSelCDist.has(b) && abrirDist(b)) return;
+      cerrar();
     }
-    rangos = {}; uniforme = null; historial = false;
-    construir(); draw();
   });
+  // aviso al pasar el puntero sobre una carga editable (modo Selección)
+  cv.addEventListener('mousemove', e => {
+    if (mode !== 'select' && mode !== 'selbox') return;
+    const [cx, cy] = pos(e);
+    cv.style.cursor = bajoCursor(cx, cy) ? 'pointer' : '';
+  });
+  if (typeof setMode === 'function') {
+    const sm = setMode;
+    window.setMode = function (m) { const r = sm.apply(this, arguments); if (m === 'select' || m === 'selbox') { try { setMsg('Clic sobre una carga para editarla con sliders'); } catch (e) {} } return r; };
+  }
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && sel) cerrar(); });
 
   // ── Resaltado de la carga seleccionada ──
   window.draw = function () {
     drawPrev.apply(this, arguments);
     if (!sel) return;
-    if (mode !== 'select') { sel = null; panel.classList.remove('on'); return; }
+    if (mode !== 'select' && mode !== 'selbox' && mode !== 'carga' && mode !== 'cdist') { sel = null; panel.classList.remove('on'); return; }
     const c = obj(); if (!c) return;
     ctx.save(); ctx.setLineDash([6, 4]); ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2;
     if (sel.tipo === 'punt') {
