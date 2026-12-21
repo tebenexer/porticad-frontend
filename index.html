@@ -484,6 +484,38 @@
   .ini-card:hover .ini-del, .ini-del:focus-visible { display: block; }
   .ini-del:hover { color: var(--red); border-color: var(--red); }
 
+
+  [hidden] { display: none !important; }
+
+  /* ── Menú de gráficas bajo el botón Calcular ── */
+  #calc-menu {
+    position: fixed; z-index: 3500; width: 272px; display: none;
+    background: #fff; border: 1px solid #cdd1d8; border-radius: 10px;
+    box-shadow: 0 10px 28px rgba(16,24,40,0.22); font-family: 'Segoe UI', system-ui, sans-serif; color: var(--text);
+  }
+  #calc-menu.open { display: block; }
+  #calc-menu .cm-head { display: flex; align-items: center; gap: 8px; padding: 9px 12px; border-bottom: 1px solid #eceef2; }
+  #calc-menu .cm-head strong { font-size: 13.5px; font-weight: 600; }
+  #calc-menu .cm-x { margin-left: auto; width: 24px; height: 24px; border: 0; background: transparent; color: var(--muted); font-size: 14px; border-radius: 6px; cursor: pointer; }
+  #calc-menu .cm-x:hover { background: #f0f1f3; color: var(--text); }
+  #calc-menu .cm-opt {
+    display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 12px; border: 0; background: transparent;
+    font: inherit; font-size: 13.5px; color: var(--text); text-align: left; cursor: pointer;
+  }
+  #calc-menu .cm-opt + .cm-opt { border-top: 1px solid #f1f2f5; }
+  #calc-menu .cm-opt:hover { background: #f5f7fa; }
+  #calc-menu .cm-opt:focus-visible { outline: 2px solid rgba(26,111,209,0.5); outline-offset: -2px; }
+  #calc-menu .cm-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  #calc-menu .cm-opt small { margin-left: auto; font-family: var(--mono); font-size: 11.5px; color: var(--muted); }
+  #calc-menu .cm-sel { display: flex; align-items: center; gap: 8px; padding: 9px 12px; }
+  #calc-menu .cm-sel .cm-dot { width: 10px; height: 10px; }
+  #calc-menu .cm-sel strong { font-size: 13.5px; font-weight: 600; }
+  #calc-menu .cm-cambiar { margin-left: auto; border: 1px solid #d3d6dc; background: #fff; color: var(--blue-text); border-radius: 6px; padding: 3px 9px; font-size: 12px; cursor: pointer; }
+  #calc-menu .cm-cambiar:hover { background: #f5f7fa; }
+  #calc-menu .cm-esc { padding: 6px 12px 12px; border-top: 1px solid #eceef2; }
+  #calc-menu .cm-esc .scale-row { margin: 0; }
+  #calc-menu .cm-nota { font-size: 12.5px; color: var(--muted); line-height: 1.4; }
+
   /* ── Sistema de controles del panel: grupo + fila (mismo esqueleto para interruptores y sliders) ── */
   .ctl-group {
     background: #fff; border: 1px solid #d3d6dc; border-radius: 8px;
@@ -1786,46 +1818,7 @@ _fbAuth.onAuthStateChanged(user => {
                  oninput="onEscalaChange()" />
           <span class="scale-val" id="esc-dist-val">1.0×</span>
         </div>
-        </div>
 
-        <div class="section-title sec-head" role="button" tabindex="0" aria-expanded="true" onclick="toggleSec(this)" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();toggleSec(this)}">Escala de resultados<span class="sec-chev"></span></div>
-        <div class="ctl-group">
-
-        <!-- Escala deformada -->
-        <div class="scale-row">
-          <span class="scale-lbl">Deformada</span>
-          <input type="range" id="esc-def" min="10" max="1000" step="0.01" value="25"
-                 oninput="onEscalaResultadosChange()" />
-          <span class="scale-val" id="esc-def-val">25×</span>
-        </div>
-        <!-- Escala momentos -->
-        <div class="scale-row">
-          <span class="scale-lbl">Momentos</span>
-          <input type="range" id="esc-mom" min="0.001" max="0.3" step="0.001" value="0.02"
-                 oninput="onEscalaResultadosChange()" />
-          <span class="scale-val" id="esc-mom-val">0.02</span>
-        </div>
-        <!-- Escala cortante -->
-        <div class="scale-row">
-          <span class="scale-lbl">Cortante</span>
-          <input type="range" id="esc-cor" min="0.001" max="0.3" step="0.001" value="0.02"
-                 oninput="onEscalaResultadosChange()" />
-          <span class="scale-val" id="esc-cor-val">0.02</span>
-        </div>
-        <!-- Escala axial -->
-        <div class="scale-row">
-          <span class="scale-lbl">Axial</span>
-          <input type="range" id="esc-axi" min="0.001" max="0.3" step="0.001" value="0.02"
-                 oninput="onEscalaResultadosChange()" />
-          <span class="scale-val" id="esc-axi-val">0.02</span>
-        </div>
-        <!-- Escala envolvente -->
-        <div class="scale-row">
-          <span class="scale-lbl">Envolvente</span>
-          <input type="range" id="esc-env" min="0.001" max="0.3" step="0.001" value="0.025"
-                 oninput="onEscalaResultadosChange()" />
-          <span class="scale-val" id="esc-env-val">0.025</span>
-        </div>
 
         <!-- Tamaño fuente valores -->
         <div class="scale-row">
@@ -1833,6 +1826,46 @@ _fbAuth.onAuthStateChanged(user => {
           <input type="range" id="esc-font-diag" min="10" max="30" step="1" value="11"
                  oninput="onFuenteDiagChange()" />
           <span class="scale-val" id="esc-font-diag-val">11px</span>
+        </div>
+        </div>
+
+        <div class="section-title sec-head" role="button" tabindex="0" aria-expanded="true" onclick="toggleSec(this)" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();toggleSec(this)}">Escala de envolvente<span class="sec-chev"></span></div>
+        <div class="ctl-group">
+
+        <!-- Escala deformada -->
+        <div class="scale-row" hidden>
+          <span class="scale-lbl">Deformada</span>
+          <input type="range" id="esc-def" min="10" max="1000" step="0.01" value="25"
+                 oninput="onEscalaResultadosChange()" />
+          <span class="scale-val" id="esc-def-val">25×</span>
+        </div>
+        <!-- Escala momentos -->
+        <div class="scale-row" hidden>
+          <span class="scale-lbl">Momentos</span>
+          <input type="range" id="esc-mom" min="0.001" max="0.3" step="0.001" value="0.02"
+                 oninput="onEscalaResultadosChange()" />
+          <span class="scale-val" id="esc-mom-val">0.02</span>
+        </div>
+        <!-- Escala cortante -->
+        <div class="scale-row" hidden>
+          <span class="scale-lbl">Cortante</span>
+          <input type="range" id="esc-cor" min="0.001" max="0.3" step="0.001" value="0.02"
+                 oninput="onEscalaResultadosChange()" />
+          <span class="scale-val" id="esc-cor-val">0.02</span>
+        </div>
+        <!-- Escala axial -->
+        <div class="scale-row" hidden>
+          <span class="scale-lbl">Axial</span>
+          <input type="range" id="esc-axi" min="0.001" max="0.3" step="0.001" value="0.02"
+                 oninput="onEscalaResultadosChange()" />
+          <span class="scale-val" id="esc-axi-val">0.02</span>
+        </div>
+        <!-- Escala envolvente -->
+        <div class="scale-row" style="border-top:0">
+          <span class="scale-lbl">Envolvente</span>
+          <input type="range" id="esc-env" min="0.001" max="0.3" step="0.001" value="0.025"
+                 oninput="onEscalaResultadosChange()" />
+          <span class="scale-val" id="esc-env-val">0.025</span>
         </div>
 
         </div>
@@ -5794,8 +5827,6 @@ async function calcular() {
     // Mostrar resultados
     renderResultados();
     actualizarContadorLocal();
-    vis.def = true;
-    document.getElementById('tog-def').classList.add('active');
     showTab('resultados');
     setMsg('✓ Análisis completado');
     checkServerStatus();
@@ -5810,6 +5841,7 @@ async function calcular() {
     }
 
     draw();
+    if (typeof calcMenuAbrir === 'function') calcMenuAbrir();
 
   } catch (err) {
     if (myGen !== _modeloGen) {
@@ -11750,6 +11782,17 @@ document.addEventListener('DOMContentLoaded', function() {
   </div>
 </div>
 
+
+<!-- ═══════════════ MENÚ DE GRÁFICAS (bajo Calcular) ═══════════════ -->
+<div id="calc-menu" role="dialog" aria-label="Gráficas de resultados">
+  <div class="cm-head"><strong id="cm-titulo">¿Qué gráfica quieres ver?</strong><button class="cm-x" onclick="calcMenuCerrar()" aria-label="Cerrar" title="Cerrar (Esc)">✕</button></div>
+  <div id="cm-lista"></div>
+  <div id="cm-detalle" hidden>
+    <div class="cm-sel"><i class="cm-dot" id="cm-sel-dot"></i><strong id="cm-sel-nombre"></strong><button class="cm-cambiar" onclick="calcMenuLista()">Cambiar ▾</button></div>
+    <div class="cm-esc" id="cm-esc"></div>
+  </div>
+</div>
+
 <div id="range-tooltip"></div>
 
 <script>
@@ -12028,6 +12071,86 @@ document.addEventListener('DOMContentLoaded', function() {
     pintar(); $('inicio-app').classList.add('open');
   };
   document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && $('inicio-app').classList.contains('open')) cerrar(); });
+})();
+</script>
+
+<script>
+// ═══════════════════════════════════════════════════════
+// MENÚ DE GRÁFICAS bajo el botón Calcular: elige la gráfica y muestra su slider de escala
+// ═══════════════════════════════════════════════════════
+(function () {
+  const G = [
+    { k:'def', nombre:'Deformada', corto:'DEF', color:'#22c55e', slider:'esc-def', etq:'Escala de la deformada' },
+    { k:'mom', nombre:'Momento',   corto:'M',   color:'#c084fc', slider:'esc-mom', etq:'Escala del momento' },
+    { k:'cor', nombre:'Cortante',  corto:'V',   color:'#34d399', slider:'esc-cor', etq:'Escala del cortante' },
+    { k:'axi', nombre:'Normal',    corto:'N',   color:'#f87171', slider:'esc-axi', etq:'Escala de la normal' },
+    { k:'rea', nombre:'Reacciones',corto:'R',   color:'#f59e0b', slider:null,      etq:'' }
+  ];
+  const $ = id => document.getElementById(id);
+  let actual = null;
+
+  function posicionar() {
+    const m = $('calc-menu'), b = $('btn-calc'); if (!m || !b) return;
+    const r = b.getBoundingClientRect();
+    m.style.top = (r.bottom + 6) + 'px';
+    m.style.left = Math.max(8, Math.min(r.left, window.innerWidth - m.offsetWidth - 8)) + 'px';
+  }
+  function lista() {
+    const c = $('cm-lista'); c.innerHTML = '';
+    G.forEach(g => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'cm-opt';
+      b.innerHTML = '<i class="cm-dot" style="background:' + g.color + '"></i>' + g.nombre + '<small>' + g.corto + '</small>';
+      b.onclick = () => elegir(g.k);
+      c.appendChild(b);
+    });
+    const n = document.createElement('button'); n.type = 'button'; n.className = 'cm-opt';
+    n.innerHTML = '<i class="cm-dot" style="background:#9aa0ab"></i>Ocultar gráficas';
+    n.onclick = () => elegir(null);
+    c.appendChild(n);
+  }
+  window.calcMenuLista = function () {
+    $('cm-titulo').textContent = '¿Qué gráfica quieres ver?';
+    $('cm-lista').hidden = false; $('cm-detalle').hidden = true; posicionar();
+  };
+  function elegir(k) {
+    G.forEach(g => {
+      vis[g.k] = (g.k === k);
+      const t = $('tog-' + g.k); if (t) t.classList.toggle('active', vis[g.k]);
+    });
+    if (typeof mobXSync === 'function') { try { mobXSync(); } catch (e) {} }
+    actual = k; draw();
+    if (!k) { cerrar(); setMsg('Gráficas ocultas'); return; }
+    detalle(G.find(g => g.k === k));
+  }
+  function detalle(g) {
+    $('cm-titulo').textContent = 'Resultados';
+    $('cm-sel-dot').style.background = g.color; $('cm-sel-nombre').textContent = g.nombre;
+    const e = $('cm-esc'); e.innerHTML = '';
+    if (!g.slider) {
+      e.innerHTML = '<div class="cm-nota">Las reacciones se dibujan a tamaño fijo, no tienen escala.</div>';
+    } else {
+      const o = $(g.slider), v = $(g.slider + '-val');
+      const row = document.createElement('div'); row.className = 'scale-row';
+      row.innerHTML = '<span class="scale-lbl">' + g.etq + '</span><span class="scale-val" id="cm-val"></span>' +
+        '<input type="range" id="cm-sl" aria-label="' + g.etq + '">';
+      e.appendChild(row);
+      const s = $('cm-sl'); s.min = o.min; s.max = o.max; s.step = o.step; s.value = o.value;
+      const chip = () => { $('cm-val').textContent = v ? v.textContent : s.value; };
+      chip();
+      s.addEventListener('input', () => { o.value = s.value; o.dispatchEvent(new Event('input', { bubbles: true })); chip(); });
+    }
+    $('cm-lista').hidden = true; $('cm-detalle').hidden = false; posicionar();
+  }
+  function cerrar() { $('calc-menu').classList.remove('open'); }
+  window.calcMenuCerrar = cerrar;
+  window.calcMenuAbrir = function () {
+    lista(); calcMenuLista();
+    $('calc-menu').classList.add('open'); posicionar();
+  };
+  window.addEventListener('resize', posicionar);
+  document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && $('calc-menu').classList.contains('open')) cerrar(); });
+  // Si el modelo se limpia o se abre otro, ya no hay resultados: el menú se cierra
+  setInterval(() => { if ($('calc-menu').classList.contains('open') && !resultados) cerrar(); }, 500);
 })();
 </script>
 
