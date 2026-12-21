@@ -468,7 +468,7 @@
   .ini-card:hover { transform: translateY(-2px); border-color: var(--blue); box-shadow: 0 6px 16px rgba(16,24,40,0.12); }
   .ini-card:focus-visible { outline: 2px solid rgba(26,111,209,0.6); outline-offset: 2px; }
   .ini-thumb { aspect-ratio: 8 / 5; background: #fff; display: flex; align-items: center; justify-content: center; border-bottom: 1px solid #e3e6eb; }
-  .ini-thumb img { width: 100%; height: 100%; object-fit: contain; display: block; }
+  .ini-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .ini-blank { font-size: 15px; color: var(--muted); text-align: center; line-height: 1.5; }
   .ini-blank b { display: block; font-size: 22px; color: var(--blue); font-weight: 600; }
   .ini-meta { padding: 10px 14px 12px; }
@@ -11867,80 +11867,53 @@ document.addEventListener('DOMContentLoaded', function() {
     { id:'portico', titulo:'Pórtico de 2 niveles',     desc:'Cargas distribuidas y puntual',           modelo:ejemploPortico, nombre:'Pórtico de 2 niveles' }
   ];
 
-  // ── Miniaturas dibujadas desde el propio modelo ──
-  function miniatura(m) {
-    if (!m || !m.nudos || !m.nudos.length) return null;
-    const W = 360, H = 225, pad = 40, cv2 = document.createElement('canvas');
-    cv2.width = W; cv2.height = H;
-    const c = cv2.getContext('2d');
-    c.fillStyle = '#fff'; c.fillRect(0, 0, W, H);
-    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
-    m.nudos.forEach(n => { x0 = Math.min(x0, n.x); x1 = Math.max(x1, n.x); y0 = Math.min(y0, n.y); y1 = Math.max(y1, n.y); });
-    const w = x1 - x0, h = y1 - y0;
-    const k = Math.min((W - 2*pad) / (w || 1), (H - 2*pad - 10) / (h || 1), 70);
-    const ox = (W - w*k) / 2 - x0*k, oy = (H + h*k) / 2 + y0*k + 6;
-    const X = x => ox + x*k, Y = y => oy - y*k;
-    const nd = i => m.nudos[i];
-    c.lineCap = 'round'; c.lineJoin = 'round';
+  // ── Miniaturas: captura real de la pizarra (mismo dibujo que ve el usuario) ──
+  const TW = 560, TH = 350, ASPECTO = TW / TH;
 
-    // cargas distribuidas
-    const cd = m.cargasDistribuidas || {};
-    let qmax = 0;
-    Object.values(cd).forEach(q => { qmax = Math.max(qmax, Math.abs(q.q1 ?? q.qIzq ?? 0), Math.abs(q.q2 ?? q.qDer ?? 0)); });
-    c.strokeStyle = c.fillStyle = '#d33a3a'; c.lineWidth = 1.5;
-    Object.values(cd).forEach(q => {
-      const b = m.barras[q._barraIdx]; if (!b) return;
-      const a = nd(b.ni), z = nd(b.nj);
-      const qa = q.q1 ?? q.qIzq ?? 0, qb = q.q2 ?? q.qDer ?? 0;
-      const dx = q.dirX ?? 0, dy = q.dirY ?? -1;
-      const sx = dx, sy = -dy, N = 8;
-      const tops = [];
-      for (let i = 0; i <= N; i++) {
-        const t = i / N, px = X(a.x + (z.x - a.x)*t), py = Y(a.y + (z.y - a.y)*t);
-        const L = 4 + 22 * Math.abs(qa + (qb - qa)*t) / (qmax || 1);
-        const tx = px - sx*L, ty = py - sy*L;
-        tops.push([tx, ty]);
-        if (L > 6) {
-          c.beginPath(); c.moveTo(tx, ty); c.lineTo(px, py); c.stroke();
-          c.beginPath(); c.moveTo(px, py);
-          c.lineTo(px - sx*5 + sy*3, py - sy*5 - sx*3); c.lineTo(px - sx*5 - sy*3, py - sy*5 + sx*3); c.closePath(); c.fill();
-        }
-      }
-      c.beginPath(); tops.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.stroke();
-    });
+  // Encaja el modelo en un rectángulo 8:5 centrado en la pizarra y lo copia como imagen
+  function capturarCanvas() {
+    const guardado = { zoom, panX, panY, pendNudo, nudoOrigenNudo };
+    try {
+      if (!nudos.length) return null;
+      const rw = Math.min(cv.width, cv.height * ASPECTO, TW), rh = rw / ASPECTO;   // ventana de 560 px: textos legibles en la miniatura
+      const rx = (cv.width - rw) / 2, ry = (cv.height - rh) / 2;
+      let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+      nudos.forEach(n => { x0 = Math.min(x0, n.x); x1 = Math.max(x1, n.x); y0 = Math.min(y0, n.y); y1 = Math.max(y1, n.y); });
+      x0 -= 0.8; x1 += 0.8; y0 -= 1.0; y1 += 2.6;           // aire para apoyos, cargas y etiquetas
+      zoom = Math.max(18, Math.min(90, Math.min(rw / (x1 - x0), rh / (y1 - y0))));
+      panX = rx + rw / 2 - ((x0 + x1) / 2) * zoom;
+      panY = ry + rh / 2 + ((y0 + y1) / 2) * zoom;
+      pendNudo = null; nudoOrigenNudo = null;
+      draw();
+      const o = document.createElement('canvas'); o.width = TW; o.height = TH;
+      const c = o.getContext('2d');
+      let bg = getComputedStyle(cv).backgroundColor;
+      if (!bg || bg === 'transparent' || /rgba\(0, 0, 0, 0\)/.test(bg)) bg = getComputedStyle(cv.parentElement).backgroundColor;
+      c.fillStyle = bg; c.fillRect(0, 0, TW, TH);
+      c.drawImage(cv, rx, ry, rw, rh, 0, 0, TW, TH);
+      return o.toDataURL('image/jpeg', 0.85);
+    } finally {
+      zoom = guardado.zoom; panX = guardado.panX; panY = guardado.panY;
+      pendNudo = guardado.pendNudo; nudoOrigenNudo = guardado.nudoOrigenNudo;
+      draw();
+    }
+  }
 
-    // barras
-    c.strokeStyle = '#1a5fa8'; c.lineWidth = 4;
-    (m.barras || []).forEach(b => {
-      const a = nd(b.ni), z = nd(b.nj); if (!a || !z) return;
-      c.beginPath(); c.moveTo(X(a.x), Y(a.y)); c.lineTo(X(z.x), Y(z.y)); c.stroke();
-    });
-    c.fillStyle = '#fff'; c.strokeStyle = '#1a5fa8'; c.lineWidth = 1.5;
-    m.nudos.forEach(n => { c.beginPath(); c.arc(X(n.x), Y(n.y), 3, 0, 7); c.fill(); c.stroke(); });
-
-    // apoyos
-    c.strokeStyle = '#444'; c.fillStyle = '#9aa0ab'; c.lineWidth = 1.5;
-    (m.apoyos || []).forEach(ap => {
-      const n = nd(ap.nudo); if (!n) return;
-      const px = X(n.x), py = Y(n.y), s = 9;
-      if (ap.tipo === 'empotrado') {
-        c.fillRect(px - 12, py + 3, 24, 7); c.strokeRect(px - 12, py + 3, 24, 7);
-      } else {
-        c.beginPath(); c.moveTo(px, py + 2); c.lineTo(px - s, py + 2 + s*1.4); c.lineTo(px + s, py + 2 + s*1.4); c.closePath(); c.fill(); c.stroke();
-        if (ap.tipo === 'movil') { c.beginPath(); c.moveTo(px - 12, py + 2 + s*1.4 + 4); c.lineTo(px + 12, py + 2 + s*1.4 + 4); c.stroke(); }
-      }
-    });
-
-    // cargas puntuales
-    c.strokeStyle = c.fillStyle = '#d33a3a'; c.lineWidth = 2;
-    (m.cargas || []).forEach(q => {
-      const n = nd(q.nudo - 1); if (!n) return;
-      const fx = q.Fx || 0, fy = q.Fy || 0, f = Math.hypot(fx, fy); if (!f) return;
-      const ux = fx / f, uy = -fy / f, L = 34, px = X(n.x), py = Y(n.y);
-      c.beginPath(); c.moveTo(px - ux*L, py - uy*L); c.lineTo(px, py); c.stroke();
-      c.beginPath(); c.moveTo(px, py); c.lineTo(px - ux*8 + uy*4, py - uy*8 - ux*4); c.lineTo(px - ux*8 - uy*4, py - uy*8 + ux*4); c.closePath(); c.fill();
-    });
-    return cv2.toDataURL('image/png');
+  // Captura un modelo de ejemplo prestando la pizarra un instante (sin tocar lo que el usuario tiene)
+  function capturarModelo(m) {
+    const g = { nudos, barras, apoyos, cargas, propiedadesBarras, cargasDistribuidas, resortes, articulaciones, resultados };
+    try {
+      nudos = m.nudos; barras = m.barras; apoyos = m.apoyos; cargas = m.cargas;
+      propiedadesBarras = m.propiedadesBarras; cargasDistribuidas = m.cargasDistribuidas;
+      resortes = m.resortes; articulaciones = m.articulaciones; resultados = null;
+      return capturarCanvas();
+    } catch (e) { return null; }
+    finally {
+      nudos = g.nudos; barras = g.barras; apoyos = g.apoyos; cargas = g.cargas;
+      propiedadesBarras = g.propiedadesBarras; cargasDistribuidas = g.cargasDistribuidas;
+      resortes = g.resortes; articulaciones = g.articulaciones; resultados = g.resultados;
+      draw();
+    }
   }
 
   // ── Almacenamiento de recientes ──
@@ -11963,7 +11936,7 @@ document.addEventListener('DOMContentLoaded', function() {
     baseline = snap;
     if (!proyectoId) proyectoId = 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     const modelo = JSON.parse(snap);
-    const reg = { id: proyectoId, nombre: nombreActual(), fecha: Date.now(), thumb: miniatura(modelo), modelo };
+    const reg = { id: proyectoId, nombre: nombreActual(), fecha: Date.now(), thumb: (function () { try { return capturarCanvas(); } catch (e) { return null; } })(), modelo };
     const a = leer().filter(r => r.id !== proyectoId);
     a.unshift(reg);
     escribir(a.slice(0, MAX));
@@ -12025,7 +11998,7 @@ document.addEventListener('DOMContentLoaded', function() {
     EJEMPLOS.forEach(ej => {
       let thumb;
       if (!ej.modelo) thumb = '<div class="ini-blank"><b>En</b>Blanco</div>';
-      else { if (!ej._thumb) ej._thumb = miniatura(ej.modelo()); thumb = '<img alt="" src="' + ej._thumb + '">'; }
+      else { if (!ej._thumb) ej._thumb = capturarModelo(ej.modelo()); thumb = ej._thumb ? '<img alt="" src="' + ej._thumb + '">' : ''; }
       const t = tarjeta(thumb, ej.titulo, ej.desc);
       t.onclick = () => entrar(ej.modelo ? ej.modelo() : null, null, ej.nombre);
       e.appendChild(t);
