@@ -1705,6 +1705,16 @@ _fbAuth.onAuthStateChanged(user => {
       line-height:1.7; white-space:nowrap; z-index:100;
     "></div>
 
+    <!-- Tooltip de carga distribuida (tipo, valores, caso) -->
+    <div id="cdist-tooltip" style="
+      display:none; position:absolute; pointer-events:none;
+      background:rgba(8,18,38,0.96); border:1px solid #e0b800;
+      border-radius:6px; padding:7px 12px;
+      font-family:var(--mono); font-size:12px; color:white;
+      box-shadow:0 4px 16px rgba(0,0,0,0.5);
+      line-height:1.6; white-space:nowrap; z-index:100;
+    "></div>
+
     <!-- Tooltips fijados (comparación) — uno por cada nudo clickeado -->
     <div id="nudo-tooltips-fijados" style="position:absolute; top:0; left:0; pointer-events:none;"></div>
     <button id="btn-limpiar-fijados" onclick="limpiarNudosFijados()" data-tip="Quitar todos los tooltips fijados"
@@ -3326,6 +3336,7 @@ cv.addEventListener('mousemove', e => {
   // ── Barra de información inferior derecha ──────────
   const infoBar   = document.getElementById('info-bar');
   const nudoTip   = document.getElementById('nudo-tooltip');
+  const cdTip     = document.getElementById('cdist-tooltip');
   const hNhov = hitNudo(cx, cy);
   if (hNhov !== -1) {
     const n = nudos[hNhov];
@@ -3362,9 +3373,27 @@ cv.addEventListener('mousemove', e => {
       infoBar.textContent = 'Barra ' + (hBhov+1) + '  →  Longitud = ' + L.toFixed(3) + ' m';
       infoBar.style.display = 'block';
     } else {
-      infoBar.style.display = 'none';
+      const hCd = hitCargaDist(cx, cy);
+      const cdHtml = hCd !== -1 ? _tooltipCargaDistHTML(hCd) : null;
+      if (cdHtml) {
+        cdTip.innerHTML = cdHtml;
+        const wrap = cv.parentElement.getBoundingClientRect(), cvr = cv.getBoundingClientRect();
+        const ox = cvr.left - wrap.left, oy = cvr.top - wrap.top;
+        cdTip.style.display = 'block';
+        const tw = cdTip.offsetWidth, th = cdTip.offsetHeight;
+        let tx = ox + cx + 16, ty = oy + cy - th - 10;
+        if (tx + tw > wrap.width) tx = ox + cx - tw - 12;
+        if (ty < 4) ty = oy + cy + 18;
+        cdTip.style.left = tx + 'px'; cdTip.style.top = ty + 'px';
+        infoBar.textContent = 'Barra ' + (hCd+1) + '  →  Carga distribuida';
+        infoBar.style.display = 'block';
+      } else {
+        infoBar.style.display = 'none';
+      }
     }
   }
+  if (cdTip && (hNhov !== -1 || hitBarra(cx, cy) !== -1)) cdTip.style.display = 'none';
+  if (cdTip && hNhov === -1 && hitBarra(cx, cy) === -1 && hitCargaDist(cx, cy) === -1) cdTip.style.display = 'none';
 
   if (isPanning && lastPan) {
     panX += cx - lastPan.x;
@@ -3575,6 +3604,7 @@ cv.addEventListener('mouseup', e => {
 cv.addEventListener('mouseleave', () => {
   document.getElementById('info-bar').style.display = 'none';
   document.getElementById('nudo-tooltip').style.display = 'none';
+  document.getElementById('cdist-tooltip').style.display = 'none';
   if (mode === 'nudo' || mode === 'barra') {
     distReset();
     setMode('select');
@@ -3802,6 +3832,67 @@ function hitNudo(cx, cy) {
 function nudoExiste(x, y) {
   const TOL = 0.001;
   return nudos.some(n => Math.abs(n.x - x) < TOL && Math.abs(n.y - y) < TOL);
+}
+
+function hitCargaDist(cx, cy) {
+  // Devuelve el índice de la barra cuya carga distribuida está bajo el puntero (o -1)
+  const ESC = 2 * escalaDist, TOL = 5;
+  function dentro(poly) {
+    let in_ = false;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const [xi, yi] = poly[i], [xj, yj] = poly[j];
+      if ((yi > cy) !== (yj > cy) && cx < (xj - xi) * (cy - yi) / (yj - yi) + xi) in_ = !in_;
+    }
+    if (in_) return true;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {   // cerca de un borde
+      const [ax, ay] = poly[j], [bx, by] = poly[i], dx = bx - ax, dy = by - ay, l2 = dx*dx + dy*dy;
+      const t = l2 ? Math.max(0, Math.min(1, ((cx-ax)*dx + (cy-ay)*dy) / l2)) : 0;
+      if (Math.hypot(ax + t*dx - cx, ay + t*dy - cy) <= TOL) return true;
+    }
+    return false;
+  }
+  for (const [key, c] of Object.entries(cargasDistribuidas)) {
+    const i = c._barraIdx !== undefined ? c._barraIdx : parseInt(key);
+    const b = barras[i]; if (!b) continue;
+    const x1 = wx(nudos[b.ni].x), y1 = wy(nudos[b.ni].y), x2 = wx(nudos[b.nj].x), y2 = wy(nudos[b.nj].y);
+    const dx = x2-x1, dy = y2-y1, len = Math.hypot(dx, dy); if (len < 1) continue;
+    const ux = dx/len, uy = dy/len, perpX = -uy, perpY = ux;
+    let poly;
+    if (c.tipo === 'axial') {
+      const O = 12;
+      poly = [[x1+perpX*O,y1+perpY*O],[x2+perpX*O,y2+perpY*O],[x2-perpX*O,y2-perpY*O],[x1-perpX*O,y1-perpY*O]];
+    } else {
+      const q1 = c.tipo === 'local' ? (c.qIzq||0) : (c.q1||0), q2 = c.tipo === 'local' ? (c.qDer||0) : (c.q2||0);
+      let nx = perpX, ny = perpY;
+      if (c.tipo === 'global') { const a = (c.angulo ?? 270) * Math.PI/180; nx = -Math.cos(a); ny = Math.sin(a); }
+      poly = [[x1,y1],[x1+nx*q1*ESC,y1+ny*q1*ESC],[x2+nx*q2*ESC,y2+ny*q2*ESC],[x2,y2]];
+    }
+    if (dentro(poly)) return i;
+  }
+  return -1;
+}
+
+function _tooltipCargaDistHTML(barraIdx) {
+  const nombre = { local:'Distribuida local', global:'Distribuida global', axial:'Distribuida axial' };
+  const detalle = { local:'ejes locales, perpendicular a la barra', global:'ejes globales', axial:'a lo largo de la barra' };
+  const forma = (a, b) => Math.abs(a - b) < 1e-9 ? 'uniforme' : (Math.abs(a) < 1e-9 || Math.abs(b) < 1e-9 ? 'triangular' : 'trapezoidal');
+  let html = '<div style="color:#facc15;font-weight:700;margin-bottom:2px">Barra ' + (barraIdx + 1) + '</div>';
+  let n = 0;
+  Object.entries(cargasDistribuidas).forEach(([key, c]) => {
+    const i = c._barraIdx !== undefined ? c._barraIdx : parseInt(key);
+    if (i !== barraIdx) return;
+    n++;
+    let a, b, extra = '';
+    if (c.tipo === 'local')       { a = c.qIzq || 0; b = c.qDer || 0; }
+    else if (c.tipo === 'global') { a = c.q1 || 0;   b = c.q2 || 0; extra = ' · θ=' + (c.angulo ?? 270) + '°'; }
+    else                          { a = c.ax1 || 0;  b = c.ax2 || 0; }
+    const caso = c.caso && c.caso !== '__default__' ? (casosCarga[c.caso] || c.caso) : null;
+    html += '<div style="' + (n > 1 ? 'margin-top:5px;border-top:1px solid rgba(255,255,255,0.15);padding-top:5px;' : '') + '">' +
+      '<b>' + (nombre[c.tipo] || 'Distribuida') + '</b> <span style="color:#9aa4b2">(' + (detalle[c.tipo] || '') + extra + ')</span><br>' +
+      (Math.abs(a - b) < 1e-9 ? 'q = ' + a.toFixed(2) : 'qi = ' + a.toFixed(2) + ' → qf = ' + b.toFixed(2)) + ' kN/m · ' + forma(a, b) +
+      (caso ? '<br><span style="color:#9aa4b2">Caso: ' + caso + '</span>' : '') + '</div>';
+  });
+  return n ? html : null;
 }
 
 function hitBarra(cx, cy) {
