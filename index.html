@@ -364,7 +364,7 @@
     font-family: 'Segoe UI', system-ui, sans-serif;
   }
   .ptab.active { color: var(--blue-text); border-bottom-color: var(--blue); font-weight: 600; background: var(--surface); }
-  .panel-body { flex: 1; overflow-y: auto; padding: 14px; background: var(--surface); }
+  .panel-body { flex: 1; overflow-y: auto; padding: 10px 12px; background: var(--surface); }
 
   .section-title {
     font-size: 13px; text-transform: uppercase; letter-spacing: 0.7px;
@@ -442,13 +442,25 @@
   /* ── Sistema de controles del panel: grupo + fila (mismo esqueleto para interruptores y sliders) ── */
   .ctl-group {
     background: #fff; border: 1px solid #d3d6dc; border-radius: 8px;
-    box-shadow: 0 1px 2px rgba(16,24,40,0.05); overflow: hidden; margin-bottom: 4px;
+    box-shadow: 0 1px 2px rgba(16,24,40,0.05); overflow: hidden; margin-bottom: 2px;
   }
   .ctl-group > .rtoggle, .ctl-group > .scale-row {
     margin: 0; border: 0; border-radius: 0; background: transparent;
-    padding: 9px 12px; min-height: 40px;
+    padding: 4px 12px; min-height: 28px;
   }
   .ctl-group > * + * { border-top: 1px solid #eceef2; }
+
+  /* Cabecera de sección plegable */
+  .sec-head { display: flex; align-items: center; cursor: pointer; user-select: none; margin-top: 8px; margin-bottom: 6px; }
+  .sec-head:hover { color: var(--blue-text); }
+  .sec-head:focus-visible { outline: 2px solid rgba(26,111,209,0.5); outline-offset: 1px; }
+  .sec-head .sec-chev {
+    margin-left: auto; width: 7px; height: 7px; margin-right: 3px;
+    border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor;
+    transform: rotate(45deg); transition: transform 0.15s; position: relative; top: -2px;
+  }
+  .sec-head.plegada .sec-chev { transform: rotate(-45deg); top: 0; }
+  .sec-head.plegada { margin-bottom: 4px; }
 
   /* Fila con interruptor */
   .rtoggle {
@@ -739,8 +751,8 @@
   .scale-row {
     display: grid; grid-template-columns: 1fr auto;
     grid-template-areas: "lbl val" "rng rng";
-    align-items: center; row-gap: 6px; column-gap: 8px;
-    margin-bottom: 10px;
+    align-items: center; row-gap: 2px; column-gap: 8px;
+    margin-bottom: 0;
   }
   .scale-lbl {
     grid-area: lbl; font-size: 13.5px; font-weight: 500; color: var(--text); line-height: 1.3;
@@ -1659,7 +1671,7 @@ _fbAuth.onAuthStateChanged(user => {
 
       <!-- TAB: Modelo -->
       <div id="tab-props">
-        <div class="section-title">Etiquetas de la pizarra</div>
+        <div class="section-title sec-head" role="button" tabindex="0" aria-expanded="true" onclick="toggleSec(this)" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();toggleSec(this)}">Etiquetas de la pizarra<span class="sec-chev"></span></div>
         <div class="ctl-group">
         <div class="rtoggle on" id="tog-letiq-nudos" onclick="toggleEtiqNudos()" title="Mostrar/ocultar números de nudos">
           <div class="swatch" style="background:#dd3333"></div>
@@ -1678,7 +1690,7 @@ _fbAuth.onAuthStateChanged(user => {
         </div>
         </div>
 
-        <div class="section-title">Visibilidad de cargas</div>
+        <div class="section-title sec-head" role="button" tabindex="0" aria-expanded="true" onclick="toggleSec(this)" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();toggleSec(this)}">Visibilidad de cargas<span class="sec-chev"></span></div>
         <div class="ctl-group">
         <div class="rtoggle on" id="tog-cargas-punt" onclick="toggleCargasPunt()" title="Mostrar/ocultar cargas puntuales">
           <div class="swatch" style="background:#dd2222"></div>
@@ -1692,7 +1704,7 @@ _fbAuth.onAuthStateChanged(user => {
         </div>
         </div>
 
-        <div class="section-title">Escala de visualización</div>
+        <div class="section-title sec-head" role="button" tabindex="0" aria-expanded="true" onclick="toggleSec(this)" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();toggleSec(this)}">Escala de visualización<span class="sec-chev"></span></div>
         <div class="ctl-group">
 
         <!-- Grosor de barras -->
@@ -1727,7 +1739,7 @@ _fbAuth.onAuthStateChanged(user => {
         </div>
         </div>
 
-        <div class="section-title">Escala de resultados</div>
+        <div class="section-title sec-head" role="button" tabindex="0" aria-expanded="true" onclick="toggleSec(this)" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();toggleSec(this)}">Escala de resultados<span class="sec-chev"></span></div>
         <div class="ctl-group">
 
         <!-- Escala deformada -->
@@ -11669,6 +11681,30 @@ document.addEventListener('DOMContentLoaded', function() {
 </div>
 
 <div id="range-tooltip"></div>
+
+<script>
+// Secciones plegables del panel Modelado (por defecto todas desplegadas; se recuerda lo plegado)
+(function () {
+  const KEY = 'porticad_panel_secciones_plegadas';
+  function leer() { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { return []; } }
+  function guardar(a) { try { localStorage.setItem(KEY, JSON.stringify(a)); } catch (e) {} }
+  function aplicar(h, plegar) {
+    h.classList.toggle('plegada', plegar);
+    h.setAttribute('aria-expanded', plegar ? 'false' : 'true');
+    const g = h.nextElementSibling; if (g) g.style.display = plegar ? 'none' : '';
+  }
+  window.toggleSec = function (h) {
+    const plegar = !h.classList.contains('plegada');
+    aplicar(h, plegar);
+    const n = h.textContent.trim(), a = leer().filter(x => x !== n);
+    if (plegar) a.push(n);
+    guardar(a);
+  };
+  const plegadas = leer();
+  document.querySelectorAll('#tab-props .sec-head').forEach(h => { if (plegadas.includes(h.textContent.trim())) aplicar(h, true); });
+})();
+</script>
+
 
 <script>
 // Tooltip flotante para sliders de escala
