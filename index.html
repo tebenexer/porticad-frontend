@@ -217,6 +217,14 @@
   #ag-ov .ag-b.pri:hover { filter: brightness(1.1); color: #fff; }
   #ag-ov .ag-b:disabled { opacity: .4; cursor: default; }
   #ag-ov .ag-skip { background: none; border: 0; color: var(--muted); font-size: 11.5px; cursor: pointer; text-decoration: underline; padding: 0 2px; }
+  #ag-ov .ag-est { font-size: 12px; margin-top: 8px; min-height: 0; color: var(--muted); }
+  #ag-ov .ag-est:empty { display: none; }
+  #ag-ov .ag-x b { font-weight: 700; color: var(--blue-text); }
+  #ag-menu { position: fixed; z-index: 100001; width: 300px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 6px; box-shadow: 0 10px 30px rgba(0,0,0,0.35); }
+  #ag-menu button { display: block; width: 100%; text-align: left; padding: 9px 12px; border: 0; background: transparent; border-radius: 7px; cursor: pointer; color: var(--text); font-family: inherit; }
+  #ag-menu button b { display: block; font-size: 13.5px; }
+  #ag-menu button span { display: block; font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+  #ag-menu button:hover, #ag-menu button:focus-visible { background: var(--blue-dim); outline: none; }
   #ag-ov .ag-bar { height: 3px; background: var(--border); border-radius: 2px; margin-bottom: 10px; overflow: hidden; }
   #ag-ov .ag-bar i { display: block; height: 100%; background: var(--blue); transition: width .2s; }
   #mv-app { position: absolute; inset: 0; z-index: 70; display: none; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 4px;
@@ -1450,7 +1458,7 @@ _fbAuth.onAuthStateChanged(user => {
   </div>
   <button class="tbtn mv" id="btn-mv" onclick="mvToggle()" aria-pressed="false"
     title="Vista de 4 pantallas: Momento, Cortante, Axial y Deformada con reacciones"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg><span>4 vistas</span></button>
-  <button class="tbtn ayuda" id="btn-ayuda" onclick="ayudaAbrir()" aria-label="Ayuda guiada" title="Ayuda guiada: aprende a usar PortiCAD paso a paso">?</button>
+  <button class="tbtn ayuda" id="btn-ayuda" onclick="ayudaMenu()" aria-haspopup="menu" aria-label="Ayuda guiada" title="Ayuda guiada: guía de la interfaz y ejemplo práctico">?</button>
   <div class="ml-auto" style="display:flex; align-items:center; gap:6px;">
     <button id="btn-login-topbar" onclick="abrirModalLogin()"
       style="font-size:11px; padding:4px 8px; border-radius:5px; border:1px solid #60a5fa;
@@ -12890,11 +12898,14 @@ document.addEventListener('DOMContentLoaded', function() {
 
 <script>
 // ═══════════════════════════════════════════════════════
-// AYUDA GUIADA — recorrido paso a paso por la pizarra, los paneles y los resultados
-// Para añadir un paso: agregar un objeto a PASOS {sec, t, x, sel (selector o lista de selectores), pos, tab}
+// AYUDA GUIADA — botón «?» con dos recorridos:
+//   1) Guía de la interfaz (PASOS_UI): pizarra, paneles, barra superior, Calcular y vistas.
+//   2) Ejemplo práctico (PASOS_EJ + OPS): dibuja un pórtico, lo carga, lo calcula y muestra los resultados.
+// Para añadir un paso: agregar un objeto {sec, t, x, sel (selector, lista, o 'row:#id'), pos, tab, hasta, vis, mv, anim, res, tipo}.
+// En el ejemplo, `hasta` = cuántas operaciones de OPS deben estar hechas al llegar a ese paso (se reconstruye hacia atrás y adelante).
 // ═══════════════════════════════════════════════════════
 (function () {
-  const PASOS = [
+  const PASOS_UI = [
     { sec: 'Bienvenida', t: 'Guía de PortiCAD 2D', x: 'Te muestro en pocos pasos cómo trabajar: la pizarra, el panel de dibujo, la barra superior, el panel derecho, el botón Calcular y las vistas del análisis. Avanza con «Siguiente» (o con las flechas del teclado) y sal cuando quieras con Esc.' },
 
     { sec: 'La pizarra', t: 'La pizarra', sel: '#wrap', pos: 'centro',
@@ -12972,14 +12983,88 @@ document.addEventListener('DOMContentLoaded', function() {
       x: 'Para repetir esta guía cuando quieras, pulsa este botón de ayuda, justo después de Calcular.' }
   ];
 
-  let ov = null, hl = null, card = null, i = 0, tabPrevio = null;
+  // ── Ejemplo práctico: pórtico de 4 nudos (columnas de 3 m, viga de 5 m) ──
+  const $id = id => document.getElementById(id);
+  const val = (id, v) => { const e = $id(id); if (e) { e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); } };
+  function libreSel() { try { barrasSelSeccion.clear(); barrasSelCDist.clear(); nudosSelCarga.clear(); } catch (e) {} }
+  function opNudo(x, y) { return { ms: 520, prep() { libreSel(); setMode('nudo'); }, hacer() { nudos.push({ x, y }); updateStatus(); draw(); } }; }
+  function opBarra(ni, nj) { return { ms: 650, prep() { libreSel(); setMode('barra'); }, hacer() { barras.push({ ni, nj }); updateStatus(); draw(); } }; }
+  function opApoyo(nudo, tipo) { return { ms: 800, prep() { libreSel(); setMode('apoyo'); }, hacer() { apoyos.push({ nudo, tipo, angulo: 0 }); updateStatus(); draw(); } }; }
+  function opSeccion(barrasIdx, nombre, b, h) {
+    return { ms: 2400,
+      prep() { libreSel(); setMode('seccion'); barrasIdx.forEach(k => abrirPanelSeccion(k));
+               val('sec-name', nombre); val('sec-b', b); val('sec-h', h); try { calcularSeccion(); } catch (e) {} },
+      hacer() { asignarSeccion(); } };
+  }
+  const OPS = [
+    opNudo(0, 0), opNudo(5, 0), opNudo(0, 3), opNudo(5, 3),
+    opBarra(0, 2), opBarra(1, 3), opBarra(2, 3),
+    opApoyo(0, 'empotrado'), opApoyo(1, 'movil'),
+    { ms: 2400, prep() { libreSel(); setMode('carga'); abrirPanelCargaPuntual(2); val('cp-Fx', 20); val('cp-Fy', 0); val('cp-M', 0); },
+      hacer() { asignarCargaPuntual(); } },
+    { ms: 2600, prep() { libreSel(); setMode('cdist'); abrirPanelCDist(2); setCDTipo('local'); val('cd-qIzq', -10); val('cd-qDer', -25); },
+      hacer() { asignarCargaDist(); } },
+    opSeccion([0, 1], 'C40x40', 0.4, 0.4),
+    opSeccion([2], 'V25x40', 0.25, 0.4)
+  ];
+
+  const PASOS_EJ = [
+    { sec: 'Ejemplo práctico', t: 'Un pórtico simple, paso a paso', hasta: 0, tipo: 'intro',
+      x: () => 'Vamos a dibujar un pórtico de 4 nudos: dos columnas de 3 m y una viga de 5 m. Le pondremos apoyos, cargas y secciones de hormigón, lo calcularemos y veremos sus resultados.' +
+           (snap && !snap.vacio ? ' <b>Tu modelo actual se guarda y se restaura al terminar</b> (los resultados que tuvieras calculados se perderán).' : '') },
+    { sec: 'Dibujar', t: '1. Nudos', hasta: 4, sel: '#tool-nudo', pos: 'abajoizq',
+      x: 'Con la herramienta <b>Nudo</b> se marca un punto por cada clic. Aquí los colocamos en (0, 0), (5, 0), (0, 3) y (5, 3) metros: las dos bases y los extremos superiores de las columnas.' },
+    { sec: 'Dibujar', t: '2. Barras', hasta: 7, sel: '#tool-barra', pos: 'abajoizq',
+      x: 'Con <b>Barra</b> se unen los nudos: columna izquierda (nudos 1–3), columna derecha (nudos 2–4) y la viga de 5 m (nudos 3–4).' },
+    { sec: 'Dibujar', t: '3. Apoyos', hasta: 9, sel: '#tool-apoyo', pos: 'abajoizq',
+      x: 'Con <b>Apoyo</b>: empotrado en la base de la columna izquierda (nudo 1, impide moverse y girar) y apoyo simple en la base de la derecha (nudo 2, impide solo el movimiento vertical).' },
+    { sec: 'Cargas', t: '4. Carga puntual', hasta: 10, sel: '#right-panel', pos: 'abajoizq',
+      x: 'Con <b>C.Punt</b> se aplica una fuerza en un nudo: Fx = 20 kN hacia la derecha en el nudo 3, donde la columna izquierda se une con la viga. Los datos se escriben en la pestaña C.Punt.' },
+    { sec: 'Cargas', t: '5. Carga distribuida', hasta: 11, sel: '#right-panel', pos: 'abajoizq',
+      x: 'Con <b>C.Dist</b>, sobre la viga: carga <b>local</b> (perpendicular a la barra) trapezoidal, de 10 kN/m al inicio a 25 kN/m al final. En local, el signo negativo apunta hacia abajo, por eso se escribe −10 y −25.' },
+    { sec: 'Secciones', t: '6. Sección de las columnas', hasta: 12, sel: '#right-panel', pos: 'abajoizq',
+      x: 'Con <b>Sección</b>: rectángulo de 40 × 40 cm (b = 0.40 m, h = 0.40 m) para las dos columnas. El hormigón usa E = 21 000 000 kN/m² y γ = 24 kN/m³, valores que ya vienen por defecto.' },
+    { sec: 'Secciones', t: '7. Sección de la viga', hasta: 13, sel: '#right-panel', pos: 'abajoizq',
+      x: 'La viga lleva una sección de 25 × 40 cm (b = 0.25 m, h = 0.40 m), con el mismo hormigón. Ya tenemos el modelo completo.' },
+    { sec: 'Calcular', t: '8. Calcular', hasta: 13, tipo: 'calc', sel: '#btn-calc', pos: 'abajo',
+      x: 'Calcular envía el modelo al servidor y devuelve desplazamientos, reacciones y esfuerzos. Necesitas haber iniciado sesión.' },
+    { sec: 'Resultados', t: '9. La deformada', hasta: 13, res: true, vis: { def: true }, tab: 'props', sel: '#tog-def', pos: 'derecha',
+      x: 'El botón <b>DEF</b> muestra cómo se deforma la estructura (dibujada exagerada para que se note). La carga horizontal empuja el pórtico hacia la derecha.' },
+    { sec: 'Resultados', t: '10. Slider de escala', hasta: 13, res: true, vis: { def: true }, tab: 'props', sel: 'row:#esc-def', pos: 'abajoizq', anim: 'esc-def',
+      x: 'Este slider agranda o reduce la deformada dibujada. Mira cómo cambia: no altera los resultados, solo el dibujo. Los diagramas M, V y N tienen el suyo.' },
+    { sec: 'Resultados', t: '11. Panel de resultados', hasta: 13, res: true, vis: { def: true }, tab: 'resultados', sel: '#right-panel', pos: 'abajoizq',
+      x: 'En la pestaña <b>Resultados</b> están las tablas de desplazamientos y de reacciones de cada nudo, con selector de unidades y botón «ampliar».' },
+    { sec: 'Resultados', t: '12. Momento flector', hasta: 13, res: true, vis: { mom: true }, tab: 'props', sel: '#tog-mom', pos: 'derecha',
+      x: 'El botón <b>M</b> dibuja el diagrama de momento flector sobre cada barra. Su slider de escala está en el panel derecho, en Modelado.' },
+    { sec: 'Resultados', t: '13. Cortante', hasta: 13, res: true, vis: { cor: true }, tab: 'props', sel: '#tog-cor', pos: 'derecha',
+      x: 'El botón <b>V</b> muestra el diagrama de fuerza cortante.' },
+    { sec: 'Resultados', t: '14. Axial', hasta: 13, res: true, vis: { axi: true }, tab: 'props', sel: '#tog-axi', pos: 'derecha',
+      x: 'El botón <b>N</b> muestra la fuerza axial (tracción o compresión) de cada barra.' },
+    { sec: 'Resultados', t: '15. Reacciones', hasta: 13, res: true, vis: { rea: true }, tab: 'props', sel: '#tog-rea', pos: 'derecha',
+      x: 'El botón <b>R</b> muestra las reacciones en los apoyos: fuerzas horizontal y vertical, y el momento en el empotramiento.' },
+    { sec: 'Resultados', t: '16. Las 4 vistas', hasta: 13, res: true, mv: true, tab: 'props', sel: '#btn-mv', pos: 'abajo',
+      x: 'Con <b>4 vistas</b> ves a la vez Momento, Cortante, Axial y Deformada con reacciones, cada una con su zoom, pan y slider de escala. Pulsa el botón otra vez para volver a la pizarra.' },
+    { sec: 'Listo', t: 'Ya lo hiciste completo', hasta: 13, res: true, tipo: 'fin', tab: 'props', sel: '#btn-ayuda', pos: 'abajo',
+      x: () => 'Dibujaste, cargaste, calculaste y revisaste un pórtico. Puedes repetir este ejemplo o la guía de la interfaz cuando quieras desde el botón «?».' +
+           (snap && !snap.vacio ? ' ¿Quieres quedarte con este pórtico o volver a tu modelo?' : '') }
+  ];
+
+  let PASOS = PASOS_UI, esEj = false;
+  let ov = null, hl = null, card = null, i = 0, tabPrevio = null, tok = 0, animTok = 0;
+  let snap = null, hecho = 0, tocado = false, ocultoLogin = false;
 
   const $q = q => document.querySelector(q);
+  function asegurarVisible(el) {
+    const g = el.closest && el.closest('.ctl-group');
+    if (g && g.offsetParent === null) { const h = g.previousElementSibling; if (h && h.classList.contains('sec-head')) h.click(); }
+  }
   function rectDe(sel) {
     const lista = Array.isArray(sel) ? sel : [sel];
     let r = null;
-    for (const q of lista) {
-      const el = $q(q);
+    for (let q of lista) {
+      let el;
+      if (q.indexOf('row:') === 0) { const b = $q(q.slice(4)); if (b) { asegurarVisible(b); el = b.closest('.scale-row') || b; } }
+      else el = $q(q);
       if (!el) continue;
       try { el.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (e) {}
       const b = el.getBoundingClientRect();
@@ -12991,6 +13076,72 @@ document.addEventListener('DOMContentLoaded', function() {
   }
   function tabActiva() { const a = document.querySelector('.ptab.active'); return a ? a.id.replace('ptab-', '') : null; }
   function irTab(t) { try { if (t && typeof showTab === 'function') showTab(t); } catch (e) {} }
+  const esp = ms => new Promise(r => setTimeout(r, ms));
+
+  // ── Estado del usuario (para devolver su modelo al terminar el ejemplo) ──
+  function tomarSnap() {
+    return { m: JSON.stringify({ nudos, barras, apoyos, cargas, propiedadesBarras, cargasDistribuidas, resortes, articulaciones, casosCarga, combosCarga }),
+             zoom, panX, panY, vis: Object.assign({}, vis), vacio: !nudos.length && !barras.length };
+  }
+  function restaurarUsuario() {
+    if (!snap) return;
+    libreSel();
+    try { _cargarModelo(JSON.parse(snap.m)); } catch (e) {}
+    zoom = snap.zoom; panX = snap.panX; panY = snap.panY;
+    ['def', 'mom', 'cor', 'axi', 'rea'].forEach(k => { if (vis[k] !== snap.vis[k]) toggleVis(k); });
+    try { setMode('select'); } catch (e) {}
+    hecho = 0; tocado = false; draw();
+  }
+  function encuadrar() {
+    const w = cv.width, h = cv.height;
+    zoom = Math.max(30, Math.min(95, Math.min(w * 0.5 / 5, h * 0.34 / 3)));
+    panX = w / 2 - 2.5 * zoom; panY = h * 0.46 + 1.5 * zoom;
+  }
+  async function avanzarA(alvo, mio, animar) {
+    if (alvo < hecho) { limpiar(false); hecho = 0; }
+    if (hecho === 0 && alvo > 0 && !tocado) { libreSel(); limpiar(false); encuadrar(); tocado = true; }
+    while (hecho < alvo) {
+      if (mio !== tok) return;
+      const op = OPS[hecho];
+      op.prep();
+      if (animar) { draw(); await esp(op.ms || 500); if (mio !== tok) return; }
+      op.hacer(); hecho++; try { updateStatus(); } catch (e) {}
+      if (animar) await esp(220);
+    }
+    if (mio === tok && alvo > 0) { try { setMode('select'); } catch (e) {} }
+  }
+  function aplicarVis(v) { ['def', 'mom', 'cor', 'axi', 'rea'].forEach(k => { const q = !!v[k]; if (vis[k] !== q) toggleVis(k); }); }
+  function mvEstado(on) { try { mvToggle(!!on); } catch (e) {} }
+  async function animarSlider(id, mio) {
+    const s = $id(id); if (!s) return;
+    const mi = ++animTok, v0 = parseFloat(s.value), mn = +s.min, mx = +s.max;
+    const tramos = [Math.min(mx, v0 * 3), Math.max(mn, v0 / 3), v0];
+    let desde = v0;
+    const poner = v => { s.value = v; s.dispatchEvent(new Event('input', { bubbles: true })); };
+    try {
+      await esp(500);
+      for (const hasta of tramos) {
+        const t0 = performance.now(), dur = 1100;
+        while (true) {
+          if (mi !== animTok || mio !== tok || !ov) { poner(v0); return; }
+          const k = Math.min(1, (performance.now() - t0) / dur), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+          poner(desde + (hasta - desde) * e);
+          if (k >= 1) break;
+          await new Promise(r => requestAnimationFrame(r));
+        }
+        desde = hasta;
+      }
+    } finally { if (mi === animTok) poner(v0); }
+  }
+  async function entrarEj(p, mio) {
+    animTok++;
+    if (p.hasta === 0) { if (tocado) restaurarUsuario(); return; }
+    await avanzarA(p.hasta, mio, true);
+    if (mio !== tok) return;
+    if (p.vis) aplicarVis(p.vis);
+    mvEstado(!!p.mv);
+    if (p.anim) { await animarSlider(p.anim, mio); }
+  }
 
   function construir() {
     ov = document.createElement('div'); ov.id = 'ag-ov';
@@ -13009,7 +13160,10 @@ document.addEventListener('DOMContentLoaded', function() {
     const W = innerWidth, H = innerHeight, m = 14;
     const cw = card.offsetWidth, ch = card.offsetHeight;
     let x, y;
-    if (!r || pos === 'centro') { x = (W - cw) / 2; y = (H - ch) / 2; }
+    if (pos === 'abajoizq') {
+      const w = $id('wrap'); const b = w ? w.getBoundingClientRect() : { left: 0, bottom: H - 30 };
+      x = b.left + m; y = b.bottom - ch - m;
+    } else if (!r || pos === 'centro') { x = (W - cw) / 2; y = (H - ch) / 2; }
     else {
       const orden = { derecha: ['derecha', 'abajo', 'izquierda', 'arriba'], izquierda: ['izquierda', 'abajo', 'derecha', 'arriba'],
                       abajo: ['abajo', 'derecha', 'izquierda', 'arriba'], arriba: ['arriba', 'abajo', 'derecha', 'izquierda'] }[pos || 'abajo'];
@@ -13025,10 +13179,32 @@ document.addEventListener('DOMContentLoaded', function() {
     card.style.left = x + 'px'; card.style.top = y + 'px';
   }
 
+  function pie(p) {
+    const ult = i === PASOS.length - 1, calcBtn = $id('btn-calc');
+    const salir = '<button type="button" class="ag-skip" data-a="salir">Salir</button>';
+    const ant = '<button type="button" class="ag-b" data-a="ant"' + (i === 0 ? ' disabled' : '') + '>Anterior</button>';
+    let der;
+    if (p.tipo === 'calc' && !resultados) {
+      const puede = calcBtn && !calcBtn.disabled;
+      der = puede ? '<button type="button" class="ag-b pri" data-a="calc">Calcular ahora</button>'
+                  : '<button type="button" class="ag-b pri" data-a="login">Iniciar sesión</button>';
+    } else if (p.tipo === 'fin') {
+      der = (snap && !snap.vacio ? '<button type="button" class="ag-b" data-a="volver">Volver a mi modelo</button>' : '') +
+            '<button type="button" class="ag-b pri" data-a="quedar">' + (snap && !snap.vacio ? 'Quedarme con el pórtico' : 'Terminar') + '</button>';
+    } else {
+      der = '<button type="button" class="ag-b pri" data-a="sig">' + (ult ? 'Terminar' : (p.tipo === 'intro' ? 'Empezar' : 'Siguiente')) + '</button>';
+    }
+    return '<div class="ag-foot"><span class="ag-n">' + (i + 1) + ' / ' + PASOS.length + '</span>' + (ult ? '' : salir) + ant + der + '</div>';
+  }
+
   function mostrar() {
     if (!ov) return;
     const p = PASOS[i];
+    if (esEj && p.res && !resultados) { i = PASOS.findIndex(q => q.tipo === 'calc'); mostrar(); return; }
+    const mio = ++tok;
     if (p.tab) irTab(p.tab);
+    if (esEj && !p.mv) mvEstado(false);
+    if (esEj && p.res) { try { calcMenuCerrar(); } catch (e) {} setTimeout(() => { try { if (ov) calcMenuCerrar(); } catch (e) {} }, 400); }
     const r = p.sel ? rectDe(p.sel) : null;
     const grande = r && (r.r - r.l) * (r.b - r.t) > innerWidth * innerHeight * 0.4;
     if (r) {
@@ -13036,26 +13212,53 @@ document.addEventListener('DOMContentLoaded', function() {
       hl.style.display = 'block';
       hl.style.left = (r.l - pad) + 'px'; hl.style.top = (r.t - pad) + 'px';
       hl.style.width = (r.r - r.l + pad * 2) + 'px'; hl.style.height = (r.b - r.t + pad * 2) + 'px';
-      hl.style.boxShadow = grande ? '0 0 0 9999px rgba(8,14,26,0.35), 0 0 0 3px #60a5fa' : '';
+      hl.style.boxShadow = (grande || esEj) ? '0 0 0 9999px rgba(8,14,26,0.28), 0 0 0 3px #60a5fa' : '';
     } else {
       hl.style.display = 'none';
     }
-    const ult = i === PASOS.length - 1;
+    const txt = typeof p.x === 'function' ? p.x() : p.x;
     card.innerHTML =
       '<div class="ag-bar"><i style="width:' + Math.round((i + 1) / PASOS.length * 100) + '%"></i></div>' +
-      '<div class="ag-sec">' + p.sec + '</div><div class="ag-t">' + p.t + '</div><div class="ag-x">' + p.x + '</div>' +
-      '<div class="ag-foot"><span class="ag-n">' + (i + 1) + ' / ' + PASOS.length + '</span>' +
-      (ult ? '' : '<button type="button" class="ag-skip" data-a="salir">Salir</button>') +
-      '<button type="button" class="ag-b" data-a="ant"' + (i === 0 ? ' disabled' : '') + '>Anterior</button>' +
-      '<button type="button" class="ag-b pri" data-a="sig">' + (ult ? 'Terminar' : 'Siguiente') + '</button></div>';
+      '<div class="ag-sec">' + p.sec + '</div><div class="ag-t">' + p.t + '</div><div class="ag-x">' + txt + '</div>' +
+      '<div class="ag-est" id="ag-est" aria-live="polite"></div>' + pie(p);
     card.querySelectorAll('[data-a]').forEach(b => b.onclick = () => accion(b.dataset.a));
-    colocar(grande ? null : r, grande ? 'centro' : (p.pos || (r ? 'abajo' : 'centro')));
+    colocar(grande && !esEj ? null : r, grande && !esEj ? 'centro' : (p.pos || (r ? 'abajo' : 'centro')));
     const pri = card.querySelector('.pri'); if (pri) pri.focus({ preventScroll: true });
+    if (esEj) entrarEj(p, mio);
+  }
+  function estado(t, mal) { const e = $id('ag-est'); if (e) { e.textContent = t || ''; e.style.color = mal ? '#dc2626' : 'var(--muted)'; } }
+
+  async function calcularAhora() {
+    const mio = tok;
+    card.querySelectorAll('.ag-b').forEach(b => b.disabled = true);
+    estado('Calculando…'); tocado = true;
+    try { await calcular(); } catch (e) {}
+    if (!ov || mio !== tok) return;
+    if (resultados) { await esp(350); if (!ov || mio !== tok) return; try { calcMenuCerrar(); } catch (e) {} i++; mostrar(); }
+    else { card.querySelectorAll('.ag-b').forEach(b => b.disabled = false); const a = card.querySelector('[data-a="ant"]'); if (a && i === 0) a.disabled = true;
+           estado('No se pudo calcular (revisa la pestaña API). Puedes intentarlo otra vez.', true); }
+  }
+  function pedirLogin() {
+    ov.style.display = 'none';
+    try { abrirModalLogin(); } catch (e) { ov.style.display = ''; return; }
+    const t = setInterval(() => {
+      const m = $id('modal-auth'), abierto = m && m.style.display !== 'none', b = $id('btn-calc');
+      if (!ov) { clearInterval(t); return; }
+      if ((b && !b.disabled) || !abierto) { clearInterval(t); try { if (abierto) cerrarModalLogin(); } catch (e) {} ov.style.display = ''; mostrar(); }
+    }, 400);
   }
 
   function accion(a) {
-    if (a === 'sig') { if (i >= PASOS.length - 1) cerrar(); else { i++; mostrar(); } }
+    const p = PASOS[i];
+    if (a === 'sig') {
+      if (p.tipo === 'calc' && !resultados) { const b = $id('btn-calc'); return b && !b.disabled ? calcularAhora() : pedirLogin(); }
+      if (i >= PASOS.length - 1) cerrar(); else { i++; mostrar(); }
+    }
     else if (a === 'ant') { if (i > 0) { i--; mostrar(); } }
+    else if (a === 'calc') calcularAhora();
+    else if (a === 'login') pedirLogin();
+    else if (a === 'quedar') cerrar('quedar');
+    else if (a === 'volver') cerrar();
     else cerrar();
   }
   function tecla(e) {
@@ -13065,19 +13268,51 @@ document.addEventListener('DOMContentLoaded', function() {
     else if (e.key === 'ArrowLeft') { e.preventDefault(); e.stopPropagation(); accion('ant'); }
     else if (e.key === 'Tab') { e.preventDefault(); }
   }
-  function cerrar() {
+  function cerrar(modo) {
     if (!ov) return;
+    tok++; animTok++;
     window.removeEventListener('keydown', tecla, true);
     window.removeEventListener('resize', mostrar);
     ov.remove(); ov = hl = card = null;
+    if (esEj) {
+      mvEstado(false);
+      try { calcMenuCerrar(); } catch (e) {}
+      if (modo === 'quedar') { try { setMode('select'); } catch (e) {} draw(); }
+      else if (tocado) restaurarUsuario();
+      snap = null;
+    }
     if (tabPrevio) irTab(tabPrevio);
     tabPrevio = null;
   }
 
-  window.ayudaAbrir = function () {
+  // ── Menú desplegable del botón «?» ──
+  let menu = null;
+  function cerrarMenu() { if (menu) { menu.remove(); menu = null; document.removeEventListener('mousedown', fueraMenu, true); document.removeEventListener('keydown', escMenu, true); } }
+  function fueraMenu(e) { if (menu && !menu.contains(e.target) && e.target.id !== 'btn-ayuda') cerrarMenu(); }
+  function escMenu(e) { if (e.key === 'Escape') cerrarMenu(); }
+  window.ayudaMenu = function () {
     if (ov) return;
-    try { const ini = document.getElementById('inicio-app'); if (ini && getComputedStyle(ini).display !== 'none' && typeof inicioCerrar === 'function') inicioCerrar(); } catch (e) {}
+    if (menu) { cerrarMenu(); return; }
+    const b = $id('btn-ayuda'), r = b.getBoundingClientRect();
+    menu = document.createElement('div'); menu.id = 'ag-menu'; menu.setAttribute('role', 'menu');
+    menu.innerHTML =
+      '<button type="button" role="menuitem" data-g="ui"><b>Guía de la interfaz</b><span>Pizarra, paneles, barra superior, Calcular y vistas</span></button>' +
+      '<button type="button" role="menuitem" data-g="ej"><b>Ejemplo práctico: un pórtico</b><span>Dibujar, cargar, calcular y ver resultados</span></button>';
+    document.body.appendChild(menu);
+    menu.style.top = (r.bottom + 8) + 'px';
+    menu.style.left = Math.max(8, Math.min(innerWidth - menu.offsetWidth - 8, r.right - menu.offsetWidth)) + 'px';
+    menu.querySelectorAll('[data-g]').forEach(x => x.onclick = () => { const g = x.dataset.g; cerrarMenu(); window.ayudaAbrir(g); });
+    document.addEventListener('mousedown', fueraMenu, true); document.addEventListener('keydown', escMenu, true);
+    const f = menu.querySelector('button'); if (f) f.focus();
+  };
+
+  window.ayudaAbrir = function (cual) {
+    if (ov) return;
+    cerrarMenu();
+    try { const ini = $id('inicio-app'); if (ini && getComputedStyle(ini).display !== 'none' && typeof inicioCerrar === 'function') inicioCerrar(); } catch (e) {}
     tabPrevio = tabActiva();
+    esEj = cual === 'ej'; PASOS = esEj ? PASOS_EJ : PASOS_UI;
+    hecho = 0; tocado = false; snap = esEj ? tomarSnap() : null;
     i = 0; construir(); mostrar();
   };
 })();
