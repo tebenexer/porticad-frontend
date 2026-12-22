@@ -196,6 +196,29 @@
     background: var(--surface); color: var(--blue-text); border: 1px solid var(--border2, var(--border)); user-select: none; -webkit-user-select: none; }
   .tbtn.mv:hover { background: var(--blue-dim); border-color: var(--blue); }
   .tbtn.mv.on { background: var(--blue); color: #fff; border-color: var(--blue); }
+  /* Botón de ayuda guiada: a la derecha de Calcular */
+  .tbtn.ayuda { position: absolute; right: 398px; top: 0; bottom: 0; margin: auto 0 !important; height: 36px; width: 36px; z-index: 5;
+    display: inline-flex; align-items: center; justify-content: center; padding: 0; border-radius: 50%; font-size: 18px; font-weight: 700;
+    background: var(--surface); color: var(--blue-text); border: 1px solid var(--border2, var(--border)); user-select: none; -webkit-user-select: none; }
+  .tbtn.ayuda:hover { background: var(--blue); color: #fff; border-color: var(--blue); }
+  .tbtn.ayuda:focus-visible { outline: 3px solid rgba(26,111,209,0.45); outline-offset: 2px; }
+  /* Ayuda guiada (recorrido) */
+  #ag-ov { position: fixed; inset: 0; z-index: 100000; }
+  #ag-ov .ag-hl { position: fixed; border-radius: 8px; box-shadow: 0 0 0 9999px rgba(8,14,26,0.62), 0 0 0 3px #60a5fa; pointer-events: none; transition: all .22s ease; }
+  #ag-ov .ag-card { position: fixed; width: 340px; max-width: calc(100vw - 24px); background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px 14px; box-shadow: 0 10px 36px rgba(0,0,0,0.45); font-family: 'Segoe UI', system-ui, sans-serif; }
+  #ag-ov .ag-sec { font-size: 10.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--blue-text); margin-bottom: 4px; }
+  #ag-ov .ag-t { font-size: 16px; font-weight: 700; margin-bottom: 6px; }
+  #ag-ov .ag-x { font-size: 13px; line-height: 1.5; color: var(--text); }
+  #ag-ov .ag-foot { display: flex; align-items: center; gap: 8px; margin-top: 14px; }
+  #ag-ov .ag-n { font-size: 11.5px; color: var(--muted); margin-right: auto; font-variant-numeric: tabular-nums; }
+  #ag-ov .ag-b { padding: 7px 14px; font-size: 13px; font-weight: 600; border-radius: 6px; cursor: pointer; border: 1px solid var(--border); background: transparent; color: var(--muted); user-select: none; }
+  #ag-ov .ag-b:hover { border-color: var(--blue); color: var(--blue-text); }
+  #ag-ov .ag-b.pri { background: var(--blue); border-color: var(--blue); color: #fff; }
+  #ag-ov .ag-b.pri:hover { filter: brightness(1.1); color: #fff; }
+  #ag-ov .ag-b:disabled { opacity: .4; cursor: default; }
+  #ag-ov .ag-skip { background: none; border: 0; color: var(--muted); font-size: 11.5px; cursor: pointer; text-decoration: underline; padding: 0 2px; }
+  #ag-ov .ag-bar { height: 3px; background: var(--border); border-radius: 2px; margin-bottom: 10px; overflow: hidden; }
+  #ag-ov .ag-bar i { display: block; height: 100%; background: var(--blue); transition: width .2s; }
   #mv-app { position: absolute; inset: 0; z-index: 70; display: none; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 4px;
     background: var(--canvas-bg); padding: 4px; }
   #mv-app.on { display: grid; }
@@ -1427,6 +1450,7 @@ _fbAuth.onAuthStateChanged(user => {
   </div>
   <button class="tbtn mv" id="btn-mv" onclick="mvToggle()" aria-pressed="false"
     title="Vista de 4 pantallas: Momento, Cortante, Axial y Deformada con reacciones"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg><span>4 vistas</span></button>
+  <button class="tbtn ayuda" id="btn-ayuda" onclick="ayudaAbrir()" aria-label="Ayuda guiada" title="Ayuda guiada: aprende a usar PortiCAD paso a paso">?</button>
   <div class="ml-auto" style="display:flex; align-items:center; gap:6px;">
     <button id="btn-login-topbar" onclick="abrirModalLogin()"
       style="font-size:11px; padding:4px 8px; border-radius:5px; border:1px solid #60a5fa;
@@ -12861,6 +12885,201 @@ document.addEventListener('DOMContentLoaded', function() {
     }).catch(e => { msg(e.message === 'Failed to fetch' ? 'No se pudo conectar con el servidor.' : e.message, true); $('#dl-ok').disabled = false; });
   }
   window.descargaLocalAbrir = function () { if (!ov) construir(); };
+})();
+</script>
+
+<script>
+// ═══════════════════════════════════════════════════════
+// AYUDA GUIADA — recorrido paso a paso por la pizarra, los paneles y los resultados
+// Para añadir un paso: agregar un objeto a PASOS {sec, t, x, sel (selector o lista de selectores), pos, tab}
+// ═══════════════════════════════════════════════════════
+(function () {
+  const PASOS = [
+    { sec: 'Bienvenida', t: 'Guía de PortiCAD 2D', x: 'Te muestro en pocos pasos cómo trabajar: la pizarra, el panel de dibujo, la barra superior, el panel derecho, el botón Calcular y las vistas del análisis. Avanza con «Siguiente» (o con las flechas del teclado) y sal cuando quieras con Esc.' },
+
+    { sec: 'La pizarra', t: 'La pizarra', sel: '#wrap', pos: 'centro',
+      x: 'Es el área central: aquí dibujas tu estructura y, después de calcular, ves los diagramas. Rueda del mouse = zoom. Para moverte: botón central del mouse, Alt + arrastrar, o la herramienta Pan. Abajo verás las coordenadas del cursor.' },
+
+    { sec: 'Panel de dibujo', t: 'El panel de dibujo', sel: '.tool-panel', pos: 'derecha',
+      x: 'Esta columna reúne las herramientas para construir el modelo. Al elegir una, la pizarra responde a tus clics. Las vemos una por una.' },
+    { sec: 'Panel de dibujo', t: 'Selec.', sel: '#tool-selbox', pos: 'derecha',
+      x: 'Selecciona nudos, barras y cargas: clic sobre uno, o arrastra un marco para elegir varios. Al hacer clic en una carga se abre el editor de cargas en vivo, con sliders para cambiar sus valores.' },
+    { sec: 'Panel de dibujo', t: 'Pan', sel: '#btn-pan-2d', pos: 'derecha',
+      x: 'Mueve la vista arrastrando la pizarra con el mouse.' },
+    { sec: 'Panel de dibujo', t: 'Nudo', sel: '#tool-nudo', pos: 'derecha',
+      x: 'Agrega nudos (puntos de la estructura) con un clic en la pizarra.' },
+    { sec: 'Panel de dibujo', t: 'Barra', sel: '#tool-barra', pos: 'derecha',
+      x: 'Dibuja vigas y columnas: clic en el nudo (o punto) de inicio y clic en el final. También puedes escribir la distancia con el teclado.' },
+    { sec: 'Panel de dibujo', t: 'Apoyo', sel: '#tool-apoyo', pos: 'derecha',
+      x: 'Coloca apoyos en los nudos. Al activarla se abre un panel flotante para elegir el tipo de apoyo.' },
+    { sec: 'Panel de dibujo', t: 'C.Punt (carga puntual)', sel: '#tool-carga', pos: 'derecha',
+      x: 'Aplica una carga puntual (fuerzas Fx, Fy y momento M) en un nudo. Sus opciones aparecen en la pestaña C.Punt del panel derecho.' },
+    { sec: 'Panel de dibujo', t: 'C.Dist (carga distribuida)', sel: '#tool-cdist', pos: 'derecha',
+      x: 'Aplica una carga distribuida sobre una barra, uniforme o variable. Sus opciones aparecen en la pestaña C.Dist del panel derecho.' },
+    { sec: 'Panel de dibujo', t: 'Sección', sel: '#tool-seccion', pos: 'derecha',
+      x: 'Asigna a las barras las propiedades de la sección (dimensiones y material).' },
+    { sec: 'Panel de dibujo', t: 'Resorte', sel: '#tool-resorte', pos: 'derecha',
+      x: 'Asigna un resorte, es decir, un apoyo elástico con rigidez, a un nudo.' },
+    { sec: 'Panel de dibujo', t: 'Articulación', sel: '#tool-articulacion', pos: 'derecha',
+      x: 'Libera el momento en el extremo de una barra para crear una articulación.' },
+    { sec: 'Panel de dibujo', t: 'Borrar', sel: '#tool-borrar', pos: 'derecha',
+      x: 'Elimina el elemento que toques: nudo, barra o carga.' },
+
+    { sec: 'Ayudas de dibujo', t: 'Combos de carga', sel: '#act-combos', pos: 'derecha',
+      x: 'Define casos de carga (por ejemplo CM y CV) y combínalos con factores, al estilo SAP2000. El selector de combinación de la barra superior decide cuál se calcula.' },
+    { sec: 'Ayudas de dibujo', t: 'Ortog. y Snap', sel: ['#tool-ortogonal', '#tool-snap'], pos: 'derecha',
+      x: 'Ortog. (F8) obliga a dibujar en líneas horizontales y verticales. Snap (F9) imanta el cursor a la grilla para que los puntos caigan en valores exactos.' },
+    { sec: 'Ayudas de dibujo', t: 'Limpiar todo', sel: '[data-tip="Limpiar todo el modelo"]', pos: 'derecha',
+      x: 'Borra todo el modelo de la pizarra. Si te equivocas, Deshacer (Ctrl+Z) en la barra superior lo recupera.' },
+
+    { sec: 'Barra superior', t: 'Logo y Archivo', sel: ['.topbar .logo', '#menu-archivo-wrap'], pos: 'abajo',
+      x: 'Un clic en el logo te lleva a la pantalla de inicio. En Archivo: Nuevo, Abrir, Guardar y Guardar como (Ctrl+N, Ctrl+O, Ctrl+S, Ctrl+Shift+S). Tus proyectos se guardan como archivos .porticad.' },
+    { sec: 'Barra superior', t: 'Settings', sel: '#menu-settings-wrap', pos: 'abajo',
+      x: 'Configuración: unidades de trabajo y de resultados, reglas de la pizarra, servidor de cálculo y descarga del servidor local.' },
+    { sec: 'Barra superior', t: 'Exportar', sel: '#menu-exportar-wrap', pos: 'abajo',
+      x: 'Exporta los datos del modelo (.txt) y la Memoria de cálculo (.pdf). El PDF se habilita cuando ya calculaste.' },
+    { sec: 'Barra superior', t: 'Zoom y combinación activa', sel: ['.toolbar > .tbtn:nth-child(1)', '#combo-selector'], pos: 'abajo',
+      x: 'Los botones ⊕ y ⊖ acercan y alejan la vista. El selector elige la combinación de carga que se usa al calcular.' },
+    { sec: 'Barra superior', t: 'Vista 3D', sel: 'button[onclick="abrir3D()"]', pos: 'abajo',
+      x: 'Abre la estructura en una vista tridimensional.' },
+    { sec: 'Barra superior', t: 'Mover, Copiar, Pegar, Undo y Redo', sel: ['#act-mover', '#act-redo'], pos: 'abajo',
+      x: 'Mover, Copiar y Pegar se activan al seleccionar elementos. Undo (Ctrl+Z) y Redo (Ctrl+Y) deshacen y rehacen tus acciones.' },
+    { sec: 'Barra superior', t: 'Multi-Tools', sel: '#btn-multitools', pos: 'abajo',
+      x: 'Otras herramientas de PortiCAD: diseño de columnas, vigas y losas, cubicaciones, mezclas, drenajes y más.' },
+
+    { sec: 'Panel derecho', t: 'El panel derecho', sel: '#right-panel', pos: 'izquierda', tab: 'props',
+      x: 'Aquí configuras cómo se ve el modelo y consultas los resultados. Sus pestañas cambian según lo que estés haciendo.' },
+    { sec: 'Panel derecho', t: 'Modelado', sel: '#ptab-props', pos: 'izquierda', tab: 'props',
+      x: 'Controla etiquetas de nudos y barras, la visibilidad de las cargas, el tamaño de dibujo y, más abajo, la escala de los resultados: sliders para agrandar o reducir la deformada, los momentos, el cortante y el axial. Las secciones se pueden plegar.' },
+    { sec: 'Panel derecho', t: 'Pestañas según la herramienta', sel: '.panel-tabs', pos: 'izquierda', tab: 'props',
+      x: 'Cuando usas C.Punt, C.Dist, Sección, Resorte, Articulación o Combos, su pestaña aparece aquí con las opciones de esa herramienta.' },
+    { sec: 'Panel derecho', t: 'Resultados', sel: '#right-panel', pos: 'izquierda', tab: 'resultados',
+      x: 'Después de calcular, aquí aparecen las tablas de desplazamientos y de reacciones, con su selector de unidades y el botón «ampliar» para verlas en grande.' },
+    { sec: 'Panel derecho', t: 'API', sel: '#ptab-api', pos: 'izquierda', tab: 'api',
+      x: 'Estado de la conexión con el servidor de cálculo y su registro de conexión. Útil si algo no calcula.' },
+
+    { sec: 'Calcular', t: 'Calcular', sel: '#btn-calc', pos: 'abajo', tab: 'props',
+      x: 'Envía el modelo al servidor y calcula. Necesitas haber iniciado sesión. Al terminar aparece un menú para elegir qué gráfica ver primero.' },
+
+    { sec: 'Vistas del análisis', t: 'Mostrar u ocultar resultados', sel: ['#tog-def', '#tog-rea'], pos: 'derecha',
+      x: 'Cada botón enciende o apaga un resultado sobre la pizarra: DEF = deformada, M = momento, V = cortante, N = axial y R = reacciones. Puedes combinar varios.' },
+    { sec: 'Vistas del análisis', t: 'Ejes', sel: ['#tog-eloc', '#tog-eglo'], pos: 'derecha',
+      x: 'e1e2 muestra los ejes locales de cada barra. XgYg muestra los ejes globales.' },
+    { sec: 'Vistas del análisis', t: '4 vistas', sel: '#btn-mv', pos: 'abajo',
+      x: 'Divide la pantalla en cuatro: Momento, Cortante, Axial, y Deformada con reacciones. Cada una tiene zoom (rueda), pan (arrastrar) y su slider de escala. Pulsa el botón otra vez para volver a la pizarra. Requiere haber calculado.' },
+
+    { sec: 'Listo', t: 'Ya conoces lo básico', sel: '#btn-ayuda', pos: 'abajo',
+      x: 'Para repetir esta guía cuando quieras, pulsa este botón de ayuda, justo después de Calcular.' }
+  ];
+
+  let ov = null, hl = null, card = null, i = 0, tabPrevio = null;
+
+  const $q = q => document.querySelector(q);
+  function rectDe(sel) {
+    const lista = Array.isArray(sel) ? sel : [sel];
+    let r = null;
+    for (const q of lista) {
+      const el = $q(q);
+      if (!el) continue;
+      try { el.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (e) {}
+      const b = el.getBoundingClientRect();
+      if (!b.width && !b.height) continue;
+      r = r ? { l: Math.min(r.l, b.left), t: Math.min(r.t, b.top), r: Math.max(r.r, b.right), b: Math.max(r.b, b.bottom) }
+            : { l: b.left, t: b.top, r: b.right, b: b.bottom };
+    }
+    return r;
+  }
+  function tabActiva() { const a = document.querySelector('.ptab.active'); return a ? a.id.replace('ptab-', '') : null; }
+  function irTab(t) { try { if (t && typeof showTab === 'function') showTab(t); } catch (e) {} }
+
+  function construir() {
+    ov = document.createElement('div'); ov.id = 'ag-ov';
+    ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', 'Ayuda guiada');
+    ov.innerHTML = '<div class="ag-hl"></div><div class="ag-card"></div>';
+    document.body.appendChild(ov);
+    hl = ov.querySelector('.ag-hl'); card = ov.querySelector('.ag-card');
+    ov.addEventListener('mousedown', e => e.stopPropagation());
+    ov.addEventListener('click', e => e.stopPropagation());
+    ov.addEventListener('wheel', e => e.preventDefault(), { passive: false });
+    window.addEventListener('keydown', tecla, true);
+    window.addEventListener('resize', mostrar);
+  }
+
+  function colocar(r, pos) {
+    const W = innerWidth, H = innerHeight, m = 14;
+    const cw = card.offsetWidth, ch = card.offsetHeight;
+    let x, y;
+    if (!r || pos === 'centro') { x = (W - cw) / 2; y = (H - ch) / 2; }
+    else {
+      const orden = { derecha: ['derecha', 'abajo', 'izquierda', 'arriba'], izquierda: ['izquierda', 'abajo', 'derecha', 'arriba'],
+                      abajo: ['abajo', 'derecha', 'izquierda', 'arriba'], arriba: ['arriba', 'abajo', 'derecha', 'izquierda'] }[pos || 'abajo'];
+      for (const o of orden) {
+        if (o === 'derecha' && r.r + m + cw <= W - 8) { x = r.r + m; y = r.t + (r.b - r.t) / 2 - ch / 2; break; }
+        if (o === 'izquierda' && r.l - m - cw >= 8) { x = r.l - m - cw; y = r.t + (r.b - r.t) / 2 - ch / 2; break; }
+        if (o === 'abajo' && r.b + m + ch <= H - 8) { x = r.l + (r.r - r.l) / 2 - cw / 2; y = r.b + m; break; }
+        if (o === 'arriba' && r.t - m - ch >= 8) { x = r.l + (r.r - r.l) / 2 - cw / 2; y = r.t - m - ch; break; }
+      }
+      if (x === undefined) { x = (W - cw) / 2; y = (H - ch) / 2; }
+    }
+    x = Math.max(8, Math.min(W - cw - 8, x)); y = Math.max(8, Math.min(H - ch - 8, y));
+    card.style.left = x + 'px'; card.style.top = y + 'px';
+  }
+
+  function mostrar() {
+    if (!ov) return;
+    const p = PASOS[i];
+    if (p.tab) irTab(p.tab);
+    const r = p.sel ? rectDe(p.sel) : null;
+    const grande = r && (r.r - r.l) * (r.b - r.t) > innerWidth * innerHeight * 0.4;
+    if (r) {
+      const pad = 5;
+      hl.style.display = 'block';
+      hl.style.left = (r.l - pad) + 'px'; hl.style.top = (r.t - pad) + 'px';
+      hl.style.width = (r.r - r.l + pad * 2) + 'px'; hl.style.height = (r.b - r.t + pad * 2) + 'px';
+      hl.style.boxShadow = grande ? '0 0 0 9999px rgba(8,14,26,0.35), 0 0 0 3px #60a5fa' : '';
+    } else {
+      hl.style.display = 'none';
+    }
+    const ult = i === PASOS.length - 1;
+    card.innerHTML =
+      '<div class="ag-bar"><i style="width:' + Math.round((i + 1) / PASOS.length * 100) + '%"></i></div>' +
+      '<div class="ag-sec">' + p.sec + '</div><div class="ag-t">' + p.t + '</div><div class="ag-x">' + p.x + '</div>' +
+      '<div class="ag-foot"><span class="ag-n">' + (i + 1) + ' / ' + PASOS.length + '</span>' +
+      (ult ? '' : '<button type="button" class="ag-skip" data-a="salir">Salir</button>') +
+      '<button type="button" class="ag-b" data-a="ant"' + (i === 0 ? ' disabled' : '') + '>Anterior</button>' +
+      '<button type="button" class="ag-b pri" data-a="sig">' + (ult ? 'Terminar' : 'Siguiente') + '</button></div>';
+    card.querySelectorAll('[data-a]').forEach(b => b.onclick = () => accion(b.dataset.a));
+    colocar(grande ? null : r, grande ? 'centro' : (p.pos || (r ? 'abajo' : 'centro')));
+    const pri = card.querySelector('.pri'); if (pri) pri.focus({ preventScroll: true });
+  }
+
+  function accion(a) {
+    if (a === 'sig') { if (i >= PASOS.length - 1) cerrar(); else { i++; mostrar(); } }
+    else if (a === 'ant') { if (i > 0) { i--; mostrar(); } }
+    else cerrar();
+  }
+  function tecla(e) {
+    if (!ov) return;
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); cerrar(); }
+    else if (e.key === 'ArrowRight' || e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); accion('sig'); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); e.stopPropagation(); accion('ant'); }
+    else if (e.key === 'Tab') { e.preventDefault(); }
+  }
+  function cerrar() {
+    if (!ov) return;
+    window.removeEventListener('keydown', tecla, true);
+    window.removeEventListener('resize', mostrar);
+    ov.remove(); ov = hl = card = null;
+    if (tabPrevio) irTab(tabPrevio);
+    tabPrevio = null;
+  }
+
+  window.ayudaAbrir = function () {
+    if (ov) return;
+    try { const ini = document.getElementById('inicio-app'); if (ini && getComputedStyle(ini).display !== 'none' && typeof inicioCerrar === 'function') inicioCerrar(); } catch (e) {}
+    tabPrevio = tabActiva();
+    i = 0; construir(); mostrar();
+  };
 })();
 </script>
 
