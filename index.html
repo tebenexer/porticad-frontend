@@ -4515,16 +4515,16 @@ function drawApoyos() {
 
     if (a.tipo === 'empotrado') {
       // Línea de conexión nudo → bloque
-      linea(0, 0, 0, 8, '#dd1111', 2);
-      // Bloque y base rojos con contorno negro
-      rectCont(-14, 8, 28, 14, '#dd1111');
-      rectCont(-16, 22, 32, 5, '#dd1111');
-      // Rayas de empotrado en negro
+      linea(0, 0, 0, 2, '#dd1111', 2);
+      // Bloque (16x11) y base (28x4) rojos con contorno negro
+      rectCont(-8, 2, 16, 11, '#dd1111');
+      rectCont(-14, 13, 28, 4, '#dd1111');
+      // Rayas de empotrado en negro (7, separadas 4 px)
       ctx.strokeStyle = 'rgba(0,0,0,0.85)'; ctx.lineWidth = 1;
       for (let k = -3; k <= 3; k++) {
         ctx.beginPath();
-        ctx.moveTo(k*5,     27);
-        ctx.lineTo(k*5 - 5, 34);
+        ctx.moveTo(k*4,     17);
+        ctx.lineTo(k*4 - 5, 24);
         ctx.stroke();
       }
 
