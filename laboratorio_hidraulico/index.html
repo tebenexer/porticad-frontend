@@ -69,8 +69,12 @@ dt{color:var(--muted)}dd{margin:0;font-family:var(--mono);text-align:right}
 .cwarn{color:#ffb4ad;margin:6px 0}
 .cb #c-des{width:100%;padding:8px;font-weight:600}
 #cil-des{border-top:1px solid var(--line);padding:14px 16px 16px}#cil-des[hidden]{display:none}
-.dt{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-bottom:10px}.dt label{color:var(--muted)}.dt input{width:90px}.dt h3{margin:0 8px 0 0;flex-basis:100%}
+.dt{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-bottom:10px}.dt label{color:var(--muted)}.dt input{width:90px}.dt input[type=range]{width:100%;display:block}.dt h3{margin:0 8px 0 0;flex-basis:100%}
 .dr{display:grid;grid-template-columns:250px minmax(0,1fr);gap:18px;align-items:start}.dr svg{display:block;width:100%;touch-action:pan-y;cursor:crosshair}
+.sl{display:flex;justify-content:space-between}.sl label{color:var(--muted)}.sl output{font-family:var(--mono);color:var(--amber)}
+.dt .ap{flex:1;min-width:210px}
+#des-m{margin-top:14px;overflow-x:auto}#des-m table{border-collapse:collapse;width:100%;font-family:var(--mono);font-size:12px}#des-m th{color:var(--muted);font-weight:400;padding:3px 6px;text-align:center}#des-m td{padding:2px}
+#des-m button{width:100%;padding:5px 4px;font-family:var(--mono);font-size:12px}#des-m button.on{background:#1f4f8f;border-color:var(--amber)}
 .dl{font-size:12px;min-height:19px;margin-bottom:2px;color:var(--muted)}.dl b{color:var(--ink);font-family:var(--mono);font-weight:400}
 @media(max-width:760px){.cb,.dr{grid-template-columns:1fr}}
 </style>
@@ -124,6 +128,10 @@ dt{color:var(--muted)}dd{margin:0;font-family:var(--mono);text-align:right}
       <h3>Comprimir el aire</h3>
       <div class="f"><label for="c-p">Presión (PSI)</label><input type="number" step="any" id="c-p" value="50"></div>
       <input type="range" id="c-pr" min="0" max="150" step="1" value="50">
+      <h3>Aire que queda en el cilindro</h3>
+      <div class="sl"><label for="c-air">Cantidad de aire</label><output id="c-airv">100 %</output></div>
+      <input type="range" id="c-air" min="10" max="100" step="1" value="100">
+      <div class="note">100 % = aire completo de la precarga. Bájalo para ver qué pasa cuando el aire se pierde y el agua ocupa su lugar.</div>
       <h3>Descarga</h3>
       <button id="c-des" aria-expanded="false" aria-controls="cil-des">⏱ Tiempo de descarga</button>
     </div>
@@ -131,8 +139,10 @@ dt{color:var(--muted)}dd{margin:0;font-family:var(--mono);text-align:right}
     <div id="cil-res" aria-live="polite"></div>
   </div>
   <section id="cil-des" aria-label="Tiempo de descarga" hidden>
-    <div class="dt"><h3>Tiempo de descarga: de apagado a arranque</h3><label for="c-q">Salida constante total</label><input type="number" step="any" min="0" id="c-q" value="5"><select id="c-uq" aria-label="Unidad del caudal"><option value="1">GPM</option><option value="0.264172">L/min</option><option value="15.8503">L/s</option></select><button id="c-qm" title="Usa el consumo que marca ahora la simulación">Tomar consumo del montaje</button></div>
+    <div class="dt"><h3>Tiempo de descarga: de apagado a arranque</h3><label for="c-q">Salida constante total</label><input type="number" step="any" min="0" id="c-q" value="5"><select id="c-uq" aria-label="Unidad del caudal"><option value="1">GPM</option><option value="0.264172">L/min</option><option value="15.8503">L/s</option></select><button id="c-qm" title="Usa el consumo que marca ahora la simulación">Tomar consumo del montaje</button>
+      <div class="ap"><div class="sl"><label for="c-pct">Apertura de la salida</label><output id="c-pctv">100 %</output></div><input type="range" id="c-pct" min="5" max="100" step="5" value="100"></div></div>
     <div class="dr"><div id="des-res" aria-live="polite"></div><div><div class="dl" id="des-pt"></div><div id="des-g"></div></div></div>
+    <div id="des-m"></div>
   </section>
 </dialog>
 <script id="engine">
@@ -899,23 +909,26 @@ $('#load').onclick=()=>$('#file').click();
 $('#file').onchange=async e=>{const f=e.target.files[0]; if(!f)return; let m=null; try{m=validModel(JSON.parse(await f.text()));}catch(x){} if(m){snapshot(); setModel(m);} else alert('Ese archivo no es un montaje válido.'); e.target.value='';};
 $('#csv').onclick=()=>download('analisis_hidraulico.csv','tiempo_s,presion_psi,caudal_bomba_gpm,consumo_gpm,potencia_kw,aire_tanque_gal\n'+S.hist.map(d=>[d.t.toFixed(0),d.p.toFixed(2),d.qi.toFixed(2),d.qo.toFixed(2),d.kw.toFixed(3),d.air.toFixed(2)].join(',')).join('\n'),'text/csv');
 /* --- calculadora de cilindro --- */
-const CIL=['c-d','c-ud','c-h','c-uh','c-pc','c-on','c-off','c-n','c-p','c-q','c-uq'];
+const CIL=['c-d','c-ud','c-h','c-uh','c-pc','c-on','c-off','c-n','c-p','c-q','c-uq','c-air','c-pct'];
 let cilUlt=null;
 function airAt(V,pc,n,P){return P<=pc?V:V*Math.pow((pc+ATM)/(P+ATM),1/n);}
+/* con solo una fracción k del aire, el cilindro se comporta como si tuviera menos precarga: (pce+ATM)=(pc+ATM)·k^n */
+const precargaEf=(pc,n,k)=>(pc+ATM)*Math.pow(k,n)-ATM;
 function cilindro(){
   const v=id=>parseFloat($('#'+id).value);
   const d=v('c-d')*v('c-ud'), alt=v('c-h')*v('c-uh'), pc=v('c-pc'), on=v('c-on'), off=v('c-off'), n=v('c-n'), P=v('c-p');
-  const R=$('#cil-res'), D=$('#cil-dib'); cilUlt=null;
+  const R=$('#cil-res'), D=$('#cil-dib'), k=num(v('c-air'),100,10,100)/100, pce=precargaEf(pc,n,k); cilUlt=null; $('#c-airv').textContent=Math.round(k*100)+' %'; $('#c-pctv').textContent=$('#c-pct').value+' %';
   if(!(d>0&&alt>0&&pc>=0&&on>=0&&off>on&&P>=0)){R.innerHTML='<p class="cwarn">Revisa los datos: diámetro y altura mayores que cero, y el apagado mayor que el arranque.</p>'; D.innerHTML=''; descarga(); return;}
-  const V=Math.PI/4*d*d*alt/231, agua=p=>V-airAt(V,pc,n,p), a1=agua(on), a2=agua(off), util=a2-a1;
-  cilUlt={V,pc,on,off,n};
+  const V=Math.PI/4*d*d*alt/231, agua=p=>V-airAt(V,pce,n,p), a1=agua(on), a2=agua(off), util=a2-a1, util0=airAt(V,pc,n,on)-airAt(V,pc,n,off);
+  cilUlt={V,pc,pce,k,on,off,n};
   const gl=g=>g.toFixed(2)+' gal · '+(g*GAL_L).toFixed(1)+' L';
-  const fila=(t,p)=>`<tr><th style="text-align:left">${t}</th><td>${p}</td><td>${airAt(V,pc,n,p).toFixed(2)}</td><td>${agua(p).toFixed(2)}</td></tr>`;
+  const fila=(t,p)=>`<tr><th style="text-align:left">${t}</th><td>${+p.toFixed(1)}</td><td>${airAt(V,pce,n,p).toFixed(2)}</td><td>${agua(p).toFixed(2)}</td></tr>`;
   R.innerHTML=`<div class="big">Agua real que entrega entre ${off} y ${on} PSI<span>${util.toFixed(2)} gal</span>${(util*GAL_L).toFixed(1)} litros · ${(util/V*100).toFixed(1)} % del cilindro</div>
-    <dl><dt>Capacidad total del cilindro</dt><dd>${gl(V)}</dd><dt>Agua dentro al apagar</dt><dd>${gl(a2)}</dd><dt>Agua que queda al arrancar</dt><dd>${gl(a1)}</dd><dt>A ${P} PSI: aire comprimido</dt><dd>${gl(airAt(V,pc,n,P))}</dd><dt>A ${P} PSI: agua dentro</dt><dd>${gl(agua(P))}</dd><dt>A ${P} PSI: compresión del aire</dt><dd>${(V/airAt(V,pc,n,P)).toFixed(2)} veces</dd></dl>
-    ${pc>on?'<p class="cwarn">La precarga está por encima del arranque: el cilindro se vacía antes de que la bomba arranque y habrá caídas de presión.</p>':''}
-    ${pc>=off?'<p class="cwarn">Con la precarga igual o mayor que el apagado no entra agua.</p>':''}
-    <table><tr><th style="text-align:left">Punto</th><th>PSI</th><th>Aire (gal)</th><th>Agua (gal)</th></tr>${fila('Precarga',pc)}${fila('Arranque',on)}${fila('Apagado',off)}${fila('Elegida',P)}</table>
+    ${k<1&&util0>0?`<p class="cwarn">Con ${Math.round(k*100)} % del aire entrega ${util.toFixed(2)} gal en vez de ${util0.toFixed(2)} (${(100*(1-util/util0)).toFixed(0)} % menos). Hay más agua dentro, pero sale menos entre ${off} y ${on} PSI, y la bomba arranca ${(util0/util).toFixed(1)} veces por cada arranque normal.</p>`:''}
+    <dl><dt>Capacidad total del cilindro</dt><dd>${gl(V)}</dd><dt>Agua dentro al apagar</dt><dd>${gl(a2)}</dd><dt>Agua que queda al arrancar</dt><dd>${gl(a1)}</dd><dt>A ${P} PSI: aire comprimido</dt><dd>${gl(airAt(V,pce,n,P))}</dd><dt>A ${P} PSI: agua dentro</dt><dd>${gl(agua(P))}</dd><dt>A ${P} PSI: compresión del aire</dt><dd>${(V/airAt(V,pce,n,P)).toFixed(2)} veces</dd></dl>
+    ${pce>on?'<p class="cwarn">La precarga está por encima del arranque: el cilindro se vacía antes de que la bomba arranque y habrá caídas de presión.</p>':''}
+    ${pce>=off?'<p class="cwarn">Con la precarga igual o mayor que el apagado no entra agua.</p>':''}
+    <table><tr><th style="text-align:left">Punto</th><th>PSI</th><th>Aire (gal)</th><th>Agua (gal)</th></tr>${fila(k<1?'Precarga efectiva':'Precarga',pce)}${fila('Arranque',on)}${fila('Apagado',off)}${fila('Elegida',P)}</table>
     <p class="note">Cilindro de fondos planos; no descuenta membrana ni piezas internas. No calcula la resistencia de las paredes: un cilindro fabricado se prueba primero lleno de agua (prueba hidrostática), nunca con aire.</p>
     <div class="row"><button id="c-usar">Usar este cilindro en el tanque del montaje</button></div>`;
   $('#c-usar').onclick=usarCilindro; descarga();
@@ -927,35 +940,41 @@ function cilindro(){
 /* descarga con caudal constante y bomba apagada: el aire crece Q·t y la presión baja por Boyle/politrópico */
 const mmss=t=>{if(t<60) return t.toFixed(1)+' s'; t=Math.round(t); return t<3600?Math.floor(t/60)+' min '+t%60+' s':Math.floor(t/3600)+' h '+Math.floor(t%3600/60)+' min';};
 function descargaCalc(c,Q){
-  const w0=c.V-airAt(c.V,c.pc,c.n,c.off), wf=c.V-airAt(c.V,c.pc,c.n,c.on), T=(w0-wf)/Q*60;
+  const w0=c.V-airAt(c.V,c.pce,c.n,c.off), wf=c.V-airAt(c.V,c.pce,c.n,c.on), T=(w0-wf)/Q*60;
   return {w0,wf,T,agua:t=>w0-Q*t/60,psi:t=>(c.off+ATM)*Math.pow((c.V-w0)/(c.V-w0+Q*t/60),c.n)-ATM};
 }
 function descarga(){
   if($('#cil-des').hidden) return;
-  const c=cilUlt, Q=parseFloat($('#c-q').value)*parseFloat($('#c-uq').value), A=$('#des-res'), G=$('#des-g'), pt=$('#des-pt');
-  const mal=m=>{A.innerHTML='<p class="cwarn">'+m+'</p>'; G.innerHTML=''; pt.textContent='';};
+  const c=cilUlt, Q1=parseFloat($('#c-q').value)*parseFloat($('#c-uq').value), pct=num($('#c-pct').value,100,5,100)/100, Q=Q1*pct, A=$('#des-res'), G=$('#des-g'), pt=$('#des-pt');
+  const mal=m=>{A.innerHTML='<p class="cwarn">'+m+'</p>'; G.innerHTML=''; pt.textContent=''; $('#des-m').innerHTML='';};
   if(!c) return mal('Corrige primero los datos del cilindro.');
   if(!(Q>0)) return mal('Escribe una salida mayor que cero.');
-  if(c.pc>=c.off) return mal('Con esa precarga no entra agua: no hay nada que descargar.');
-  const r=descargaCalc(c,Q), vacia=c.pc>c.on, pf=vacia?c.pc:c.on;
-  A.innerHTML=`<div class="big">${vacia?`Se queda sin agua (de ${c.off} a ${c.pc} PSI) en`:`Tarda en bajar de ${c.off} a ${c.on} PSI`}<span>${mmss(r.T)}</span>sacando ${(r.w0-r.wf).toFixed(2)} gal a ${Q.toFixed(2)} GPM</div>
-    <dl><dt>Salida</dt><dd>${Q.toFixed(2)} GPM · ${(Q*GAL_L).toFixed(1)} L/min</dd><dt>Agua al empezar</dt><dd>${r.w0.toFixed(2)} gal</dd><dt>Agua al terminar</dt><dd>${r.wf.toFixed(2)} gal</dd><dt>A mitad del tiempo</dt><dd>${r.psi(r.T/2).toFixed(1)} PSI</dd></dl>
-    ${vacia?`<p class="cwarn">El agua se acaba a ${c.pc} PSI (la precarga), antes de llegar al arranque.</p>`:''}
+  if(c.pce>=c.off) return mal('Con esa precarga no entra agua: no hay nada que descargar.');
+  const r=descargaCalc(c,Q), vacia=c.pce>c.on, pf=vacia?+c.pce.toFixed(1):c.on, cambia=pct<1||c.k<1, r0=c.pc<c.off?descargaCalc({...c,pce:c.pc},Q1):r, Tm=Math.max(r.T,cambia?r0.T:0);
+  A.innerHTML=`<div class="big">${vacia?`Se queda sin agua (de ${c.off} a ${pf} PSI) en`:`Tarda en bajar de ${c.off} a ${c.on} PSI`}<span>${mmss(r.T)}</span>sacando ${(r.w0-r.wf).toFixed(2)} gal a ${Q.toFixed(2)} GPM</div>
+    ${cambia?`<p class="note">Con todo el aire y la salida al 100 % tardaría <b>${mmss(r0.T)}</b>: ahora dura ${r.T>=r0.T?(r.T/r0.T).toFixed(2)+' veces eso':(100*r.T/r0.T).toFixed(0)+' % de eso'}.</p>`:''}
+    <dl><dt>Salida al ${Math.round(pct*100)} %</dt><dd>${Q.toFixed(2)} GPM · ${(Q*GAL_L).toFixed(1)} L/min</dd><dt>Agua al empezar</dt><dd>${r.w0.toFixed(2)} gal</dd><dt>Agua al terminar</dt><dd>${r.wf.toFixed(2)} gal</dd><dt>A mitad del tiempo</dt><dd>${r.psi(r.T/2).toFixed(1)} PSI</dd></dl>
+    ${vacia?`<p class="cwarn">El agua se acaba a ${pf} PSI (la precarga), antes de llegar al arranque.</p>`:''}
     <p class="note">Con la bomba apagada y la salida siempre igual. En una llave real el caudal baja junto con la presión, así que tardaría algo más.</p>`;
-  const W=Math.max(300,G.clientWidth||560), H=270, L=38, D=W-44, U=14, B=H-34, lo=Math.max(0,Math.floor((pf-(c.off-pf)*.25)/5)*5), hi=Math.ceil((c.off+(c.off-pf)*.08)/5)*5, gm=r.w0*1.1;
-  const X=t=>L+t/r.T*(D-L), Y=p=>B-(p-lo)/(hi-lo)*(B-U), Z=g=>B-g/gm*(B-U), N=80, tt=i=>r.T*i/N;
-  const via=(f,y)=>Array.from({length:N+1},(_,i)=>(i?'L':'M')+X(tt(i)).toFixed(1)+' '+y(f(tt(i))).toFixed(1)).join('');
+  const W=Math.max(300,G.clientWidth||560), H=270, L=38, D=W-44, U=14, B=H-34, lo=Math.max(0,Math.floor((pf-(c.off-pf)*.25)/5)*5), hi=Math.ceil((c.off+(c.off-pf)*.08)/5)*5, gm=Math.max(r.w0,cambia?r0.w0:0)*1.1;
+  const X=t=>L+t/Tm*(D-L), Y=p=>B-(p-lo)/(hi-lo)*(B-U), Z=g=>B-g/gm*(B-U), N=80;
+  const via=(f,y,te)=>Array.from({length:N+1},(_,i)=>{const t=(te||r.T)*i/N; return (i?'L':'M')+X(t).toFixed(1)+' '+y(f(t)).toFixed(1);}).join('');
   const T=(x,y,s,col,a)=>`<text x="${x}" y="${y}" fill="${col}" font-size="11" text-anchor="${a||'middle'}">${s}</text>`;
   let g=''; for(let i=0;i<=5;i++){const y=B-(B-U)*i/5; g+=`<line x1="${L}" x2="${D}" y1="${y}" y2="${y}" stroke="#2e3a4b"/>`+T(L-5,y+4,+(lo+(hi-lo)*i/5).toFixed(1),'#ff9e64','end')+T(D+5,y+4,(gm*i/5).toFixed(gm<20?1:0),'#58a6ff','start');}
-  const nt=W<480?3:5; for(let i=0;i<=nt;i++) g+=T(X(r.T*i/nt),B+16,mmss(r.T*i/nt).replace(' min ',':').replace(/:(\d) s/,':0$1').replace(/:(\d\d) s/,':$1'),'#93a4b8',i===0?'start':i===nt?'end':'middle');
+  const nt=W<480?3:5; for(let i=0;i<=nt;i++) g+=T(X(Tm*i/nt),B+16,mmss(Tm*i/nt).replace(' min ',':').replace(/:(\d) s/,':0$1').replace(/:(\d\d) s/,':$1'),'#93a4b8',i===0?'start':i===nt?'end':'middle');
   const raya=(p,s,col,ab)=>`<line x1="${L}" x2="${D}" y1="${Y(p)}" y2="${Y(p)}" stroke="${col}" stroke-dasharray="5 4"/>`+(ab?T(L+6,Y(p)+14,s,col,'start'):T(D-6,Y(p)-5,s,col,'end'));
   G.innerHTML=`<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="Presión y agua durante la descarga: ${mmss(r.T)}"><defs><linearGradient id="gP" x2="0" y2="1"><stop offset="0" stop-color="#ff9e64" stop-opacity=".32"/><stop offset="1" stop-color="#ff9e64" stop-opacity=".02"/></linearGradient></defs>${g}
-    <path d="${via(r.psi,Y)}L${D} ${B}L${L} ${B}Z" fill="url(#gP)"/>${raya(c.off,'apagado '+c.off+' PSI','#ff9e64',0)}${raya(pf,vacia?'se vacía a '+pf+' PSI':'arranque '+pf+' PSI','#e2b04a',1)}
+    <path d="${via(r.psi,Y)}L${X(r.T)} ${B}L${L} ${B}Z" fill="url(#gP)"/>${raya(c.off,'apagado '+c.off+' PSI','#ff9e64',0)}${raya(pf,vacia?'se vacía a '+pf+' PSI':'arranque '+pf+' PSI','#e2b04a',1)}
+    ${cambia?`<path d="${via(r0.psi,Y,r0.T)}" fill="none" stroke="#ff9e64" stroke-width="1.4" stroke-dasharray="2 4" opacity=".8"/><path d="${via(r0.agua,Z,r0.T)}" fill="none" stroke="#58a6ff" stroke-width="1.4" stroke-dasharray="2 4" opacity=".8"/>`:''}
     <path d="${via(r.agua,Z)}" fill="none" stroke="#58a6ff" stroke-width="2"/><path d="${via(r.psi,Y)}" fill="none" stroke="#ff9e64" stroke-width="2.6"/>
-    ${T(L,H-3,'— Presión (PSI)','#ff9e64','start')}${T(L+110,H-3,'— Agua dentro (gal)','#58a6ff','start')}${W<480?'':T(D,H-3,mmss(r.T)+' en total','#e6edf6','end')}
+    ${T(L,H-3,'— Presión (PSI)','#ff9e64','start')}${T(L+110,H-3,W<480?'— Agua (gal)':'— Agua dentro (gal)','#58a6ff','start')}${cambia?T(D,H-3,W<480?'··· 100 %':'··· con aire y salida al 100 %','#93a4b8','end'):W<480?'':T(D,H-3,mmss(r.T)+' en total','#e6edf6','end')}
     <g id="des-c" visibility="hidden"><line y1="${U}" y2="${B}" stroke="#ffd33d" stroke-width="1.4"/><circle r="4.5" fill="#ff9e64" stroke="#fff"/><circle r="4.5" fill="#58a6ff" stroke="#fff"/></g></svg>`;
+  /* tabla aire × salida: cada celda aplica esa combinación */
+  const ps=[1,.75,.5,.25], ks=[1,.75,.5,.25];
+  $('#des-m').innerHTML=`<h3>Tiempo según el aire y la apertura (toca una celda para verla)</h3><table><tr><th>Aire</th><th>Agua útil</th>${ps.map(p=>`<th>Salida ${p*100} %<br>${(Q1*p).toFixed(2)} GPM</th>`).join('')}</tr>${ks.map(a=>{const e={...c,pce:precargaEf(c.pc,c.n,a)}; if(e.pce>=c.off) return `<tr><th>${a*100} %</th><td colspan="5" style="text-align:center">no entra agua</td></tr>`; const q=descargaCalc(e,Q1); return `<tr><th>${a*100} %</th><th style="color:#79c0ff">${(q.w0-q.wf).toFixed(2)} gal</th>${ps.map(p=>`<td><button data-a="${a*100}" data-p="${p*100}"${Math.abs(a-c.k)<.001&&Math.abs(p-pct)<.001?' class="on"':''}>${mmss(q.T/p)}</button></td>`).join('')}</tr>`;}).join('')}</table>`;
+  $('#des-m').onclick=e=>{const b=e.target.closest('button'); if(!b) return; $('#c-air').value=b.dataset.a; $('#c-pct').value=b.dataset.p; cilCambio();};
   const guia='Pasa el cursor por la gráfica para ver cada instante.', svg=G.firstElementChild, cu=svg.querySelector('#des-c'); pt.textContent=guia;
-  svg.onpointermove=svg.onpointerdown=e=>{const b=svg.getBoundingClientRect(), t=Math.max(0,Math.min(1,((e.clientX-b.left)/b.width*W-L)/(D-L)))*r.T, x=X(t), k=cu.children;
+  svg.onpointermove=svg.onpointerdown=e=>{const b=svg.getBoundingClientRect(), t=Math.max(0,Math.min(1,((e.clientX-b.left)/b.width*W-L)/(X(r.T)-L)))*r.T, x=X(t), k=cu.children;
     cu.setAttribute('visibility','visible'); k[0].setAttribute('x1',x); k[0].setAttribute('x2',x); k[1].setAttribute('cx',x); k[1].setAttribute('cy',Y(r.psi(t))); k[2].setAttribute('cx',x); k[2].setAttribute('cy',Z(r.agua(t)));
     pt.innerHTML=`A los <b>${mmss(t)}</b>: <b>${r.psi(t).toFixed(1)} PSI</b> · quedan <b>${r.agua(t).toFixed(2)} gal</b> · han salido <b>${(r.w0-r.agua(t)).toFixed(2)} gal</b>`;};
   svg.onpointerleave=e=>{if(e.pointerType==='touch')return; cu.setAttribute('visibility','hidden'); pt.textContent=guia;};
@@ -968,7 +987,7 @@ function usarCilindro(){
   const t=M.comps.find(c=>c.id===sel&&c.type==='tanque')||M.comps.find(c=>c.type==='tanque');
   if(!t){alert('Primero coloca un tanque de presión en la pizarra.'); return;}
   snapshot(); t.p.vol=+cilUlt.V.toFixed(2); t.p.pc=cilUlt.pc; t.p.n=cilUlt.n; t.p.agua0=0;
-  S.c[t.id]=newState({comps:[t],pipes:[]}).c[t.id];
+  S.c[t.id]=newState({comps:[t],pipes:[]}).c[t.id]; S.c[t.id].air*=cilUlt.k; /* aire perdido, si lo hay */
   const ps=M.comps.find(c=>c.type==='presostato'); if(ps){ps.p.on=cilUlt.on; ps.p.off=cilUlt.off;}
   sel=t.id; sync(); panel(); $('#cil').close();
 }
