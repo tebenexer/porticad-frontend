@@ -47,6 +47,21 @@ dt{color:var(--muted)}dd{margin:0;font-family:var(--mono);text-align:right}
 .note{color:var(--muted);font-size:12px}
 .row{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
 @media(max-width:900px){#charts{height:370px}#rbar{height:130px}#app{grid-template:auto 62vh auto auto/1fr;grid-template-areas:"top" "mid" "left" "right";height:auto}html,body{overflow:auto}}
+#cil{width:min(900px,calc(100vw - 24px));max-height:calc(100vh - 24px);padding:0;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:auto}
+#cil::backdrop{background:rgba(0,0,0,.6)}
+.ch{display:flex;align-items:center;padding:10px 16px;border-bottom:1px solid var(--line)}
+.ch h2{font-size:15px;margin:0;flex:1}
+.cb{display:grid;grid-template-columns:270px 170px minmax(0,1fr);gap:18px;padding:14px 16px}
+.cb .f{grid-template-columns:1fr 92px}
+.cb .f.dos{grid-template-columns:1fr 92px 60px}
+.cb input[type=number],.cb select{width:100%;padding:4px 6px}
+.big{background:var(--panel2);border:1px solid var(--blue);border-radius:10px;padding:10px 14px;margin-bottom:10px}
+.big span{display:block;font-size:30px;font-family:var(--mono);color:#7ee787}
+.cb table{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:12px}
+.cb th,.cb td{padding:3px 6px;border-bottom:1px solid var(--line);text-align:right}
+.cb th{color:var(--muted);font-weight:400}
+.cwarn{color:#ffb4ad;margin:6px 0}
+@media(max-width:760px){.cb{grid-template-columns:1fr}}
 </style>
 <script src="/analytics.js" defer></script>
 </head>
@@ -60,6 +75,7 @@ dt{color:var(--muted)}dd{margin:0;font-family:var(--mono);text-align:right}
   <span class="clock" id="clock">00:00:00</span>
   <select id="tpl"><option value="">Montajes…</option><option value="basico">Sistema básico</option><option value="compresor">Con compresor hidráulico</option><option value="vacio">Pizarra vacía</option></select>
   <button id="undo" title="Ctrl+Z">↶ Deshacer</button>
+  <button id="cilbtn" class="on" title="Capacidad de un cilindro según sus PSI">🧮 Calcular cilindro</button>
   <span class="sp"></span>
   <button id="chbtn" class="on">Gráficas</button>
   <button id="csv">CSV</button>
@@ -80,6 +96,27 @@ dt{color:var(--muted)}dd{margin:0;font-family:var(--mono);text-align:right}
 </main>
 <aside id="right"></aside>
 </div>
+<dialog id="cil" aria-labelledby="cil-t">
+  <div class="ch"><h2 id="cil-t">Capacidad de un cilindro a presión</h2><button id="cil-x" aria-label="Cerrar">✕</button></div>
+  <div class="cb">
+    <div id="cil-in">
+      <h3>Dimensiones</h3>
+      <div class="f dos"><label for="c-d">Diámetro interior</label><input type="number" step="any" min="0" id="c-d" value="16"><select id="c-ud"><option value="1">pulg</option><option value="0.393701">cm</option><option value="39.3701">m</option></select></div>
+      <div class="f dos"><label for="c-h">Altura interior</label><input type="number" step="any" min="0" id="c-h" value="36"><select id="c-uh"><option value="1">pulg</option><option value="0.393701">cm</option><option value="39.3701">m</option></select></div>
+      <h3>Presiones (PSI de manómetro)</h3>
+      <div class="f"><label for="c-pc">Precarga de aire</label><input type="number" step="any" id="c-pc" value="28"></div>
+      <div class="f"><label for="c-on">Arranque</label><input type="number" step="any" id="c-on" value="30"></div>
+      <div class="f"><label for="c-off">Apagado</label><input type="number" step="any" id="c-off" value="50"></div>
+      <div class="f"><label for="c-n">Compresión del aire</label><select id="c-n"><option value="1">Lenta</option><option value="1.2">Media</option><option value="1.4">Rápida</option></select></div>
+      <div class="row"><button id="c-tomar">Tomar PSI del presostato</button><button id="c-rec">Precarga = arranque − 2</button></div>
+      <h3>Comprimir el aire</h3>
+      <div class="f"><label for="c-p">Presión (PSI)</label><input type="number" step="any" id="c-p" value="50"></div>
+      <input type="range" id="c-pr" min="0" max="150" step="1" value="50">
+    </div>
+    <div id="cil-dib"></div>
+    <div id="cil-res" aria-live="polite"></div>
+  </div>
+</dialog>
 <script id="engine">
 /* ===== Motor: unidades internas psi, GPM, galones US ===== */
 const ATM=14.7, PSI_M=1.422, W_GPMPSI=0.4352, GAL_L=3.78541;
@@ -636,7 +673,7 @@ cv.onpointerup=cv.onpointercancel=()=>{if(drag&&drag.moved)store(); drag=null;};
 cv.onwheel=e=>{e.preventDefault(); const r=cv.getBoundingClientRect(), mx=e.clientX-r.left, my=e.clientY-r.top, z=Math.max(0.3,Math.min(3,view.z*(e.deltaY<0?1.1:1/1.1))); view.x=mx-(mx-view.x)*z/view.z; view.y=my-(my-view.y)*z/view.z; view.z=z;};
 function undo(){const s=undoS.pop(); if(!s)return; M=JSON.parse(s); sel=null; S.pipes={}; sync(); panel();}
 addEventListener('keydown',e=>{
-  if(/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return;
+  if($('#cil').open||/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return;
   if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault(); remove();}
   else if(e.key==='Escape'){clearRange(); linking=null; sel=null; hint(); panel();}
   else if((e.ctrlKey||e.metaKey)&&e.key==='z'){e.preventDefault(); undo();}
@@ -652,6 +689,52 @@ $('#save').onclick=()=>download('laboratorio_hidraulico.json',JSON.stringify(M,n
 $('#load').onclick=()=>$('#file').click();
 $('#file').onchange=async e=>{const f=e.target.files[0]; if(!f)return; let m=null; try{m=validModel(JSON.parse(await f.text()));}catch(x){} if(m){snapshot(); setModel(m);} else alert('Ese archivo no es un montaje válido.'); e.target.value='';};
 $('#csv').onclick=()=>download('analisis_hidraulico.csv','tiempo_s,presion_psi,caudal_bomba_gpm,consumo_gpm,potencia_kw,aire_tanque_gal\n'+S.hist.map(d=>[d.t.toFixed(0),d.p.toFixed(2),d.qi.toFixed(2),d.qo.toFixed(2),d.kw.toFixed(3),d.air.toFixed(2)].join(',')).join('\n'),'text/csv');
+/* --- calculadora de cilindro --- */
+const CIL=['c-d','c-ud','c-h','c-uh','c-pc','c-on','c-off','c-n','c-p'];
+let cilUlt=null;
+function airAt(V,pc,n,P){return P<=pc?V:V*Math.pow((pc+ATM)/(P+ATM),1/n);}
+function cilindro(){
+  const v=id=>parseFloat($('#'+id).value);
+  const d=v('c-d')*v('c-ud'), alt=v('c-h')*v('c-uh'), pc=v('c-pc'), on=v('c-on'), off=v('c-off'), n=v('c-n'), P=v('c-p');
+  const R=$('#cil-res'), D=$('#cil-dib'); cilUlt=null;
+  if(!(d>0&&alt>0&&pc>=0&&on>=0&&off>on&&P>=0)){R.innerHTML='<p class="cwarn">Revisa los datos: diámetro y altura mayores que cero, y el apagado mayor que el arranque.</p>'; D.innerHTML=''; return;}
+  const V=Math.PI/4*d*d*alt/231, agua=p=>V-airAt(V,pc,n,p), a1=agua(on), a2=agua(off), util=a2-a1;
+  cilUlt={V,pc,on,off,n};
+  const gl=g=>g.toFixed(2)+' gal · '+(g*GAL_L).toFixed(1)+' L';
+  const fila=(t,p)=>`<tr><th style="text-align:left">${t}</th><td>${p}</td><td>${airAt(V,pc,n,p).toFixed(2)}</td><td>${agua(p).toFixed(2)}</td></tr>`;
+  R.innerHTML=`<div class="big">Agua real que entrega entre ${off} y ${on} PSI<span>${util.toFixed(2)} gal</span>${(util*GAL_L).toFixed(1)} litros · ${(util/V*100).toFixed(1)} % del cilindro</div>
+    <dl><dt>Capacidad total del cilindro</dt><dd>${gl(V)}</dd><dt>Agua dentro al apagar</dt><dd>${gl(a2)}</dd><dt>Agua que queda al arrancar</dt><dd>${gl(a1)}</dd><dt>A ${P} PSI: aire comprimido</dt><dd>${gl(airAt(V,pc,n,P))}</dd><dt>A ${P} PSI: agua dentro</dt><dd>${gl(agua(P))}</dd><dt>A ${P} PSI: compresión del aire</dt><dd>${(V/airAt(V,pc,n,P)).toFixed(2)} veces</dd></dl>
+    ${pc>on?'<p class="cwarn">La precarga está por encima del arranque: el cilindro se vacía antes de que la bomba arranque y habrá caídas de presión.</p>':''}
+    ${pc>=off?'<p class="cwarn">Con la precarga igual o mayor que el apagado no entra agua.</p>':''}
+    <table><tr><th style="text-align:left">Punto</th><th>PSI</th><th>Aire (gal)</th><th>Agua (gal)</th></tr>${fila('Precarga',pc)}${fila('Arranque',on)}${fila('Apagado',off)}${fila('Elegida',P)}</table>
+    <p class="note">Cilindro de fondos planos; no descuenta membrana ni piezas internas. No calcula la resistencia de las paredes: un cilindro fabricado se prueba primero lleno de agua (prueba hidrostática), nunca con aire.</p>
+    <div class="row"><button id="c-usar">Usar este cilindro en el tanque del montaje</button></div>`;
+  $('#c-usar').onclick=usarCilindro;
+  /* dibujo */
+  const H=300, w=Math.max(40,Math.min(150,H*d/alt)), ht=Math.min(H,150*alt/d), x=(170-w)/2, y=14+(H-ht)/2, Y=g=>y+ht*(1-g/V);
+  const marca=(g,c,t)=>`<line x1="${x-6}" x2="${x+w+6}" y1="${Y(g)}" y2="${Y(g)}" stroke="${c}" stroke-dasharray="5 3" stroke-width="1.5"/><text x="${x+w/2}" y="${Y(g)-3}" fill="${c}" font-size="10" text-anchor="middle">${t}</text>`;
+  D.innerHTML=`<svg viewBox="0 0 170 ${H+28}" width="100%" style="max-height:340px" role="img" aria-label="Nivel de agua en el cilindro"><rect x="${x}" y="${y}" width="${w}" height="${ht}" rx="8" fill="#22303f" stroke="#c9d5e3" stroke-width="2"/><rect x="${x+2}" y="${Y(agua(P))}" width="${w-4}" height="${Math.max(0,y+ht-Y(agua(P))-2)}" fill="#1f6feb"/>${marca(a1,'#e2b04a','arranque')}${marca(a2,'#ff9e64','apagado')}<text x="85" y="${y+Math.max(12,(Y(agua(P))-y)/2)}" fill="#cfe3ff" font-size="11" text-anchor="middle">aire a ${P} PSI</text></svg>`;
+}
+function usarCilindro(){
+  if(!cilUlt) return;
+  const t=M.comps.find(c=>c.id===sel&&c.type==='tanque')||M.comps.find(c=>c.type==='tanque');
+  if(!t){alert('Primero coloca un tanque de presión en la pizarra.'); return;}
+  snapshot(); t.p.vol=+cilUlt.V.toFixed(2); t.p.pc=cilUlt.pc; t.p.n=cilUlt.n; t.p.agua0=0;
+  S.c[t.id]=newState({comps:[t],pipes:[]}).c[t.id];
+  const ps=M.comps.find(c=>c.type==='presostato'); if(ps){ps.p.on=cilUlt.on; ps.p.off=cilUlt.off;}
+  sel=t.id; sync(); panel(); $('#cil').close();
+}
+try{const g=JSON.parse(localStorage.getItem('porticad_labh_cil'))||{}; CIL.forEach(k=>{if(g[k]!==undefined)$('#'+k).value=g[k];});}catch(e){}
+$('#cil-in').addEventListener('input',e=>{
+  if(e.target.id==='c-pr') $('#c-p').value=e.target.value;
+  if(e.target.id==='c-p') $('#c-pr').value=e.target.value;
+  cilindro(); try{const g={}; CIL.forEach(k=>g[k]=$('#'+k).value); localStorage.setItem('porticad_labh_cil',JSON.stringify(g));}catch(x){}
+});
+$('#cilbtn').onclick=()=>{$('#c-pr').value=$('#c-p').value; cilindro(); $('#cil').showModal();};
+$('#cil-x').onclick=()=>$('#cil').close();
+const cilCambio=()=>$('#c-d').dispatchEvent(new Event('input',{bubbles:true}));
+$('#c-rec').onclick=()=>{$('#c-pc').value=Math.max(0,parseFloat($('#c-on').value)-2)||0; cilCambio();};
+$('#c-tomar').onclick=()=>{const ps=M.comps.find(c=>c.type==='presostato'); if(!ps){alert('No hay presostato en la pizarra.'); return;} $('#c-on').value=ps.p.on; $('#c-off').value=ps.p.off; cilCambio();};
 /* --- bucle --- */
 let last=performance.now(), acc=0, ui=0, nextRec=1;
 function advance(sec){const DT=0.05; acc+=sec; let k=0; while(acc>=DT&&k<1500){step(M,S,DT); acc-=DT; k++; if(S.t>=nextRec||S.t<nextRec-1.5){record(); nextRec=Math.floor(S.t)+1;}}}
