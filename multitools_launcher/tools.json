@@ -189,11 +189,18 @@
   ]
  },
  {
-  "id": "drenajes",
-  "name": "Drenajes y Tuberías",
-  "color": "#38bdf8",
-  "icon": "<path d=\"M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z\"/>",
+  "id": "hidraulica",
+  "name": "Hidráulica",
+  "color": "#0ea5e9",
+  "icon": "<rect x=\"6\" y=\"2\" width=\"12\" height=\"18\" rx=\"6\"/><path d=\"M6 13h12M9 22h6\"/>",
   "tools": [
+   {
+    "name": "Laboratorio Hidráulico (Beta)",
+    "desc": "Tanque de presión, bombas, válvulas y compresor hidráulico · PSI, caudal y consumo",
+    "color": "#0ea5e9",
+    "icon": "<rect x=\"6\" y=\"2\" width=\"12\" height=\"18\" rx=\"6\"/><path d=\"M6 13h12M9 22h6\"/>",
+    "href": "https://porticad.app/laboratorio_hidraulico"
+   },
    {
     "name": "Pendiente y Desnivel de Drenaje",
     "desc": "Slider de pendiente & posición · Desnivel en cualquier punto",
@@ -207,21 +214,6 @@
     "color": "#38bdf8",
     "icon": "<path d=\"M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z\"/>",
     "href": "https://porticad.app/simulador_caudales_tuberias"
-   }
-  ]
- },
- {
-  "id": "hidraulica",
-  "name": "Hidráulica",
-  "color": "#0ea5e9",
-  "icon": "<rect x=\"6\" y=\"2\" width=\"12\" height=\"18\" rx=\"6\"/><path d=\"M6 13h12M9 22h6\"/>",
-  "tools": [
-   {
-    "name": "Laboratorio Hidráulico (Beta)",
-    "desc": "Tanque de presión, bombas, válvulas y compresor hidráulico · PSI, caudal y consumo",
-    "color": "#0ea5e9",
-    "icon": "<rect x=\"6\" y=\"2\" width=\"12\" height=\"18\" rx=\"6\"/><path d=\"M6 13h12M9 22h6\"/>",
-    "href": "https://porticad.app/laboratorio_hidraulico"
    }
   ]
  },

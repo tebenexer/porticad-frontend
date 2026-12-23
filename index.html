@@ -602,18 +602,35 @@
   .ini-wrap.mt { max-width: none; height: 100%; display: flex; flex-direction: column; padding: 18px 16px 12px; }
   .ini-wrap.mt .ini-head { margin-bottom: 14px; flex-shrink: 0; }
   #ini-mt { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-  .mt-pager { flex: 1; min-height: 0; display: flex; align-items: center; gap: 14px; }
+  .mt-pager { flex: 1; min-height: 0; display: flex; align-items: center; gap: 10px; }
+  .mt-cats { flex: 0 0 176px; align-self: stretch; overflow-y: auto; display: flex; flex-direction: column; justify-content: center; gap: 6px; margin-right: 4px; }
+  .mt-cats button {
+    display: flex; align-items: center; gap: 9px; flex-shrink: 0; width: 100%; padding: 8px 10px; text-align: left; cursor: pointer;
+    font: 600 12.5px 'Segoe UI', system-ui, sans-serif; line-height: 1.2; color: var(--text);
+    background: #fff; border: 1px solid #cdd1d8; border-left: 6px solid var(--c); border-radius: 8px;
+  }
+  .mt-cats button small { margin-left: auto; font-weight: 400; color: var(--muted); }
+  .mt-cats button:hover, .mt-cats button.aqui { background: color-mix(in srgb, var(--c) 18%, #fff); border-color: var(--c); }
+  .mt-cats button:focus-visible { outline: 2px solid rgba(26,111,209,0.6); outline-offset: 1px; }
   .mt-view { flex: 1; min-width: 0; height: 100%; overflow: hidden; }
   .mt-track { display: flex; height: 100%; transition: transform .35s cubic-bezier(.22,.8,.3,1); }
-  .mt-page { flex: 0 0 100%; display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 210px)); grid-auto-rows: var(--alto);
-    gap: 14px; justify-content: center; align-content: start; padding: 3px; }
+  .mt-page { flex: 0 0 100%; display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 200px)); grid-auto-rows: var(--alto);
+    column-gap: 12px; row-gap: 32px; justify-content: center; align-content: start; padding: 26px 8px 8px; }
+  .mt-zona {
+    position: relative; margin: -24px -5px -6px; border-radius: 16px; pointer-events: none;
+    background: color-mix(in srgb, var(--c) 17%, #fff); border: 1.5px solid color-mix(in srgb, var(--c) 60%, #fff);
+  }
+  .mt-zona b { position: absolute; top: 4px; left: 12px; right: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    font-size: 11.5px; letter-spacing: .05em; text-transform: uppercase; color: color-mix(in srgb, var(--c) 45%, #000); }
+  .mt-zona.pulso { animation: mt-pulso 1.4s ease-out; }
+  @keyframes mt-pulso { 0%, 45% { box-shadow: 0 0 0 5px var(--c); } 100% { box-shadow: 0 0 0 0 transparent; } }
   @media (prefers-reduced-motion: reduce) { .mt-track { transition: none; } }
   .mt-arrow {
-    flex: 0 0 64px; height: min(260px, 45vh); border-radius: 32px; cursor: pointer; display: flex; align-items: center; justify-content: center;
+    flex: 0 0 48px; height: min(260px, 45vh); border-radius: 24px; cursor: pointer; display: flex; align-items: center; justify-content: center;
     background: #fff; border: 1px solid #cdd1d8; color: var(--blue); box-shadow: 0 4px 14px rgba(16,24,40,0.10);
     transition: background .15s, color .15s, border-color .15s, box-shadow .15s;
   }
-  .mt-arrow svg { width: 44px; height: 44px; }
+  .mt-arrow svg { width: 36px; height: 36px; }
   .mt-arrow:hover { background: var(--blue); border-color: var(--blue); color: #fff; box-shadow: 0 8px 22px rgba(26,95,168,0.32); }
   .mt-arrow:focus-visible { outline: 2px solid rgba(26,111,209,0.6); outline-offset: 3px; }
   .mt-arrow:disabled { visibility: hidden; }
@@ -621,7 +638,7 @@
   .mt-dots button { width: 10px; height: 10px; padding: 0; border: 0; border-radius: 6px; background: var(--border); cursor: pointer; transition: width .2s; }
   .mt-dots button[aria-current="true"] { width: 30px; background: var(--blue); }
   .mt-home-tile {
-    display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 8px; padding: 10px;
+    position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 8px; padding: 10px;
     min-height: 0; overflow: hidden; background: #fff; border: 1px solid #cdd1d8; border-radius: 14px; text-decoration: none; color: var(--text);
     box-shadow: 0 1px 2px rgba(16,24,40,0.06); transition: box-shadow .12s, border-color .12s;
   }
@@ -640,10 +657,13 @@
     .ini-head h1 { font-size: 20px; }
     .ini-head p { font-size: 12.5px; }
     .ini-btn { padding: 0 10px; font-size: 13px; white-space: nowrap; }
-    .mt-pager { gap: 6px; }
+    .mt-pager { gap: 6px; flex-wrap: wrap; align-content: stretch; }
+    .mt-cats { flex: 0 0 100%; align-self: auto; flex-direction: row; justify-content: flex-start; overflow-x: auto; margin: 0; padding-bottom: 4px; }
+    .mt-cats button { width: auto; white-space: nowrap; }
+    .mt-view { flex: 1 1 0; height: calc(100% - 50px); }
     .mt-arrow { flex-basis: 34px; border-radius: 17px; }
     .mt-arrow svg { width: 24px; height: 24px; }
-    .mt-page { gap: 8px; }
+    .mt-page { column-gap: 8px; padding-left: 6px; padding-right: 6px; }
   }
 
 
@@ -8311,16 +8331,12 @@ const MT_CATEGORIES = [
       { href: '/control_vehicular/', color: '#3fb950', icon: '<rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/>', name: 'Control Vehicular', desc: 'Combustible, mantenimientos, kilometraje & gastos del vehículo · calendario y análisis' },
       { href: '/registro_por_voz/', color: '#f85149', icon: '<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v1a7 7 0 0 0 14 0v-1"/><line x1="12" y1="18" x2="12" y2="22"/><line x1="8" y1="22" x2="16" y2="22"/>', name: 'Registro por Voz', desc: 'Dicta valor, suplidor y descripción · copia a Excel' },
     ] },
-  { id: 'drenajes', name: 'Drenajes y Tuberías', color: '#38bdf8',
-    icon: '<path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>',
-    tools: [
-      { href: '/drenaje_pendiente_desnivel', color: '#38bdf8', icon: '<path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>', name: 'Pendiente y Desnivel de Drenaje', desc: 'Slider de pendiente & posición · Desnivel en cualquier punto' },
-      { href: '/simulador_caudales_tuberias', color: '#38bdf8', icon: '<path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>', name: 'Simulador de Caudales (Beta)', desc: 'Manning · tramos con tuberías en paralelo · catálogo comercial · animación de flujo y desborde' },
-    ] },
   { id: 'hidraulica', name: 'Hidráulica', color: '#0ea5e9',
     icon: '<rect x="6" y="2" width="12" height="18" rx="6"/><path d="M6 13h12M9 22h6"/>',
     tools: [
       { href: '/laboratorio_hidraulico', color: '#0ea5e9', icon: '<rect x="6" y="2" width="12" height="18" rx="6"/><path d="M6 13h12M9 22h6"/>', name: 'Laboratorio Hidráulico (Beta)', desc: 'Tanque de presión, bombas, válvulas y compresor hidráulico · PSI, caudal y consumo' },
+      { href: '/drenaje_pendiente_desnivel', color: '#38bdf8', icon: '<path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>', name: 'Pendiente y Desnivel de Drenaje', desc: 'Slider de pendiente & posición · Desnivel en cualquier punto' },
+      { href: '/simulador_caudales_tuberias', color: '#38bdf8', icon: '<path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>', name: 'Simulador de Caudales (Beta)', desc: 'Manning · tramos con tuberías en paralelo · catálogo comercial · animación de flujo y desborde' },
     ] },
   { id: 'topografia', name: 'Topografía', color: '#2dd4bf',
     icon: '<circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4M5 5l3 3M16 16l3 3M19 5l-3 3M8 16l-3 3"/>',
@@ -12447,32 +12463,70 @@ document.addEventListener('DOMContentLoaded', function() {
     $('mt-prev').disabled = mtPag === 0; $('mt-next').disabled = mtPag === mtTotal - 1;
     [...$('mt-track').children].forEach((p, i) => { p.inert = i !== mtPag; });
     [...$('mt-dots').children].forEach((d, i) => d.setAttribute('aria-current', i === mtPag));
+    const aqui = new Set((mtPaginas[mtPag] || { zonas: [] }).zonas.map(z => z.c.id));
+    [...$('mt-cats').children].forEach(b => b.classList.toggle('aqui', aqui.has(b.dataset.cat)));
   }
+  // Cada categoría es un bloque rectangular; se acomodan en orden en el primer hueco libre de las páginas
+  function mtAcomodar(cols, filas) {
+    const paginas = [];
+    MT_CATEGORIES.forEach(c => {
+      for (let i = 0; i < c.tools.length; i += cols * filas) {
+        const tools = c.tools.slice(i, i + cols * filas);
+        const w = Math.min(tools.length, cols), h = Math.ceil(tools.length / w);
+        let puesto = false;
+        for (let p = 0; !puesto; p++) {
+          const pg = paginas[p] || (paginas[p] = { ocup: new Set(), zonas: [] });
+          for (let y = 0; y + h <= filas && !puesto; y++) for (let x = 0; x + w <= cols && !puesto; x++) {
+            let libre = true;
+            for (let dy = 0; dy < h; dy++) for (let dx = 0; dx < w; dx++) if (pg.ocup.has((y + dy) * cols + x + dx)) libre = false;
+            if (!libre) continue;
+            for (let dy = 0; dy < h; dy++) for (let dx = 0; dx < w; dx++) pg.ocup.add((y + dy) * cols + x + dx);
+            pg.zonas.push({ c, tools, x, y, w, h }); puesto = true;
+          }
+        }
+      }
+    });
+    return paginas;
+  }
+  let mtPaginas = [];
+  const CORTOS = { analisis3d: 'Análisis 3D', maquinaria: 'Simuladores' };   // títulos para bloques de 1 columna
   function mtPintar() {
     const view = $('mt-view'), W = view.clientWidth, H = view.clientHeight, movil = window.innerWidth < 700;
     if (!W || !H) return;
-    const cols = movil ? 2 : Math.max(W >= 860 ? 6 : 3, Math.min(7, Math.floor((W + 14) / 204)));
-    const filas = Math.max(3, Math.floor((H + 14) / (movil ? 172 : 214)));
-    const alto = Math.max(118, Math.min(movil ? 180 : 210, Math.floor((H - 6 - (filas - 1) * (movil ? 8 : 14)) / filas)));
-    const tools = MT_CATEGORIES.flatMap(c => c.tools), porPag = cols * filas;
-    const tile = t => '<a class="mt-home-tile" href="' + t.href + '" target="_blank" rel="noopener" title="' + esc(t.desc) + '">' +
+    const cols = movil ? 2 : Math.max(W >= 860 ? 6 : 3, Math.min(7, Math.floor((W - 4) / 212)));
+    const filas = Math.max(3, Math.floor((H - 2) / (movil ? 190 : 240)));
+    const alto = Math.max(104, Math.min(movil ? 170 : 200, Math.floor((H - 34 - (filas - 1) * 32) / filas)));
+    const tile = (t, col, fila) => '<a class="mt-home-tile" style="grid-column:' + col + ';grid-row:' + fila + '" href="' + t.href + '" target="_blank" rel="noopener" title="' + esc(t.desc) + '">' +
       '<span class="mt-home-ico"><svg viewBox="0 0 24 24" fill="none" stroke="' + t.color + '" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + t.icon + '</svg></span>' +
       '<strong>' + esc(t.name) + '</strong><span class="d">' + esc(t.desc) + '</span></a>';
-    mtTotal = Math.ceil(tools.length / porPag);
+    mtPaginas = mtAcomodar(cols, filas);
+    mtTotal = mtPaginas.length;
     let html = '', dots = '';
-    for (let i = 0; i < mtTotal; i++) {
-      html += '<div class="mt-page' + (movil || alto < 170 ? ' bajo' : '') + '" style="--cols:' + cols + ';--alto:' + alto + 'px">' + tools.slice(i * porPag, (i + 1) * porPag).map(tile).join('') + '</div>';
+    mtPaginas.forEach((pg, i) => {
+      html += '<div class="mt-page' + (movil || alto < 170 ? ' bajo' : '') + '" style="--cols:' + cols + ';--alto:' + alto + 'px">' +
+        pg.zonas.map(z => '<div class="mt-zona" data-cat="' + z.c.id + '" style="--c:' + z.c.color + ';grid-column:' + (z.x + 1) + ' / span ' + z.w + ';grid-row:' + (z.y + 1) + ' / span ' + z.h + '"><b title="' + esc(z.c.name) + '">' + esc(z.w === 1 && CORTOS[z.c.id] || z.c.name) + '</b></div>' +
+          z.tools.map((t, k) => tile(t, z.x + 1 + k % z.w, z.y + 1 + Math.floor(k / z.w))).join('')).join('') + '</div>';
       if (mtTotal > 1) dots += '<button type="button" aria-label="Página ' + (i + 1) + '" data-p="' + i + '"></button>';
-    }
+    });
     $('mt-track').innerHTML = html; $('mt-dots').innerHTML = dots;
     mtIr(mtPag);
+  }
+  // Panel de categorías: salta a la página donde está y la resalta
+  function mtCategoria(id) {
+    const p = mtPaginas.findIndex(pg => pg.zonas.some(z => z.c.id === id));
+    if (p < 0) return;
+    mtIr(p);
+    const z = $('mt-track').children[p].querySelector('.mt-zona[data-cat="' + id + '"]');
+    z.classList.remove('pulso'); void z.offsetWidth; z.classList.add('pulso');
   }
   function verMultiTools(ver) {
     const mt = $('ini-mt');
     if (ver && !mt.childElementCount) {
-      mt.innerHTML = '<div class="mt-pager"><button type="button" class="mt-arrow" id="mt-prev" aria-label="Página anterior">' + flecha('M15 4l-8 8 8 8') + '</button>' +
+      mt.innerHTML = '<div class="mt-pager"><nav class="mt-cats" id="mt-cats" aria-label="Categorías">' +
+        MT_CATEGORIES.map(c => '<button type="button" data-cat="' + c.id + '" style="--c:' + c.color + '">' + esc(c.name) + '<small>' + c.tools.length + '</small></button>').join('') + '</nav><button type="button" class="mt-arrow" id="mt-prev" aria-label="Página anterior">' + flecha('M15 4l-8 8 8 8') + '</button>' +
         '<div class="mt-view" id="mt-view"><div class="mt-track" id="mt-track"></div></div>' +
         '<button type="button" class="mt-arrow" id="mt-next" aria-label="Página siguiente">' + flecha('M9 4l8 8-8 8') + '</button></div><div class="mt-dots" id="mt-dots"></div>';
+      $('mt-cats').onclick = e => { const b = e.target.closest('button'); if (b) mtCategoria(b.dataset.cat); };
       $('mt-prev').onclick = () => mtIr(mtPag - 1);
       $('mt-next').onclick = () => mtIr(mtPag + 1);
       $('mt-dots').onclick = e => { if (e.target.dataset.p) mtIr(+e.target.dataset.p); };
