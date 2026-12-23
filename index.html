@@ -599,26 +599,51 @@
   #ini-btn-mt { margin-left: auto; }
   .ini-head .ini-close { margin-left: 0; }
   #ini-mt-volver { margin-left: auto; }
-  .mt-home-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 16px; margin-bottom: 30px; }
-  .mt-home-tile {
-    display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; padding: 22px 14px 18px;
-    background: #fff; border: 1px solid #cdd1d8; border-radius: 14px; text-decoration: none; color: var(--text);
-    box-shadow: 0 1px 2px rgba(16,24,40,0.06); transition: transform .12s, box-shadow .12s, border-color .12s;
+  .ini-wrap.mt { max-width: none; height: 100%; display: flex; flex-direction: column; padding: 18px 16px 12px; }
+  .ini-wrap.mt .ini-head { margin-bottom: 14px; flex-shrink: 0; }
+  #ini-mt { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .mt-pager { flex: 1; min-height: 0; display: flex; align-items: center; gap: 14px; }
+  .mt-view { flex: 1; min-width: 0; height: 100%; overflow: hidden; }
+  .mt-track { display: flex; height: 100%; transition: transform .35s cubic-bezier(.22,.8,.3,1); }
+  .mt-page { flex: 0 0 100%; display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 210px)); grid-auto-rows: var(--alto);
+    gap: 14px; justify-content: center; align-content: start; padding: 3px; }
+  @media (prefers-reduced-motion: reduce) { .mt-track { transition: none; } }
+  .mt-arrow {
+    flex: 0 0 64px; height: min(260px, 45vh); border-radius: 32px; cursor: pointer; display: flex; align-items: center; justify-content: center;
+    background: #fff; border: 1px solid #cdd1d8; color: var(--blue); box-shadow: 0 4px 14px rgba(16,24,40,0.10);
+    transition: background .15s, color .15s, border-color .15s, box-shadow .15s;
   }
-  .mt-home-tile:hover { transform: translateY(-2px); border-color: var(--blue); box-shadow: 0 6px 16px rgba(16,24,40,0.12); }
-  .mt-home-tile:focus-visible { outline: 2px solid rgba(26,111,209,0.6); outline-offset: 2px; }
-  .mt-home-ico { width: 76px; height: 76px; border-radius: 18px; background: #1b2430; display: flex; align-items: center; justify-content: center; }
+  .mt-arrow svg { width: 44px; height: 44px; }
+  .mt-arrow:hover { background: var(--blue); border-color: var(--blue); color: #fff; box-shadow: 0 8px 22px rgba(26,95,168,0.32); }
+  .mt-arrow:focus-visible { outline: 2px solid rgba(26,111,209,0.6); outline-offset: 3px; }
+  .mt-arrow:disabled { visibility: hidden; }
+  .mt-dots { display: flex; justify-content: center; gap: 10px; padding-top: 10px; flex-shrink: 0; min-height: 22px; }
+  .mt-dots button { width: 10px; height: 10px; padding: 0; border: 0; border-radius: 6px; background: var(--border); cursor: pointer; transition: width .2s; }
+  .mt-dots button[aria-current="true"] { width: 30px; background: var(--blue); }
+  .mt-home-tile {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 8px; padding: 10px;
+    min-height: 0; overflow: hidden; background: #fff; border: 1px solid #cdd1d8; border-radius: 14px; text-decoration: none; color: var(--text);
+    box-shadow: 0 1px 2px rgba(16,24,40,0.06); transition: box-shadow .12s, border-color .12s;
+  }
+  .mt-home-tile:hover { border-color: var(--blue); box-shadow: 0 6px 16px rgba(16,24,40,0.14); }
+  .mt-home-tile:focus-visible { outline: 2px solid rgba(26,111,209,0.6); outline-offset: -3px; }
+  .mt-home-ico { flex-shrink: 0; width: 76px; height: 76px; border-radius: 18px; background: #1b2430; display: flex; align-items: center; justify-content: center; }
   .mt-home-ico svg { width: 42px; height: 42px; }
-  .mt-home-tile strong { font-size: 15px; font-weight: 600; line-height: 1.25; }
-  .mt-home-tile span.d { font-size: 12.5px; color: var(--muted); line-height: 1.35; }
+  .mt-home-tile strong { font-size: 14.5px; font-weight: 600; line-height: 1.2; }
+  .mt-home-tile span.d { font-size: 12px; color: var(--muted); line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .mt-page.bajo .mt-home-ico { width: 56px; height: 56px; border-radius: 14px; }
+  .mt-page.bajo .mt-home-ico svg { width: 32px; height: 32px; }
+  .mt-page.bajo span.d { display: none; }
   @media (max-width: 560px) {
     .ini-wrap { padding: 20px 14px 30px; }
     .ini-head { gap: 8px; }
     .ini-head h1 { font-size: 20px; }
     .ini-head p { font-size: 12.5px; }
     .ini-btn { padding: 0 10px; font-size: 13px; white-space: nowrap; }
-    .mt-home-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-    .mt-home-tile { padding: 14px 8px; }
+    .mt-pager { gap: 6px; }
+    .mt-arrow { flex-basis: 34px; border-radius: 17px; }
+    .mt-arrow svg { width: 24px; height: 24px; }
+    .mt-page { gap: 8px; }
   }
 
 
@@ -12413,21 +12438,65 @@ document.addEventListener('DOMContentLoaded', function() {
     }
   }
   function cerrar() { $('inicio-app').classList.remove('open'); }
-  // Vista Multi-Tools: todas las herramientas de MT_CATEGORIES en botones grandes
+  // Vista Multi-Tools: rejilla a todo el ancho, por páginas (7×3 como máximo de columnas, 3 filas o más)
+  let mtPag = 0, mtTotal = 1;
+  const flecha = d => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + d + '"/></svg>';
+  function mtIr(n) {
+    mtPag = Math.max(0, Math.min(mtTotal - 1, n));
+    $('mt-track').style.transform = 'translateX(' + (-100 * mtPag) + '%)';
+    $('mt-prev').disabled = mtPag === 0; $('mt-next').disabled = mtPag === mtTotal - 1;
+    [...$('mt-track').children].forEach((p, i) => { p.inert = i !== mtPag; });
+    [...$('mt-dots').children].forEach((d, i) => d.setAttribute('aria-current', i === mtPag));
+  }
+  function mtPintar() {
+    const view = $('mt-view'), W = view.clientWidth, H = view.clientHeight, movil = window.innerWidth < 700;
+    if (!W || !H) return;
+    const cols = movil ? 2 : Math.max(W >= 860 ? 6 : 3, Math.min(7, Math.floor((W + 14) / 204)));
+    const filas = Math.max(3, Math.floor((H + 14) / (movil ? 172 : 214)));
+    const alto = Math.max(118, Math.min(movil ? 180 : 210, Math.floor((H - 6 - (filas - 1) * (movil ? 8 : 14)) / filas)));
+    const tools = MT_CATEGORIES.flatMap(c => c.tools), porPag = cols * filas;
+    const tile = t => '<a class="mt-home-tile" href="' + t.href + '" target="_blank" rel="noopener" title="' + esc(t.desc) + '">' +
+      '<span class="mt-home-ico"><svg viewBox="0 0 24 24" fill="none" stroke="' + t.color + '" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + t.icon + '</svg></span>' +
+      '<strong>' + esc(t.name) + '</strong><span class="d">' + esc(t.desc) + '</span></a>';
+    mtTotal = Math.ceil(tools.length / porPag);
+    let html = '', dots = '';
+    for (let i = 0; i < mtTotal; i++) {
+      html += '<div class="mt-page' + (movil || alto < 170 ? ' bajo' : '') + '" style="--cols:' + cols + ';--alto:' + alto + 'px">' + tools.slice(i * porPag, (i + 1) * porPag).map(tile).join('') + '</div>';
+      if (mtTotal > 1) dots += '<button type="button" aria-label="Página ' + (i + 1) + '" data-p="' + i + '"></button>';
+    }
+    $('mt-track').innerHTML = html; $('mt-dots').innerHTML = dots;
+    mtIr(mtPag);
+  }
   function verMultiTools(ver) {
     const mt = $('ini-mt');
     if (ver && !mt.childElementCount) {
-      mt.innerHTML = MT_CATEGORIES.map(c => '<div class="ini-sec">' + esc(c.name) + '</div><div class="mt-home-grid">' +
-        c.tools.map(t => '<a class="mt-home-tile" href="' + t.href + '" target="_blank" rel="noopener">' +
-          '<span class="mt-home-ico"><svg viewBox="0 0 24 24" fill="none" stroke="' + t.color + '" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + t.icon + '</svg></span>' +
-          '<strong>' + esc(t.name) + '</strong><span class="d">' + esc(t.desc) + '</span></a>').join('') + '</div>').join('');
+      mt.innerHTML = '<div class="mt-pager"><button type="button" class="mt-arrow" id="mt-prev" aria-label="Página anterior">' + flecha('M15 4l-8 8 8 8') + '</button>' +
+        '<div class="mt-view" id="mt-view"><div class="mt-track" id="mt-track"></div></div>' +
+        '<button type="button" class="mt-arrow" id="mt-next" aria-label="Página siguiente">' + flecha('M9 4l8 8-8 8') + '</button></div><div class="mt-dots" id="mt-dots"></div>';
+      $('mt-prev').onclick = () => mtIr(mtPag - 1);
+      $('mt-next').onclick = () => mtIr(mtPag + 1);
+      $('mt-dots').onclick = e => { if (e.target.dataset.p) mtIr(+e.target.dataset.p); };
+      // deslizar con el dedo
+      let x0 = null;
+      $('mt-view').addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, { passive: true });
+      $('mt-view').addEventListener('touchend', e => { if (x0 === null) return; const d = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(d) > 50) mtIr(mtPag + (d < 0 ? 1 : -1)); }, { passive: true });
+      // el navegador no debe desplazar la ventana recortada al enfocar con el teclado
+      $('mt-view').addEventListener('scroll', () => { $('mt-view').scrollLeft = 0; });
     }
     mt.hidden = !ver; $('ini-principal').hidden = ver;
+    document.querySelector('#inicio-app .ini-wrap').classList.toggle('mt', ver);
     $('ini-btn-mt').hidden = ver; $('ini-mt-volver').hidden = !ver;
     $('ini-titulo').innerHTML = 'Porti<span>CAD</span> ' + (ver ? 'Multi-Tools' : '2D');
     $('ini-sub').textContent = ver ? 'Elige una herramienta (se abre en otra pestaña)' : 'Elige cómo empezar';
     $('inicio-app').scrollTop = 0;
+    if (ver) { mtPag = 0; mtPintar(); }
   }
+  window.addEventListener('resize', () => { if ($('inicio-app').classList.contains('open') && !$('ini-mt').hidden) mtPintar(); });
+  document.addEventListener('keydown', ev => {
+    if (!$('inicio-app').classList.contains('open') || $('ini-mt').hidden) return;
+    if (ev.key === 'ArrowRight') { ev.preventDefault(); mtIr(mtPag + 1); }
+    if (ev.key === 'ArrowLeft') { ev.preventDefault(); mtIr(mtPag - 1); }
+  });
   $('ini-btn-mt').onclick = () => verMultiTools(true);
   $('ini-mt-volver').onclick = () => verMultiTools(false);
   window.inicioCerrar = cerrar;
