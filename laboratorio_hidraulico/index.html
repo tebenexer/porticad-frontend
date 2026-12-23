@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Laboratorio Hidráulico — PortiCAD Multi-Tools</title>
+<link rel="icon" href="/favicon.png" type="image/png" />
+<style>
+:root{--bg:#10151c;--panel:#171e28;--panel2:#1f2835;--line:#2e3a4b;--ink:#e6edf6;--muted:#93a4b8;--blue:#58a6ff;--green:#3fb950;--amber:#e2b04a;--red:#f85149;--canvas:#04290D;--mono:Consolas,'Courier New',monospace}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:13px/1.4 system-ui,'Segoe UI',sans-serif;overflow:hidden}
+#app{display:grid;height:100%;grid-template:auto minmax(0,1fr)/196px minmax(0,1fr) 300px;grid-template-areas:"top top top" "left mid right"}
+header{grid-area:top;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:7px 12px;background:var(--panel);border-bottom:1px solid var(--line)}
+header a{color:var(--blue);text-decoration:none;font-weight:700}
+h1{font-size:14px;margin:0 12px 0 0;font-weight:600}
+button,select,input,textarea{font:inherit;color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:5px;padding:4px 9px}
+button{cursor:pointer}button:hover{border-color:var(--blue)}
+button.on{background:#1f4f8f;border-color:var(--blue)}
+.clock{font-family:var(--mono);color:var(--amber);min-width:86px}
+.sp{margin-left:auto}
+#left{grid-area:left;background:var(--panel);border-right:1px solid var(--line);overflow-y:auto;padding:8px}
+#right{grid-area:right;background:var(--panel);border-left:1px solid var(--line);overflow-y:auto;padding:10px}
+h3{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:12px 0 6px}
+h3:first-child{margin-top:0}
+.pz{display:block;width:100%;text-align:left;margin-bottom:4px;cursor:grab;touch-action:none}
+#mid{grid-area:mid;display:grid;grid-template-rows:minmax(0,1fr) auto;min-width:0;min-height:0}
+#boardwrap{position:relative;min-height:0;background:var(--canvas)}
+canvas{display:block;width:100%;height:100%}
+#board{touch-action:none}
+#hint{position:absolute;left:10px;bottom:8px;color:#bfe3c6;font-size:12px;pointer-events:none;text-shadow:0 0 4px #000}
+#warn{position:absolute;left:10px;top:8px;right:10px;pointer-events:none}
+#warn div{display:inline-block;background:#4a1d1b;border:1px solid var(--red);border-radius:5px;padding:3px 8px;margin:0 6px 6px 0}
+#charts{height:210px;border-top:1px solid var(--line);background:var(--panel)}
+#charts.hide{display:none}
+.f{display:grid;grid-template-columns:1fr 112px;gap:6px;align-items:center;margin-bottom:5px}
+.f input,.f select{width:100%;padding:3px 6px}
+.f label{color:var(--muted)}
+.full{width:100%;margin-bottom:6px}
+input[type=range]{width:100%;padding:0}
+dl{display:grid;grid-template-columns:1fr auto;gap:2px 8px;margin:6px 0}
+dt{color:var(--muted)}dd{margin:0;font-family:var(--mono);text-align:right}
+.note{color:var(--muted);font-size:12px}
+.row{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+@media(max-width:900px){#app{grid-template:auto 62vh auto auto/1fr;grid-template-areas:"top" "mid" "left" "right";height:auto}html,body{overflow:auto}}
+</style>
+<script src="/analytics.js" defer></script>
+</head>
+<body>
+<div id="app">
+<header>
+  <a href="/">PortiCAD</a><span class="note">›  Multi-Tools ›</span><h1>Laboratorio Hidráulico (Beta)</h1>
+  <button id="play">▶ Simular</button>
+  <select id="speed" title="Velocidad del tiempo"><option value="1">1×</option><option value="5" selected>5×</option><option value="20">20×</option><option value="60">60×</option></select>
+  <button id="reset" title="Vuelve el tiempo a cero">⟲ Reiniciar</button>
+  <span class="clock" id="clock">00:00:00</span>
+  <select id="tpl"><option value="">Montajes…</option><option value="basico">Sistema básico</option><option value="compresor">Con compresor hidráulico</option><option value="vacio">Pizarra vacía</option></select>
+  <button id="undo" title="Ctrl+Z">↶ Deshacer</button>
+  <span class="sp"></span>
+  <button id="chbtn" class="on">Gráficas</button>
+  <button id="csv">CSV</button>
+  <button id="save">Guardar</button>
+  <button id="load">Abrir</button><input type="file" id="file" accept=".json" hidden>
+</header>
+<aside id="left"></aside>
+<main id="mid">
+  <div id="boardwrap"><canvas id="board"></canvas><div id="warn"></div><div id="hint"></div></div>
+  <div id="charts"><canvas id="chart"></canvas></div>
+</main>
+<aside id="right"></aside>
+</div>
+<script id="engine">
+/* ===== Motor: unidades internas psi, GPM, galones US ===== */
+const ATM=14.7, PSI_M=1.422, W_GPMPSI=0.4352, GAL_L=3.78541;
+const F=(k,l,v,o)=>Object.assign({k,l,v},o||{});
+const port=(x,y,g,kind)=>({x,y,g:g||0,kind:kind||'w'});
+const TYPES={
+ cisterna:{n:'Cisterna',cat:'Fuentes',w:90,h:80,ports:[port(45,20,0)],p:[F('cap','Capacidad (gal)',1000),F('nivel','Nivel inicial (%)',80),F('altura','Altura del agua (m)',1.5),F('repo','Reposición (GPM)',10)]},
+ bomba:{n:'Bomba',cat:'Bombeo',w:96,h:66,ports:[port(-48,8,0),port(48,-12,1)],p:[F('modo','Control','presostato',{o:{presostato:'Por presostato',siempre:'Siempre encendida',apagada:'Apagada'}}),F('hp','Motor (HP)',1),F('pmax','Presión a cero flujo (PSI)',65),F('qmax','Caudal máximo (GPM)',30),F('rpm','Velocidad (%)',100),F('eta','Eficiencia bomba (%)',60),F('etam','Eficiencia motor (%)',75),F('volt','Voltaje (V)',230),F('fases','Fases','1',{o:{1:'Monofásica',3:'Trifásica'}}),F('fp','Factor de potencia',0.85)]},
+ compresor:{n:'Compresor hidráulico',cat:'Bombeo',w:120,h:70,ports:[port(-60,0,0),port(60,0,1,'a')],p:[F('dm','Ø pistón motriz (pulg)',4),F('da','Ø pistón de aire (pulg)',3),F('carrera','Carrera (pulg)',8),F('cv','Paso de agua (Cv)',2),F('etav','Rendimiento volumétrico (%)',80),F('activo','Activo','si',{o:{si:'Sí',no:'No'}})]},
+ tanque:{n:'Tanque de presión',cat:'Almacenamiento',w:104,h:170,ports:[port(-52,70,0),port(52,70,0),port(0,-85,1,'a')],p:[F('vol','Capacidad (gal)',44),F('pc','Precarga de aire (PSI)',28),F('n','Aire: exponente n',1.2,{help:'1.0 lento (isotérmico) · 1.4 rápido (adiabático)'}),F('pmaxt','Presión máx. de trabajo (PSI)',100),F('cv','Paso de la conexión (Cv)',20),F('agua0','Agua inicial (gal)',0)]},
+ bola:{n:'Válvula de paso',cat:'Válvulas',w:60,h:40,ports:[port(-30,0,0),port(30,0,1)],p:[F('ap','Apertura (%)',100,{slider:1}),F('cv','Cv abierta',25)]},
+ check:{n:'Válvula check',cat:'Válvulas',w:60,h:40,ports:[port(-30,0,0),port(30,0,1)],p:[F('cv','Cv',25)]},
+ reductora:{n:'Reductora de presión',cat:'Válvulas',w:60,h:44,ports:[port(-30,0,0),port(30,0,1)],p:[F('set','Presión de salida (PSI)',35),F('cv','Cv',12)]},
+ alivio:{n:'Válvula de alivio',cat:'Válvulas',w:44,h:48,ports:[port(0,24,0)],p:[F('set','Abre a (PSI)',75),F('cv','Cv',10)]},
+ temporizada:{n:'Válvula temporizada',cat:'Válvulas',w:60,h:44,ports:[port(-30,0,0),port(30,0,1)],p:[F('ton','Abierta (s)',20),F('toff','Cerrada (s)',40),F('cv','Cv',10)]},
+ tee:{n:'Tee',cat:'Conexiones',w:36,h:36,ports:[port(-18,0,0),port(18,0,0),port(0,18,0)],p:[]},
+ cruz:{n:'Cruz',cat:'Conexiones',w:36,h:36,ports:[port(-18,0,0),port(18,0,0),port(0,18,0),port(0,-18,0)],p:[]},
+ codo:{n:'Codo',cat:'Conexiones',w:36,h:36,ports:[port(-18,0,0),port(0,18,0)],p:[]},
+ presostato:{n:'Presostato',cat:'Control y medida',w:56,h:56,ports:[port(0,28,0)],p:[F('on','Arranque (PSI)',30,{slider:1,max:150}),F('off','Apagado (PSI)',50,{slider:1,max:150}),F('bomba','Bomba que controla','',{pumps:1})]},
+ manometro:{n:'Manómetro',cat:'Control y medida',w:52,h:52,ports:[port(0,26,0)],p:[F('max','Escala (PSI)',100)]},
+ caudalimetro:{n:'Caudalímetro',cat:'Control y medida',w:60,h:42,ports:[port(-30,0,0),port(30,0,1)],p:[F('cv','Cv',40)]},
+ salida:{n:'Salida de consumo',cat:'Consumo',w:56,h:48,ports:[port(-28,0,0)],p:[F('ap','Apertura (%)',40,{slider:1}),F('cv','Cv abierta',3),F('z','Altura de la salida (m)',0)]},
+ experimental:{n:'Pieza experimental',cat:'Invento',w:100,h:60,ports:[port(-50,0,0),port(50,0,1)],p:[F('nombre','Nombre','Mi pieza'),F('cv','Paso (Cv)',10),F('dp','Impulso ΔP (PSI)','0',{text:1,help:'Fórmula con: p1, p2 (PSI), q (GPM), t (s), min, max, abs, sqrt, sin. Ej.: -0.05*q*q'}),F('unsentido','Solo un sentido','no',{o:{si:'Sí',no:'No'}}),F('notas','Notas','',{text:1})]}
+};
+const PIPE_P=[F('d','Diámetro (pulg)',1,{o:{0.5:'½',0.75:'¾',1:'1',1.25:'1¼',1.5:'1½',2:'2',3:'3'}}),F('L','Longitud (m)',3),F('C','Rugosidad C (H-W)',140)];
+const FORM_OK=/^(?:\s|\d+(?:\.\d+)?|[-+*/(),]|\*\*|(?:p1|p2|q|t|min|max|abs|sqrt|sin)(?![A-Za-z0-9_]))*$/;
+const fcache={};
+function formula(src){
+  if(src in fcache) return fcache[src];
+  let fn=null; const s=String(src).trim()||'0';
+  if(s.length<200 && FORM_OK.test(s)){ try{ fn=new Function('p1','p2','q','t','const {min,max,abs,sqrt,sin}=Math; return ('+s+');'); fn(1,1,1,1);}catch(e){fn=null;} }
+  return fcache[src]=fn;
+}
+const num=(v,d,lo,hi)=>{v=parseFloat(v); if(!isFinite(v))v=d; return Math.min(hi===undefined?1e9:hi,Math.max(lo===undefined?-1e9:lo,v));};
+const orif=(d,cv)=>cv*d/Math.sqrt(Math.abs(d)+0.02);
+const oneway=(d,cv)=>d>0?orif(d,cv):d*1e-7;
+
+function newState(M){
+  const S={t:0,c:{},P:{},pipes:{},hist:[],kwh:0,starts:0,runS:0,out:0,pumped:0,waste:0,hydJ:0,freeW:0,kw:0,qin:0,qout:0,warn:[]};
+  for(const c of M.comps){
+    const s=S.c[c.id]={q:0,on:false,boost:0,P:0};
+    if(c.type==='tanque'){const V=num(c.p.vol,44,1);s.air=(num(c.p.pc,28,0)+ATM)*V/ATM;s.vw=num(c.p.agua0,0,0,V*0.9);s.P=tankP(c,s);}
+    if(c.type==='cisterna') s.gal=num(c.p.cap,1000,1)*num(c.p.nivel,80,0,100)/100;
+    if(c.type==='presostato') s.on=true;
+    if(c.type==='compresor') s.stroke=0;
+  }
+  return S;
+}
+function tankP(c,s){
+  const V=num(c.p.vol,44,1), pc=num(c.p.pc,28,0), n=num(c.p.n,1.2,1,1.4), m0=(pc+ATM)*V/ATM;
+  const va=Math.max(V*0.03,V-s.vw);
+  return (pc+ATM)*Math.pow((s.air/m0)*V/va,n)-ATM;
+}
+function solveLin(A,b){
+  const n=b.length;
+  for(let i=0;i<n;i++){
+    let m=i; for(let r=i+1;r<n;r++) if(Math.abs(A[r][i])>Math.abs(A[m][i])) m=r;
+    [A[i],A[m]]=[A[m],A[i]]; [b[i],b[m]]=[b[m],b[i]];
+    for(let r=i+1;r<n;r++){const f=A[r][i]/A[i][i]; if(!f)continue; for(let k=i;k<n;k++)A[r][k]-=f*A[i][k]; b[r]-=f*b[i];}
+  }
+  for(let i=n-1;i>=0;i--){for(let k=i+1;k<n;k++)b[i]-=A[i][k]*b[k]; b[i]/=A[i][i];}
+  return b;
+}
+function step(M,S,dt){
+  const by={}; for(const c of M.comps) by[c.id]=c;
+  /* presostatos */
+  const cmd={};
+  for(const c of M.comps) if(c.type==='presostato'){
+    const s=S.c[c.id], on=num(c.p.on,30,0), off=Math.max(num(c.p.off,50,0),on+1);
+    if(s.P<=on) s.on=true; else if(s.P>=off) s.on=false;
+    let b=c.p.bomba&&by[c.p.bomba]?c.p.bomba:(M.comps.find(x=>x.type==='bomba')||{}).id;
+    if(b) cmd[b]=cmd[b]===undefined?s.on:(cmd[b]&&s.on);
+  }
+  /* nodos */
+  const idx={}, keys=[];
+  const node=(cid,pi)=>{const c=by[cid], k=cid+':'+TYPES[c.type].ports[pi].g; if(!(k in idx)){idx[k]=keys.length;keys.push(k);} return idx[k];};
+  for(const c of M.comps) TYPES[c.type].ports.forEach((p,i)=>{if(p.kind==='w')node(c.id,i);});
+  const br=[]; /* [a,b,f] ; a|b = índice o {P} fijo */
+  const add=(a,b,f,set)=>br.push({a,b,f,set});
+  for(const p of M.pipes){
+    if(!by[p.a[0]]||!by[p.b[0]]) continue;
+    if(TYPES[by[p.a[0]].type].ports[p.a[1]].kind!=='w') continue;
+    const d=num(p.p.d,1,0.25), R=0.2083*Math.pow(100/num(p.p.C,140,40,160),1.852)/Math.pow(d,4.8655)*(num(p.p.L,3,0.1)*3.281/100)*0.4335;
+    const K=Math.pow(R,-1/1.852), e=1-1/1.852;
+    add(node(...p.a),node(...p.b),(x,y)=>K*(x-y)/Math.pow(Math.abs(x-y)+0.002,e),q=>{S.pipes[p.id]=q;});
+  }
+  for(const c of M.comps){
+    const s=S.c[c.id], P=c.p, t=c.type;
+    if(t==='cisterna'){
+      const h=num(P.altura,1.5)*PSI_M*(s.gal/num(P.cap,1000,1));
+      const empty=s.gal<=0.01, full=s.gal>=num(P.cap,1000,1);
+      add({P:h},node(c.id,0),(x,y)=>(empty&&x>y)||(full&&x<y)?(x-y)*1e-7:orif(x-y,60),q=>{s.q=q;});
+    } else if(t==='bomba'){
+      const run=P.modo==='siempre'||(P.modo==='presostato'&&!!cmd[c.id]);
+      if(run&&!s.on) S.starts++; s.on=run;
+      const w=num(P.rpm,100,10,120)/100, H0=num(P.pmax,65,1)*w*w, k=num(P.pmax,65,1)/Math.pow(num(P.qmax,30,0.5),2);
+      if(run) add(node(c.id,0),node(c.id,1),(a,b)=>{const d=H0-(b-a); return d>0?d/Math.sqrt(k*(d+0.02))*Math.min(1,Math.max(0,(a+14)/4)):d*1e-6;},q=>{s.q=q;});
+      else add(node(c.id,0),node(c.id,1),(a,b)=>orif(a-b,8),q=>{s.q=q;});
+    } else if(t==='tanque'){
+      const V=num(P.vol,44,1), Pt=tankP(c,s), empty=s.vw<=1e-4, full=s.vw>=V*0.95, cv=num(P.cv,20,0.5);
+      add({P:Pt},node(c.id,0),(x,y)=>(empty&&x>y)||(full&&x<y)?(x-y)*1e-7:orif(x-y,cv),q=>{s.q=-q;});
+    } else if(t==='bola'||t==='temporizada'){
+      let ap=num(P.ap,100,0,100)/100;
+      if(t==='temporizada'){const on=num(P.ton,20,0), off=num(P.toff,40,0); ap=(on+off)>0&&(S.t%(on+off))<on?1:0; s.on=ap>0;}
+      const cv=num(P.cv,25,0.1)*ap*ap;
+      add(node(c.id,0),node(c.id,1),(a,b)=>cv>0?orif(a-b,cv):(a-b)*1e-7,q=>{s.q=q;});
+    } else if(t==='check') add(node(c.id,0),node(c.id,1),(a,b)=>oneway(a-b,num(P.cv,25,0.1)),q=>{s.q=q;});
+    else if(t==='reductora') add(node(c.id,0),node(c.id,1),(a,b)=>oneway(Math.min(a,num(P.set,35,0))-b,num(P.cv,12,0.1)),q=>{s.q=q;});
+    else if(t==='caudalimetro') add(node(c.id,0),node(c.id,1),(a,b)=>orif(a-b,num(P.cv,40,0.1)),q=>{s.q=q;});
+    else if(t==='alivio') add(node(c.id,0),{P:0},(a)=>oneway(a-num(P.set,75,0),num(P.cv,10,0.1)),q=>{s.q=q;});
+    else if(t==='salida'){const cv=num(P.cv,3,0)*num(P.ap,40,0,100)/100, z=num(P.z,0)*PSI_M;
+      add(node(c.id,0),{P:0},(a)=>cv>0?oneway(a-z,cv):0,q=>{s.q=q;});}
+    else if(t==='compresor'){
+      const link=M.pipes.find(p=>(p.a[0]===c.id&&p.a[1]===1)||(p.b[0]===c.id&&p.b[1]===1));
+      const tid=link?(link.a[0]===c.id?link.b[0]:link.a[0]):null, tk=tid&&by[tid]&&by[tid].type==='tanque'?tid:null;
+      const dm=num(P.dm,4,0.5), da=num(P.da,3,0.5), ratio=(dm*dm)/(da*da);
+      const back=tk?tankP(by[tk],S.c[tk])/ratio:0, cv=P.activo==='si'?num(P.cv,2,0):0;
+      s.tk=tk; s.ratio=ratio; s.pairmax=Math.max(0,s.P*ratio);
+      add(node(c.id,0),{P:0},(a)=>cv>0?oneway(a-back,cv):0,q=>{s.q=q;});
+    } else if(t==='experimental'){
+      const fn=formula(P.dp); s.err=!fn;
+      let v=0; if(fn){v=Number(fn(s.p1||0,s.p2||0,s.q,S.t)); if(!isFinite(v))v=0;}
+      s.boost=0.8*s.boost+0.2*Math.max(-500,Math.min(500,v));
+      const cv=num(P.cv,10,0.01), B=s.boost, one=P.unsentido==='si';
+      add(node(c.id,0),node(c.id,1),(a,b)=>one?oneway(a+B-b,cv):orif(a+B-b,cv),q=>{s.q=q;});
+    }
+  }
+  /* Newton amortiguado */
+  const n=keys.length, x=keys.map(k=>S.P[k]||0), G=1e-6;
+  const val=(e,v)=>typeof e==='number'?v[e]:e.P;
+  const res=v=>{const r=v.map(p=>-G*p); for(const b of br){const q=b.f(val(b.a,v),val(b.b,v)); if(typeof b.a==='number')r[b.a]-=q; if(typeof b.b==='number')r[b.b]+=q;} return r;};
+  const norm=r=>r.reduce((a,b)=>a+b*b,0);
+  /* Levenberg-Marquardt: robusto ante válvulas que se cierran (conductancia casi nula) */
+  let r=res(x), nr=norm(r);
+  const newton=()=>{ let lam=1e-6;
+  for(let it=0;it<200&&nr>1e-8;it++){
+    const J=[]; for(let i=0;i<n;i++){J.push(new Array(n).fill(0)); J[i][i]=-G-lam;}
+    for(const b of br){
+      const a=val(b.a,x), c=val(b.b,x), h=1e-6, q=b.f(a,c);
+      const da=(b.f(a+h,c)-b.f(a-h,c))/(2*h), dc=(b.f(a,c+h)-b.f(a,c-h))/(2*h);
+      if(typeof b.a==='number'){J[b.a][b.a]-=da; if(typeof b.b==='number')J[b.a][b.b]-=dc;}
+      if(typeof b.b==='number'){J[b.b][b.b]+=dc; if(typeof b.a==='number')J[b.b][b.a]+=da;}
+    }
+    const dx=solveLin(J,r.map(v=>-v)), y=x.map((v,i)=>v+Math.max(-60,Math.min(60,dx[i]))), ry=res(y), ny=norm(ry);
+    if(ny<nr){y.forEach((v,i)=>x[i]=v); r=ry; nr=ny; lam=Math.max(1e-9,lam/10);}
+    else{lam*=10; if(lam>1e9)break;}
+  }
+  };
+  /* respaldo: balancear nodo por nodo (bisección) y volver a Newton */
+  const barrido=()=>{ for(let i=0;i<n;i++){
+    const mine=br.filter(b=>b.a===i||b.b===i);
+    const f=p=>{const old=x[i]; x[i]=p; let t=-G*p; for(const b of mine){const q=b.f(val(b.a,x),val(b.b,x)); if(b.a===i)t-=q; if(b.b===i)t+=q;} x[i]=old; return t;};
+    let lo=-100, hi=600; for(let k=0;k<40;k++){const m=(lo+hi)/2; if(f(m)>0)lo=m; else hi=m;} x[i]=(lo+hi)/2;
+  }};
+  newton();
+  for(let t=0;t<12&&nr>1e-4;t++){ barrido(); barrido(); r=res(x); nr=norm(r); newton(); }
+  S.resid=Math.sqrt(nr);
+  keys.forEach((k,i)=>S.P[k]=x[i]);
+  for(const b of br) if(b.set) b.set(b.f(val(b.a,x),val(b.b,x)));
+  /* actualizar estados */
+  let kw=0, qin=0, qout=0, free=0; S.warn=[];
+  for(const c of M.comps){
+    const s=S.c[c.id], P=c.p, t=c.type, nm=TYPES[t].n;
+    const w=TYPES[t].ports.findIndex(p=>p.kind==='w');
+    s.P=w>=0?x[node(c.id,w)]:0;
+    if(t==='tanque'){
+      const V=num(P.vol,44,1);
+      s.vw=Math.max(0,Math.min(V*0.95,s.vw+s.q*dt/60)); s.P=tankP(c,s);
+      if(s.P>num(P.pmaxt,100,1)) S.warn.push('Tanque sobre su presión máxima ('+s.P.toFixed(0)+' PSI)');
+    } else if(t==='cisterna'){
+      s.gal=Math.max(0,Math.min(num(P.cap,1000,1),s.gal+(num(P.repo,10,0)-s.q)*dt/60));
+      if(s.gal<=0.01) S.warn.push('Cisterna vacía');
+    } else if(t==='bomba'){
+      s.p1=x[node(c.id,0)]; s.p2=x[node(c.id,1)]; s.dp=s.p2-s.p1;
+      s.kw=0; s.shaft=0; s.eff=0;
+      if(s.on){
+        const wv=num(P.rpm,100,10,120)/100, pm=num(P.pmax,65,1), qm=num(P.qmax,30,0.5), eta=num(P.eta,60,5,95)/100;
+        const qb=0.6*qm, shb=qb*(pm*0.64)*W_GPMPSI/eta, q=Math.max(0,s.q);
+        s.shaft=shb*wv*wv*wv*(0.45+0.55*q/(qb*wv));
+        s.hyd=Math.max(0,q*s.dp*W_GPMPSI);
+        s.shaft=Math.max(s.shaft,s.hyd/eta);
+        s.eff=s.hyd/s.shaft;
+        s.kw=s.shaft/(num(P.etam,75,10,98)/100)/1000;
+        s.amps=s.kw*1000/(num(P.volt,230,12)*num(P.fp,0.85,0.3,1)*(P.fases==='3'?Math.sqrt(3):1));
+        s.hpreq=s.shaft/745.7;
+        kw+=s.kw; qin+=q; S.pumped+=q*dt/60; S.hydJ+=s.hyd*dt;
+        if(s.hpreq>num(P.hp,1,0.05)*1.15) S.warn.push('Motor sobrecargado: pide '+s.hpreq.toFixed(2)+' HP y es de '+P.hp+' HP');
+        if(s.p1<-11) S.warn.push('La bomba trabaja en seco o cavitando');
+        if(q<0.3) S.warn.push('Bomba encendida sin caudal (se calienta)');
+      }
+    } else if(t==='salida'){ qout+=s.q; S.out+=s.q*dt/60; }
+    else if(t==='alivio'){ if(s.q>0.05){S.warn.push('Válvula de alivio descargando'); S.waste+=s.q*dt/60;} }
+    else if(t==='compresor'){
+      const dm=num(P.dm,4,0.5), da=num(P.da,3,0.5), galm=Math.PI/4*dm*dm*num(P.carrera,8,0.5)/231;
+      S.waste+=Math.max(0,s.q)*dt/60;
+      s.airq=Math.max(0,s.q)*(da*da)/(dm*dm)*num(P.etav,80,5,100)/100; /* gal de aire libre por min */
+      if(s.tk) S.c[s.tk].air+=s.airq*dt/60;
+      s.spm=s.q/galm; s.stroke=(s.stroke+Math.max(0,s.spm)*dt/60)%1;
+      s.pairmax=Math.max(0,s.P*s.ratio);
+    } else if(t==='experimental'){
+      s.p1=x[node(c.id,0)]; s.p2=x[node(c.id,1)];
+      s.w=s.q*s.boost*W_GPMPSI; if(s.w>0.5) free+=s.w;
+      if(s.err) S.warn.push('Fórmula no válida en "'+(P.nombre||nm)+'"');
+    } else if(t==='presostato'){ if(num(P.off,50)<=num(P.on,30)) S.warn.push('Presostato: el apagado debe ser mayor que el arranque'); }
+  }
+  if(free>0) S.warn.push('Una pieza experimental aporta '+free.toFixed(0)+' W que no salen de ninguna fuente: en la realidad necesitaría esa energía');
+  S.kw=kw; S.qin=qin; S.qout=qout; S.freeW=free; S.kwh+=kw*dt/3600; if(kw>0)S.runS+=dt; S.t+=dt;
+}
+</script>
+<script>
+/* ===== Interfaz ===== */
+const $=s=>document.querySelector(s);
+const cv=$('#board'), g=cv.getContext('2d'), ch=$('#chart'), h=ch.getContext('2d');
+let M={comps:[],pipes:[],kwhPrice:12}, S, sel=null, running=false, view={x:0,y:0,z:1}, drag=null, linking=null, mouse={x:0,y:0}, undoS=[], seq=1;
+const newId=()=>'e'+(seq++)+Math.random().toString(36).slice(2,6);
+const mk=(type,x,y,over)=>{const p={}; TYPES[type].p.forEach(f=>p[f.k]=f.v); return {id:newId(),type,x,y,p:Object.assign(p,over||{})};};
+const mkPipe=(a,i,b,j,over)=>{const p={}; PIPE_P.forEach(f=>p[f.k]=f.v); return {id:newId(),a:[a.id,i],b:[b.id,j],p:Object.assign(p,over||{})};};
+function template(name){
+  if(name==='vacio') return {comps:[],pipes:[],kwhPrice:12};
+  const c=mk('cisterna',60,330), b=mk('bomba',220,342), k=mk('check',340,330), t1=mk('tee',430,330), tk=mk('tanque',520,200), t2=mk('tee',610,330), ps=mk('presostato',430,240,{bomba:b.id}), v=mk('bola',700,330), s=mk('salida',810,330);
+  const comps=[c,b,k,t1,tk,t2,ps,v,s], sh={L:1};
+  const pipes=[mkPipe(c,0,b,0,sh),mkPipe(b,1,k,0,sh),mkPipe(k,1,t1,0,sh),mkPipe(t1,1,tk,0,sh),mkPipe(tk,1,t2,0,sh),mkPipe(t1,2,ps,0,sh),mkPipe(t2,1,v,0),mkPipe(v,1,s,0,{L:6,d:0.75})];
+  if(name==='compresor'){
+    const x1=mk('cruz',430,330), x2=mk('cruz',610,330); comps[comps.indexOf(t1)]=x1; comps[comps.indexOf(t2)]=x2; ps.x=610; ps.y=230;
+    const vc=mk('bola',340,200,{ap:100,cv:5}), co=mk('compresor',340,80,{cv:1}); comps.push(vc,co);
+    pipes.splice(0,pipes.length,mkPipe(c,0,b,0,sh),mkPipe(b,1,k,0,sh),mkPipe(k,1,x1,0,sh),mkPipe(x1,1,tk,0,sh),mkPipe(tk,1,x2,0,sh),mkPipe(x2,3,ps,0,sh),mkPipe(x2,1,v,0),mkPipe(v,1,s,0,{L:6,d:0.75}),mkPipe(x1,3,vc,1,{d:0.75}),mkPipe(vc,0,co,0,{d:0.75}),mkPipe(co,1,tk,2));
+  }
+  return {comps,pipes,kwhPrice:12};
+}
+function store(){try{localStorage.setItem('porticad_labh_v1',JSON.stringify(M));}catch(e){}}
+function snapshot(){undoS.push(JSON.stringify(M)); if(undoS.length>60)undoS.shift();}
+function validModel(o){
+  if(!o||!Array.isArray(o.comps)||!Array.isArray(o.pipes)) return null;
+  const ids={};
+  const comps=o.comps.filter(c=>c&&Object.prototype.hasOwnProperty.call(TYPES,c.type)&&/^\w+$/.test(c.id)&&isFinite(c.x)&&isFinite(c.y));
+  comps.forEach(c=>{const p={}; TYPES[c.type].p.forEach(f=>{const v=c.p&&c.p[f.k]; p[f.k]=(typeof v==='number'||typeof v==='string')?v:f.v;}); c.p=p; ids[c.id]=c;});
+  const pipes=o.pipes.filter(p=>p&&/^\w+$/.test(p.id)&&p.a&&p.b&&ids[p.a[0]]&&ids[p.b[0]]&&TYPES[ids[p.a[0]].type].ports[p.a[1]]&&TYPES[ids[p.b[0]].type].ports[p.b[1]]);
+  pipes.forEach(p=>{const q={}; PIPE_P.forEach(f=>{const v=p.p&&p.p[f.k]; q[f.k]=isFinite(parseFloat(v))?v:f.v;}); p.p=q;});
+  return {comps,pipes,kwhPrice:num(o.kwhPrice,12,0)};
+}
+function setModel(m){M=m; sel=null; linking=null; reset(); fit(); panel(); store();}
+function reset(){S=newState(M); step(M,S,0.0001); S.starts=0; for(const k in S.c) if(S.c[k].on===true) S.starts++; S.t=0; S.hist=[]; record();}
+/* añade estados de piezas nuevas sin perder los existentes */
+function sync(){const n=newState(M); for(const c of M.comps) if(!S.c[c.id]) S.c[c.id]=n.c[c.id]; step(M,S,0.0001); store();}
+function record(){
+  const tk=M.comps.find(c=>c.type==='tanque'), m=M.comps.find(c=>c.type==='presostato'||c.type==='manometro');
+  S.hist.push({t:S.t,p:tk?S.c[tk.id].P:(m?S.c[m.id].P:0),qi:S.qin,qo:S.qout,kw:S.kw,air:tk?num(tk.p.vol,44)-S.c[tk.id].vw:0});
+  if(S.hist.length>20000) S.hist.splice(0,S.hist.length-20000);
+}
+/* --- geometría --- */
+const byId=id=>M.comps.find(c=>c.id===id);
+const portPos=(c,i)=>{const t=TYPES[c.type].ports[i]; return {x:c.x+t.x,y:c.y+t.y,kind:t.kind,dx:t.x,dy:t.y};};
+const W=e=>{const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left-view.x)/view.z,y:(e.clientY-r.top-view.y)/view.z};};
+function hitPort(p){for(let i=M.comps.length-1;i>=0;i--){const c=M.comps[i]; for(let j=0;j<TYPES[c.type].ports.length;j++){const q=portPos(c,j); if(Math.hypot(p.x-q.x,p.y-q.y)<8) return {c,j,kind:q.kind};}} return null;}
+function hitComp(p){for(let i=M.comps.length-1;i>=0;i--){const c=M.comps[i],t=TYPES[c.type]; if(Math.abs(p.x-c.x)<=t.w/2&&Math.abs(p.y-c.y)<=t.h/2) return c;} return null;}
+function pipePts(p){
+  const a=portPos(byId(p.a[0]),p.a[1]), b=portPos(byId(p.b[0]),p.b[1]);
+  const out=q=>{const h=Math.abs(q.dx)>Math.abs(q.dy); return h?{x:q.x+Math.sign(q.dx)*14,y:q.y,h:true}:{x:q.x,y:q.y+Math.sign(q.dy||1)*14,h:false};};
+  const A=out(a), B=out(b); let mid;
+  if(A.h&&B.h){const x=(A.x+B.x)/2; mid=[{x,y:A.y},{x,y:B.y}];}
+  else if(!A.h&&!B.h){const y=(A.y+B.y)/2; mid=[{x:A.x,y},{x:B.x,y}];}
+  else mid=[A.h?{x:B.x,y:A.y}:{x:A.x,y:B.y}];
+  return [a,A,...mid,B,b];
+}
+function hitPipe(p){
+  for(const pp of M.pipes){const s=pipePts(pp); for(let i=1;i<s.length;i++){const a=s[i-1],b=s[i],dx=b.x-a.x,dy=b.y-a.y,l=dx*dx+dy*dy; const t=l?Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.y-a.y)*dy)/l)):0; if(Math.hypot(p.x-a.x-t*dx,p.y-a.y-t*dy)<7) return pp;}} return null;
+}
+function fit(){
+  const r=cv.getBoundingClientRect(); if(!M.comps.length){view={x:40,y:40,z:1}; return;}
+  let a=1e9,b=1e9,c=-1e9,d=-1e9; M.comps.forEach(m=>{const t=TYPES[m.type]; a=Math.min(a,m.x-t.w/2); b=Math.min(b,m.y-t.h/2); c=Math.max(c,m.x+t.w/2); d=Math.max(d,m.y+t.h/2);});
+  const z=Math.max(0.35,Math.min(1.5,(r.width-60)/(c-a),(r.height-70)/(d-b)));
+  view={z,x:(r.width-(a+c)*z)/2,y:(r.height-(b+d)*z)/2};
+}
+/* --- dibujo --- */
+function size(c,ctx){const r=c.getBoundingClientRect(), d=window.devicePixelRatio||1; if(c.width!==Math.round(r.width*d)||c.height!==Math.round(r.height*d)){c.width=Math.round(r.width*d); c.height=Math.round(r.height*d);} ctx.setTransform(d,0,0,d,0,0); return r;}
+const txt=(s,x,y,col,sz,al)=>{g.fillStyle=col||'#e6edf6'; g.font=(sz||11)+'px Consolas,monospace'; g.textAlign=al||'center'; g.fillText(s,x,y);};
+const line=(pts,col,w,dash,off)=>{g.strokeStyle=col; g.lineWidth=w; g.setLineDash(dash||[]); g.lineDashOffset=off||0; g.beginPath(); pts.forEach((p,i)=>i?g.lineTo(p.x,p.y):g.moveTo(p.x,p.y)); g.stroke(); g.setLineDash([]);};
+const box=(x,y,w,ht,fill,stroke,r)=>{g.beginPath(); g.roundRect(x,y,w,ht,r||4); g.fillStyle=fill; g.fill(); g.strokeStyle=stroke; g.lineWidth=1.6; g.stroke();};
+const circ=(x,y,r,fill,stroke)=>{g.beginPath(); g.arc(x,y,r,0,7); if(fill){g.fillStyle=fill; g.fill();} if(stroke){g.strokeStyle=stroke; g.lineWidth=1.6; g.stroke();}};
+const flow={}; let phase=0;
+function drawComp(c){
+  const s=S.c[c.id]||{}, t=c.type, T=TYPES[t]; g.save(); g.translate(c.x,c.y);
+  const on=sel===c.id, st=on?'#ffd33d':'#c9d5e3', body='#1b2633';
+  if(t==='tanque'){
+    const V=num(c.p.vol,44,1), f=Math.min(0.95,(s.vw||0)/V), top=-80, H=160, yw=top+H*(1-f);
+    g.save(); g.beginPath(); g.roundRect(-46,top,92,H,30); g.clip();
+    g.fillStyle='#22303f'; g.fillRect(-46,top,92,H);
+    g.fillStyle='#1f6feb'; g.fillRect(-46,yw,92,top+H-yw);
+    const n=Math.min(160,Math.round((s.air||0)*ATM/V*40)), T_=airTemp(c,s), v=Math.sqrt((T_+273)/298);
+    g.fillStyle='rgba(215,238,255,.8)';
+    for(let i=0;i<n;i++){const u=(i*0.6180339)%1, w=(i*0.7548776)%1; const px=-42+84*tri(u+S.t*0.11*v*(1+(i%5)/6)), py=top+4+Math.max(0,yw-top-8)*tri(w+S.t*0.09*v*(1+(i%7)/8)); g.fillRect(px,py,2,2);}
+    line([{x:-46,y:yw},{x:46,y:yw}],'#ff9e64',3);
+    g.restore(); g.beginPath(); g.roundRect(-46,top,92,H,30); g.strokeStyle=st; g.lineWidth=2; g.stroke();
+    txt((s.P||0).toFixed(1)+' PSI',0,-44,'#fff',14); txt(((s.vw||0)).toFixed(1)+' gal',0,62,'#fff'); txt('aire '+(V-(s.vw||0)).toFixed(1),0,-28,'#cfe3ff',10);
+  } else if(t==='bomba'){
+    box(-48,-24,96,48,body,st,10); circ(-16,0,18,s.on?'#1f7a38':'#38414f',st);
+    for(let i=0;i<3;i++){const a=(s.on?phase*3:0)+i*2.094; line([{x:-16,y:0},{x:-16+15*Math.cos(a),y:Math.sin(a)*15}],'#fff',2.5);}
+    txt(c.p.hp+' HP',22,-4); txt(s.on?s.q.toFixed(1)+' GPM':'OFF',22,12,s.on?'#7ee787':'#93a4b8');
+  } else if(t==='cisterna'){
+    const f=(s.gal||0)/num(c.p.cap,1000,1); box(-45,-30,90,70,'#22303f',st); g.fillStyle='#1f6feb'; g.fillRect(-43,38-66*f,86,66*f); txt((s.gal||0).toFixed(0)+' gal',0,8,'#fff');
+  } else if(t==='compresor'){
+    box(-60,-24,120,48,body,st,6); const x=-40+52*Math.abs(2*(s.stroke||0)-1);
+    g.fillStyle='#1f6feb'; g.fillRect(-57,-19,x+57,38); g.fillStyle='rgba(190,225,255,.25)'; g.fillRect(x+8,-19,49-x,38);
+    g.fillStyle='#c9d5e3'; g.fillRect(x,-21,8,42); txt((s.spm||0).toFixed(1)+' ciclos/min',0,36,'#cfe3ff',10);
+  } else if(t==='bola'||t==='temporizada'||t==='check'||t==='reductora'){
+    const open=t==='bola'?num(c.p.ap,100,0,100)>0:t==='temporizada'?s.on:true;
+    g.fillStyle=open?'#2f8f4a':'#8b2e2a'; g.strokeStyle=st; g.lineWidth=1.6;
+    g.beginPath(); g.moveTo(-30,-13); g.lineTo(0,0); g.lineTo(-30,13); g.closePath(); g.fill(); g.stroke();
+    g.beginPath(); g.moveTo(30,-13); g.lineTo(0,0); g.lineTo(30,13); g.closePath(); g.fill(); g.stroke();
+    if(t==='check') line([{x:-9,y:-16},{x:9,y:-16},{x:3,y:-20},{x:9,y:-16},{x:3,y:-12}],st,1.5);
+    else if(t==='reductora') {circ(0,-14,8,body,st); txt(c.p.set,0,-26,'#e2b04a',10);}
+    else {line([{x:0,y:0},{x:0,y:-15}],st,2); line([{x:-9,y:-15},{x:9,y:-15}],st,3); if(t==='temporizada') txt('⏱',14,-12,st,12);}
+    if(t==='bola') txt(c.p.ap+'%',0,26,'#cfe3ff',10);
+  } else if(t==='alivio'){
+    box(-13,-6,26,26,s.q>0.05?'#8b2e2a':body,st); line([{x:0,y:-6},{x:-7,y:-11},{x:7,y:-16},{x:-7,y:-21},{x:0,y:-25}],st,1.5); txt(c.p.set,26,6,'#e2b04a',10);
+  } else if(t==='tee'||t==='cruz'||t==='codo'){
+    T.ports.forEach(p=>line([{x:0,y:0},{x:p.x,y:p.y}],on?'#ffd33d':'#8fa1b6',9)); circ(0,0,6,'#8fa1b6',st);
+  } else if(t==='presostato'){
+    box(-26,-26,52,44,body,st,8); circ(14,-16,5,s.on?'#3fb950':'#f85149'); txt('▲'+c.p.on,-4,-4,'#e2b04a'); txt('▼'+c.p.off,-4,11,'#ff9e64'); line([{x:0,y:18},{x:0,y:28}],st,3);
+  } else if(t==='manometro'){
+    circ(0,-4,23,'#f4f6f8',st); const a=Math.PI*(0.75+1.5*Math.max(0,Math.min(1,(s.P||0)/num(c.p.max,100,1)))); line([{x:0,y:-4},{x:18*Math.cos(a),y:-4+18*Math.sin(a)}],'#d1242f',2); txt((s.P||0).toFixed(0),0,13,'#111',11); line([{x:0,y:19},{x:0,y:26}],st,3);
+  } else if(t==='caudalimetro'){
+    box(-30,-19,60,38,body,st,19); txt((s.q||0).toFixed(1),0,-1,'#7ee787',13); txt('GPM',0,12,'#93a4b8',9);
+  } else if(t==='salida'){
+    line([{x:-28,y:0},{x:8,y:0},{x:8,y:10}],st,8); if(s.q>0.05) for(let i=0;i<6;i++){const y=14+((phase*40+i*9)%36); circ(8+((i%3)-1)*3,y,2.2,'#58a6ff');}
+    txt((s.q||0).toFixed(1)+' GPM',2,-12,'#cfe3ff');
+  } else if(t==='experimental'){
+    g.setLineDash([6,4]); box(-50,-28,100,56,'#3b2a55',on?'#ffd33d':'#c297ff',10); g.setLineDash([]);
+    txt(String(c.p.nombre).slice(0,14),0,-4,'#fff',12); txt('ΔP '+(s.boost||0).toFixed(1),0,13,'#d9c2ff');
+  }
+  if(!['tee','cruz','codo','tanque'].includes(t)) txt(T.n,0,T.h/2+14,'#a9c7ae',10);
+  if(t==='tanque') txt(c.p.vol+' gal ('+(num(c.p.vol,44)*GAL_L).toFixed(0)+' L)',0,98,'#a9c7ae',10);
+  g.restore();
+  T.ports.forEach((p,i)=>{const q=portPos(c,i); circ(q.x,q.y,4.5,p.kind==='a'?'#d7f0ff':'#1f6feb','#fff');});
+}
+const tri=u=>{u=((u%2)+2)%2; return u>1?2-u:u;};
+function airTemp(c,s){const n=num(c.p.n,1.2,1,1.4); return 298*Math.pow(((s.P||0)+ATM)/(num(c.p.pc,28,0)+ATM),(n-1)/n)-273;}
+function draw(){
+  const r=size(cv,g); g.fillStyle='#04290D'; g.fillRect(0,0,r.width,r.height);
+  const st=40*view.z; g.lineWidth=0.5; g.setLineDash([2,4]);
+  g.strokeStyle='rgba(255,192,203,.28)'; for(let x=((view.x%st)+st)%st;x<r.width;x+=st){g.beginPath(); g.moveTo(x,0); g.lineTo(x,r.height); g.stroke();}
+  g.strokeStyle='rgba(173,216,230,.28)'; for(let y=((view.y%st)+st)%st;y<r.height;y+=st){g.beginPath(); g.moveTo(0,y); g.lineTo(r.width,y); g.stroke();}
+  g.setLineDash([]); g.save(); g.translate(view.x,view.y); g.scale(view.z,view.z);
+  for(const p of M.pipes){
+    const pts=pipePts(p), air=pts[0].kind==='a', on=sel===p.id, w=air?4:4+num(p.p.d,1)*4;
+    line(pts,on?'#ffd33d':'#8fa1b6',w+3);
+    if(air){const co=[byId(p.a[0]),byId(p.b[0])].find(c=>c.type==='compresor'); const a=co?S.c[co.id].airq||0:0; line(pts,'#d7f0ff',3,[3,7],a>0?-phase*40*(co.id===p.a[0]?1:-1):0); continue;}
+    line(pts,'#16395f',w);
+    const q=S.pipes[p.id]||0;
+    if(Math.abs(q)>0.05){flow[p.id]=(flow[p.id]||0)+(running?q*0.12:0); line(pts,'#79c0ff',Math.max(2,w-3),[6,12],-flow[p.id]); const m=pts[Math.floor(pts.length/2)], n=pts[Math.floor(pts.length/2)-1]; txt(Math.abs(q).toFixed(1),(m.x+n.x)/2,(m.y+n.y)/2-w,'#cfe3ff',10);}
+  }
+  M.comps.forEach(drawComp);
+  if(linking){const a=portPos(linking.c,linking.j); line([a,mouse],'#ffd33d',2,[6,4]);}
+  g.restore();
+}
+function drawChart(){
+  if($('#charts').classList.contains('hide')) return;
+  const r=size(ch,h); h.clearRect(0,0,r.width,r.height);
+  const win=+($('#win')?$('#win').value:600), t1=Math.max(S.t,win), t0=t1-win, data=S.hist.filter(d=>d.t>=t0);
+  const rows=[['Presión (PSI)',[['p','#ff9e64']]],['Caudal (GPM): bomba / consumo',[['qi','#7ee787'],['qo','#58a6ff']]],['Potencia eléctrica (kW)',[['kw','#e2b04a']]],['Aire en tanque (gal)',[['air','#d7f0ff']]]];
+  const cw=r.width/2, chh=r.height/2;
+  rows.forEach((row,i)=>{
+    const ox=(i%2)*cw, oy=Math.floor(i/2)*chh, L=ox+42, T=oy+18, w=cw-54, ht=chh-28;
+    let max=0.1; data.forEach(d=>row[1].forEach(s=>max=Math.max(max,d[s[0]]))); max*=1.12;
+    h.fillStyle='#93a4b8'; h.font='11px system-ui'; h.textAlign='left'; const last=data[data.length-1];
+    h.fillText(row[0]+(last?'  ·  '+row[1].map(s=>last[s[0]].toFixed(s[0]==='kw'?2:1)).join(' / '):''),L,oy+12);
+    h.strokeStyle='#2e3a4b'; h.lineWidth=1; h.strokeRect(L,T,w,ht);
+    h.textAlign='right'; h.fillText(max.toFixed(max<5?1:0),L-4,T+9); h.fillText('0',L-4,T+ht);
+    row[1].forEach(s=>{h.strokeStyle=s[1]; h.lineWidth=1.6; h.beginPath(); data.forEach((d,k)=>{const x=L+(d.t-t0)/win*w, y=T+ht-Math.max(0,d[s[0]])/max*ht; k?h.lineTo(x,y):h.moveTo(x,y);}); h.stroke();});
+  });
+}
+/* --- paneles --- */
+const esc=v=>String(v).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+function fieldHtml(f,v){
+  let inp;
+  if(f.o) inp=`<select data-k="${f.k}">${Object.entries(f.o).sort((a,b)=>f.k==='d'?a[0]-b[0]:0).map(([k,l])=>`<option value="${k}"${String(v)===k?' selected':''}>${l}</option>`).join('')}</select>`;
+  else if(f.pumps) inp=`<select data-k="${f.k}">${M.comps.filter(c=>c.type==='bomba').map((c,i)=>`<option value="${c.id}"${v===c.id?' selected':''}>Bomba ${i+1}</option>`).join('')||'<option value="">(no hay bomba)</option>'}</select>`;
+  else inp=`<input data-k="${f.k}" ${f.text||f.k==='nombre'?'type="text"':'type="number" step="any"'} value="${esc(v)}">`;
+  let s=`<div class="f"><label>${f.l}</label>${inp}</div>`;
+  if(f.slider) s+=`<input type="range" data-k="${f.k}" min="0" max="${f.max||100}" value="${esc(v)}">`;
+  if(f.help) s+=`<div class="note">${f.help}</div>`;
+  return s;
+}
+function panel(){
+  const R=$('#right'), c=byId(sel), p=M.pipes.find(x=>x.id===sel);
+  if(c){
+    R.innerHTML=`<h3>${TYPES[c.type].n}</h3>${TYPES[c.type].p.map(f=>fieldHtml(f,c.p[f.k])).join('')||'<div class="note">Une las tuberías en sus puntos azules.</div>'}
+    <h3>Lectura en vivo</h3><dl id="live"></dl>
+    <div class="row">${c.type==='tanque'?'<button id="air0">Restaurar precarga</button>':''}<button id="dup">Duplicar</button><button id="del">Eliminar</button></div>`;
+  } else if(p){
+    R.innerHTML=`<h3>Tubería</h3>${pipePts(p)[0].kind==='a'?'<div class="note">Línea de aire: se considera sin pérdidas.</div>':PIPE_P.map(f=>fieldHtml(f,p.p[f.k])).join('')}<h3>Lectura en vivo</h3><dl id="live"></dl><div class="row"><button id="del">Eliminar</button></div>`;
+  } else {
+    R.innerHTML=`<h3>Sistema</h3><dl id="live"></dl><div class="f"><label>Precio del kWh (RD$)</label><input type="number" step="any" id="price" value="${esc(M.kwhPrice)}"></div>
+    <div class="f"><label>Ventana de gráficas</label><select id="win"><option value="120">2 min</option><option value="600" selected>10 min</option><option value="3600">1 hora</option></select></div>
+    <h3>Cómo se usa</h3><div class="note">Arrastra piezas desde la izquierda. Para unir: clic en un punto y luego en otro. Azul = agua, blanco = aire. Clic en una pieza o tubería para cambiar sus datos. Rueda = zoom, arrastrar el fondo = mover, Supr = borrar.<br><br>Es un modelo para explorar ideas: valida los resultados con mediciones antes de construir.</div>`;
+    if(win_) $('#win').value=win_;
+    $('#win').onchange=e=>win_=e.target.value;
+    $('#price').oninput=e=>{M.kwhPrice=num(e.target.value,0,0); store();};
+  }
+  R.querySelectorAll('[data-k]').forEach(el=>{
+    let first=true;
+    el.addEventListener('input',()=>{
+      const o=c||p; if(first){snapshot(); first=false;}
+      o.p[el.dataset.k]=el.value;
+      R.querySelectorAll(`[data-k="${el.dataset.k}"]`).forEach(x=>{if(x!==el)x.value=el.value;});
+      if(c&&c.type==='tanque'&&['vol','pc','agua0'].includes(el.dataset.k)){const s=newState({comps:[c],pipes:[]}).c[c.id]; if(el.dataset.k!=='agua0') s.vw=Math.min(S.c[c.id].vw,num(c.p.vol,44,1)*0.9); S.c[c.id]=s;}
+      if(c&&c.type==='cisterna'&&el.dataset.k==='nivel') S.c[c.id].gal=num(c.p.cap,1000,1)*num(el.value,80,0,100)/100;
+      sync();
+    });
+  });
+  const d=$('#del'); if(d) d.onclick=remove;
+  const u=$('#dup'); if(u) u.onclick=()=>{snapshot(); const n=mk(c.type,c.x+40,c.y+40,Object.assign({},c.p)); M.comps.push(n); sel=n.id; sync(); panel();};
+  const a=$('#air0'); if(a) a.onclick=()=>{S.c[c.id].air=newState({comps:[c],pipes:[]}).c[c.id].air; sync();};
+  live();
+}
+let win_=null;
+const hms=t=>[t/3600,t/60%60,t%60].map(v=>String(Math.floor(v)).padStart(2,'0')).join(':');
+function live(){
+  const el=$('#live'); if(!el) return;
+  const c=byId(sel), p=M.pipes.find(x=>x.id===sel), rows=[];
+  const r=(a,b)=>rows.push(`<dt>${a}</dt><dd>${b}</dd>`), n=(v,d)=>(v||0).toFixed(d===undefined?1:d);
+  if(c){
+    const s=S.c[c.id];
+    if(c.type==='tanque'){
+      const V=num(c.p.vol,44,1), pc=num(c.p.pc,28), ps=M.comps.find(x=>x.type==='presostato');
+      r('Presión',n(s.P)+' PSI'); r('Agua',n(s.vw)+' gal'); r('Volumen de aire',n(V-s.vw)+' gal'); r('Presión absoluta',n(s.P+ATM)+' PSIA'); r('Temperatura del aire',n(airTemp(c,s))+' °C'); r('Aire (libre)',n(s.air)+' gal'); r('Entra(+) / sale(−)',n(s.q)+' GPM');
+      if(ps){const a=num(ps.p.on,30), b=Math.max(num(ps.p.off,50),a+1), k=1/num(c.p.n,1.2,1,1.4), m0=(pc+ATM)*V/ATM, vw=P=>Math.max(0,V-V*(s.air/m0)*Math.pow((pc+ATM)/(P+ATM),k)); r('Agua útil por ciclo',n(vw(b)-vw(a))+' gal'); if(pc>a-1) r('Aviso','precarga alta vs. arranque');}
+    } else if(c.type==='bomba'){
+      r('Estado',s.on?'ENCENDIDA':'apagada'); r('Caudal',n(s.q)+' GPM'); r('Succión / descarga',n(s.p1)+' / '+n(s.p2)+' PSI');
+      r('HP que está pidiendo',s.on?n(s.hpreq,2)+' HP':'0'); r('Potencia eléctrica',n(s.kw,2)+' kW'); r('Corriente',s.on?n(s.amps)+' A':'0 A'); r('Eficiencia hidráulica',s.on?n(s.eff*100,0)+' %':'—');
+      const eta=num(c.p.eta,60,5,95)/100, qb=0.6*num(c.p.qmax,30), need=qb*num(c.p.pmax,65)*0.64*W_GPMPSI/eta*(0.45+0.55/0.6)/745.7;
+      r('HP a caudal máximo',n(need,2)+' HP');
+    } else if(c.type==='compresor'){
+      r('Presión del agua motriz',n(s.P)+' PSI'); r('Agua que consume',n(s.q,2)+' GPM'); r('Aire que entrega',n(s.airq*GAL_L,2)+' L/min'); r('Ciclos',n(s.spm)+' /min'); r('Multiplicación de presión','× '+n(s.ratio,2)); r('Aire máx. posible',n(s.pairmax)+' PSI'); r('Destino',s.tk?'tanque':'(sin tanque)');
+    } else if(c.type==='experimental'){
+      r('Entrada / salida',n(s.p1)+' / '+n(s.p2)+' PSI'); r('Caudal',n(s.q,2)+' GPM'); r('Impulso ΔP',n(s.boost)+' PSI'); r('Potencia que aporta',n(s.w)+' W');
+    } else { if(!['tee','cruz','codo'].includes(c.type)) r('Caudal',n(s.q,2)+' GPM'); r('Presión',n(s.P)+' PSI'); if(c.type==='cisterna') r('Agua',n(s.gal,0)+' gal'); }
+  } else if(p){
+    const d=num(p.p.d,1), q=Math.abs(S.pipes[p.id]||0); r('Caudal',n(q,2)+' GPM'); r('Velocidad',n(q*0.408/(d*d)*0.3048,2)+' m/s');
+    const a=S.P[p.a[0]+':'+TYPES[byId(p.a[0]).type].ports[p.a[1]].g], b=S.P[p.b[0]+':'+TYPES[byId(p.b[0]).type].ports[p.b[1]].g]; if(a!==undefined&&b!==undefined) r('Pérdida de presión',n(Math.abs(a-b),2)+' PSI');
+  } else {
+    r('Tiempo simulado',hms(S.t)); r('Entrada (bomba)',n(S.qin)+' GPM'); r('Salida (consumo)',n(S.qout)+' GPM'); r('Potencia',n(S.kw,2)+' kW'); r('Energía',n(S.kwh,3)+' kWh'); r('Costo','RD$ '+n(S.kwh*M.kwhPrice,2));
+    r('Arranques',S.starts); r('Arranques por hora',S.t>120?n(S.starts*3600/S.t):'—'); r('Tiempo encendida',S.t>0?n(S.runS/S.t*100,0)+' %':'—'); r('Agua entregada',n(S.out)+' gal'); r('Agua gastada (compresor/alivio)',n(S.waste)+' gal'); r('kWh por 1000 gal',S.out>5?n(S.kwh/S.out*1000,2):'—');
+  }
+  el.innerHTML=rows.join('');
+}
+function remove(){
+  if(!sel) return; snapshot();
+  M.comps=M.comps.filter(c=>c.id!==sel); M.pipes=M.pipes.filter(p=>p.id!==sel&&p.a[0]!==sel&&p.b[0]!==sel);
+  S.pipes={}; sel=null; sync(); panel();
+}
+/* --- paleta --- */
+let cat='';
+for(const [k,T] of Object.entries(TYPES)){
+  if(T.cat!==cat){cat=T.cat; $('#left').insertAdjacentHTML('beforeend',`<h3>${cat}</h3>`);}
+  const b=document.createElement('button'); b.className='pz'; b.textContent=T.n; $('#left').appendChild(b);
+  const place=(x,y)=>{snapshot(); const c=mk(k,Math.round(x/10)*10,Math.round(y/10)*10); if(k==='presostato') c.p.bomba=(M.comps.find(m=>m.type==='bomba')||{}).id||''; M.comps.push(c); sel=c.id; sync(); panel();};
+  let down=null;
+  b.onpointerdown=e=>{down={x:e.clientX,y:e.clientY}; b.setPointerCapture(e.pointerId);};
+  b.onpointerup=e=>{if(!down)return; const r=cv.getBoundingClientRect(), moved=Math.hypot(e.clientX-down.x,e.clientY-down.y)>8; down=null;
+    if(!moved){const i=M.comps.length%6; place((r.width/2-view.x)/view.z+i*24-60,(r.height/2-view.y)/view.z+i*24-60);}
+    else if(e.clientX>r.left&&e.clientX<r.right&&e.clientY>r.top&&e.clientY<r.bottom){const p=W(e); place(p.x,p.y);} };
+  b.onpointercancel=()=>down=null;
+}
+/* --- pizarra --- */
+const hint=s=>$('#hint').textContent=s||'';
+cv.onpointerdown=e=>{
+  const p=W(e); mouse=p; cv.setPointerCapture(e.pointerId);
+  const pt=e.button===0?hitPort(p):null;
+  if(pt){
+    if(!linking){linking=pt; hint('Ahora haz clic en otro punto del mismo color (Esc cancela)'); return;}
+    if(pt.c!==linking.c&&pt.kind===linking.kind){
+      const used=(c,j)=>M.pipes.some(q=>(q.a[0]===c.id&&q.a[1]===j)||(q.b[0]===c.id&&q.b[1]===j));
+      if(used(pt.c,pt.j)||used(linking.c,linking.j)){hint('Ese punto ya tiene tubería: usa una Tee o una Cruz para derivar');}
+      else{snapshot(); const n=mkPipe(linking.c,linking.j,pt.c,pt.j); M.pipes.push(n); sync(); hint();}
+    } else hint(pt.kind!==linking.kind?'No se puede unir agua con aire':'');
+    linking=null; return;
+  }
+  linking=null; hint();
+  const c=e.button===0?hitComp(p):null;
+  if(c){sel=c.id; drag={c,dx:p.x-c.x,dy:p.y-c.y,snap:JSON.stringify(M),moved:false}; panel(); return;}
+  const q=e.button===0?hitPipe(p):null;
+  if(q){sel=q.id; panel(); return;}
+  sel=null; panel(); drag={pan:true,x:e.clientX-view.x,y:e.clientY-view.y};
+};
+cv.onpointermove=e=>{
+  mouse=W(e);
+  if(!drag) return;
+  if(drag.pan){view.x=e.clientX-drag.x; view.y=e.clientY-drag.y;}
+  else{const x=Math.round((mouse.x-drag.dx)/10)*10, y=Math.round((mouse.y-drag.dy)/10)*10; if(x!==drag.c.x||y!==drag.c.y){if(!drag.moved){undoS.push(drag.snap); drag.moved=true;} drag.c.x=x; drag.c.y=y;}}
+};
+cv.onpointerup=cv.onpointercancel=()=>{if(drag&&drag.moved)store(); drag=null;};
+cv.onwheel=e=>{e.preventDefault(); const r=cv.getBoundingClientRect(), mx=e.clientX-r.left, my=e.clientY-r.top, z=Math.max(0.3,Math.min(3,view.z*(e.deltaY<0?1.1:1/1.1))); view.x=mx-(mx-view.x)*z/view.z; view.y=my-(my-view.y)*z/view.z; view.z=z;};
+function undo(){const s=undoS.pop(); if(!s)return; M=JSON.parse(s); sel=null; S.pipes={}; sync(); panel();}
+addEventListener('keydown',e=>{
+  if(/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return;
+  if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault(); remove();}
+  else if(e.key==='Escape'){linking=null; sel=null; hint(); panel();}
+  else if((e.ctrlKey||e.metaKey)&&e.key==='z'){e.preventDefault(); undo();}
+  else if(e.key===' '){e.preventDefault(); $('#play').click();}
+});
+$('#play').onclick=()=>{running=!running; $('#play').textContent=running?'❚❚ Pausar':'▶ Simular'; $('#play').classList.toggle('on',running); $('#play').blur();};
+$('#reset').onclick=()=>{reset(); panel();};
+$('#undo').onclick=undo;
+$('#tpl').onchange=e=>{if(e.target.value){snapshot(); setModel(template(e.target.value));} e.target.value=''; e.target.blur();};
+$('#chbtn').onclick=()=>{$('#charts').classList.toggle('hide'); $('#chbtn').classList.toggle('on');};
+function download(name,text,type){const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([text],{type})); a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),1000);}
+$('#save').onclick=()=>download('laboratorio_hidraulico.json',JSON.stringify(M,null,1),'application/json');
+$('#load').onclick=()=>$('#file').click();
+$('#file').onchange=async e=>{const f=e.target.files[0]; if(!f)return; let m=null; try{m=validModel(JSON.parse(await f.text()));}catch(x){} if(m){snapshot(); setModel(m);} else alert('Ese archivo no es un montaje válido.'); e.target.value='';};
+$('#csv').onclick=()=>download('analisis_hidraulico.csv','tiempo_s,presion_psi,caudal_bomba_gpm,consumo_gpm,potencia_kw,aire_tanque_gal\n'+S.hist.map(d=>[d.t.toFixed(0),d.p.toFixed(2),d.qi.toFixed(2),d.qo.toFixed(2),d.kw.toFixed(3),d.air.toFixed(2)].join(',')).join('\n'),'text/csv');
+/* --- bucle --- */
+let last=performance.now(), acc=0, ui=0, nextRec=1;
+function advance(sec){const DT=0.05; acc+=sec; let k=0; while(acc>=DT&&k<1500){step(M,S,DT); acc-=DT; k++; if(S.t>=nextRec||S.t<nextRec-1.5){record(); nextRec=Math.floor(S.t)+1;}}}
+function frame(now){
+  const dt=Math.min(0.1,(now-last)/1000); last=now;
+  if(running){phase+=dt; advance(dt*+$('#speed').value);}
+  draw(); ui+=dt;
+  if(ui>0.2){ui=0; live(); drawChart(); $('#clock').textContent=hms(S.t);
+    $('#warn').innerHTML=[...new Set(S.warn)].slice(0,4).map(w=>`<div>⚠ ${esc(w)}</div>`).join('');}
+  requestAnimationFrame(frame);
+}
+let saved=null; try{saved=validModel(JSON.parse(localStorage.getItem('porticad_labh_v1')));}catch(e){}
+M=saved||template('basico'); reset(); fit(); panel(); addEventListener('resize',fit); requestAnimationFrame(frame);
+</script>
+</body>
+</html>

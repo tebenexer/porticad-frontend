@@ -211,6 +211,21 @@
   ]
  },
  {
+  "id": "hidraulica",
+  "name": "Hidráulica",
+  "color": "#0ea5e9",
+  "icon": "<rect x=\"6\" y=\"2\" width=\"12\" height=\"18\" rx=\"6\"/><path d=\"M6 13h12M9 22h6\"/>",
+  "tools": [
+   {
+    "name": "Laboratorio Hidráulico (Beta)",
+    "desc": "Tanque de presión, bombas, válvulas y compresor hidráulico · PSI, caudal y consumo",
+    "color": "#0ea5e9",
+    "icon": "<rect x=\"6\" y=\"2\" width=\"12\" height=\"18\" rx=\"6\"/><path d=\"M6 13h12M9 22h6\"/>",
+    "href": "https://porticad.app/laboratorio_hidraulico"
+   }
+  ]
+ },
+ {
   "id": "topografia",
   "name": "Topografía",
   "color": "#2dd4bf",
