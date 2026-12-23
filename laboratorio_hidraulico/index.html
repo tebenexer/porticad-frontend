@@ -30,7 +30,12 @@ canvas{display:block;width:100%;height:100%}
 #hint{position:absolute;left:10px;bottom:8px;color:#bfe3c6;font-size:12px;pointer-events:none;text-shadow:0 0 4px #000}
 #warn{position:absolute;left:10px;top:8px;right:10px;pointer-events:none}
 #warn div{display:inline-block;background:#4a1d1b;border:1px solid var(--red);border-radius:5px;padding:3px 8px;margin:0 6px 6px 0}
-#charts{height:210px;border-top:1px solid var(--line);background:var(--panel)}
+#charts{height:282px;display:grid;grid-template-rows:auto minmax(0,1fr);border-top:1px solid var(--line);background:var(--panel)}
+#rbar{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;padding:4px 10px;border-bottom:1px solid var(--line);font-size:12px;height:68px;overflow-y:auto}
+#rbar select,#rbar button{padding:2px 8px}
+#rinfo{display:flex;flex-wrap:wrap;gap:2px 14px;flex:1;color:var(--muted)}
+#rinfo b{color:var(--ink);font-family:var(--mono);font-weight:400}
+#chart{min-height:0;touch-action:none;cursor:crosshair}
 #charts.hide{display:none}
 .f{display:grid;grid-template-columns:1fr 112px;gap:6px;align-items:center;margin-bottom:5px}
 .f input,.f select{width:100%;padding:3px 6px}
@@ -41,7 +46,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:2px 8px;margin:6px 0}
 dt{color:var(--muted)}dd{margin:0;font-family:var(--mono);text-align:right}
 .note{color:var(--muted);font-size:12px}
 .row{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
-@media(max-width:900px){#app{grid-template:auto 62vh auto auto/1fr;grid-template-areas:"top" "mid" "left" "right";height:auto}html,body{overflow:auto}}
+@media(max-width:900px){#charts{height:370px}#rbar{height:130px}#app{grid-template:auto 62vh auto auto/1fr;grid-template-areas:"top" "mid" "left" "right";height:auto}html,body{overflow:auto}}
 </style>
 <script src="/analytics.js" defer></script>
 </head>
@@ -64,7 +69,14 @@ dt{color:var(--muted)}dd{margin:0;font-family:var(--mono);text-align:right}
 <aside id="left"></aside>
 <main id="mid">
   <div id="boardwrap"><canvas id="board"></canvas><div id="warn"></div><div id="hint"></div></div>
-  <div id="charts"><canvas id="chart"></canvas></div>
+  <div id="charts">
+    <div id="rbar">
+      <label>Ventana <select id="win"><option value="120">2 min</option><option value="600" selected>10 min</option><option value="3600">1 hora</option><option value="0">Todo</option></select></label>
+      <div id="rinfo"></div>
+      <button id="rzoom" hidden>🔍 Ampliar rango</button><button id="rclear" hidden>✕ Quitar rango</button>
+    </div>
+    <canvas id="chart"></canvas>
+  </div>
 </main>
 <aside id="right"></aside>
 </div>
@@ -309,7 +321,7 @@ function validModel(o){
   return {comps,pipes,kwhPrice:num(o.kwhPrice,12,0)};
 }
 function setModel(m){M=m; sel=null; linking=null; reset(); fit(); panel(); store();}
-function reset(){S=newState(M); step(M,S,0.0001); S.starts=0; for(const k in S.c) if(S.c[k].on===true) S.starts++; S.t=0; S.hist=[]; record();}
+function reset(){clearRange(); S=newState(M); step(M,S,0.0001); S.starts=0; for(const k in S.c) if(S.c[k].on===true) S.starts++; S.t=0; S.hist=[]; record();}
 /* añade estados de piezas nuevas sin perder los existentes */
 function sync(){const n=newState(M); for(const c of M.comps) if(!S.c[c.id]) S.c[c.id]=n.c[c.id]; step(M,S,0.0001); store();}
 function record(){
@@ -423,22 +435,87 @@ function draw(){
   if(linking){const a=portPos(linking.c,linking.j); line([a,mouse],'#ffd33d',2,[6,4]);}
   g.restore();
 }
+/* Rango de medición: se arrastra sobre cualquier gráfica y vale para las cuatro */
+let range=null, zoomR=null, freeze=null, hover=null, rdrag=null, plots=[];
+const SERIES=[['Presión (PSI)',[['p','#ff9e64',1]]],['Caudal (GPM): bomba / consumo',[['qi','#7ee787',1],['qo','#58a6ff',1]]],['Potencia eléctrica (kW)',[['kw','#e2b04a',2]]],['Aire en tanque (gal)',[['air','#d7f0ff',1]]]];
+const span=()=>range?{a:Math.min(range.a,range.b),b:Math.max(range.a,range.b)}:null;
+const dur=t=>t<60?t.toFixed(0)+' s':t<3600?Math.floor(t/60)+' min '+Math.round(t%60)+' s':Math.floor(t/3600)+' h '+Math.round(t%3600/60)+' min';
+function at(t){const H=S.hist; let lo=0,hi=H.length-1; while(lo<hi){const m=(lo+hi)>>1; if(H[m].t<t)lo=m+1; else hi=m;} return lo>0&&t-H[lo-1].t<H[lo].t-t?H[lo-1]:H[lo];}
+function viewSpan(){
+  if(zoomR) return zoomR;
+  const sel_=+$('#win').value, end=freeze===null?S.t:freeze, win=sel_||Math.max(60,end), t1=Math.max(end,win);
+  return {a:t1-win,b:t1};
+}
+function measure(a,b){
+  const H=S.hist.filter(d=>d.t>=a-0.5&&d.t<=b+0.5); if(H.length<2) return null;
+  let kwh=0,vin=0,vout=0,starts=0,on=0;
+  for(let i=1;i<H.length;i++){const d=H[i],dt=d.t-H[i-1].t; kwh+=d.kw*dt/3600; vin+=d.qi*dt/60; vout+=d.qo*dt/60; if(d.kw>0)on+=dt; if(d.kw>0&&H[i-1].kw===0)starts++;}
+  return {H,kwh,vin,vout,starts,on,dt:H[H.length-1].t-H[0].t,dp:H[H.length-1].p-H[0].p,dair:H[H.length-1].air-H[0].air};
+}
+function rinfo(){
+  const r=span(), m=r&&measure(r.a,r.b), sg=v=>(v>=0?'+':'')+v.toFixed(1);
+  $('#rzoom').hidden=!r&&!zoomR; $('#rclear').hidden=!r&&!zoomR;
+  $('#rzoom').textContent=zoomR?'↔ Ver todo':'🔍 Ampliar rango';
+  $('#rinfo').innerHTML=!m?'Arrastra sobre una gráfica para medir un tramo de tiempo.':
+    `<span>Desde <b>${hms(r.a)}</b> hasta <b>${hms(r.b)}</b></span><span>Duración <b>${dur(m.dt)}</b></span><span>Δ presión <b>${sg(m.dp)} PSI</b></span><span>Bombeado <b>${m.vin.toFixed(1)} gal</b></span><span>Consumido <b>${m.vout.toFixed(1)} gal</b></span><span>Energía <b>${m.kwh.toFixed(3)} kWh</b></span><span>Costo <b>RD$ ${(m.kwh*M.kwhPrice).toFixed(2)}</b></span><span>Arranques <b>${m.starts}</b></span><span>Bomba encendida <b>${dur(m.on)}</b></span><span>Δ aire <b>${sg(m.dair)} gal</b></span>`;
+}
 function drawChart(){
   if($('#charts').classList.contains('hide')) return;
   const r=size(ch,h); h.clearRect(0,0,r.width,r.height);
-  const win=+($('#win')?$('#win').value:600), t1=Math.max(S.t,win), t0=t1-win, data=S.hist.filter(d=>d.t>=t0);
-  const rows=[['Presión (PSI)',[['p','#ff9e64']]],['Caudal (GPM): bomba / consumo',[['qi','#7ee787'],['qo','#58a6ff']]],['Potencia eléctrica (kW)',[['kw','#e2b04a']]],['Aire en tanque (gal)',[['air','#d7f0ff']]]];
-  const cw=r.width/2, chh=r.height/2;
-  rows.forEach((row,i)=>{
-    const ox=(i%2)*cw, oy=Math.floor(i/2)*chh, L=ox+42, T=oy+18, w=cw-54, ht=chh-28;
+  const v=viewSpan(), t0=v.a, win=v.b-v.a, data=S.hist.filter(d=>d.t>=v.a&&d.t<=v.b), rg=span();
+  const cw=r.width/2, chh=r.height/2; plots=[];
+  SERIES.forEach((row,i)=>{
+    const ox=(i%2)*cw, oy=Math.floor(i/2)*chh, L=ox+42, T=oy+18, w=cw-54, ht=chh-32;
+    const X=t=>L+(t-t0)/win*w; plots.push({L,T,w,ht,ox,oy,cw,chh,t0,win});
     let max=0.1; data.forEach(d=>row[1].forEach(s=>max=Math.max(max,d[s[0]]))); max*=1.12;
-    h.fillStyle='#93a4b8'; h.font='11px system-ui'; h.textAlign='left'; const last=data[data.length-1];
-    h.fillText(row[0]+(last?'  ·  '+row[1].map(s=>last[s[0]].toFixed(s[0]==='kw'?2:1)).join(' / '):''),L,oy+12);
-    h.strokeStyle='#2e3a4b'; h.lineWidth=1; h.strokeRect(L,T,w,ht);
+    const Y=y=>T+ht-Math.max(0,y)/max*ht;
+    let head=row[0];
+    const inR=rg?S.hist.filter(d=>d.t>=rg.a&&d.t<=rg.b):[];
+    if(hover!==null&&!rdrag&&data.length){const d=at(hover); head+='  ·  '+row[1].map(s=>d[s[0]].toFixed(s[2])).join(' / ')+' en '+hms(d.t);}
+    else if(inR.length){head=row[0].split(':')[0]+'  ·  '+row[1].map(s=>{let a=1e9,b=-1e9,t=0; inR.forEach(d=>{const x=d[s[0]]; a=Math.min(a,x); b=Math.max(b,x); t+=x;}); const pr=(t/inR.length).toFixed(s[2]); return row[1].length>1?(s[0]==='qi'?'bomba':'consumo')+' prom '+pr+' · máx '+b.toFixed(s[2]):'mín '+a.toFixed(s[2])+' · máx '+b.toFixed(s[2])+' · prom '+pr;}).join('  /  ');}
+    else if(data.length) head+='  ·  '+row[1].map(s=>data[data.length-1][s[0]].toFixed(s[2])).join(' / ');
+    h.save(); h.beginPath(); h.rect(ox,oy,cw-4,chh); h.clip();
+    h.fillStyle='#93a4b8'; h.font='11px system-ui'; h.textAlign='left'; h.fillText(head,L,oy+12);
     h.textAlign='right'; h.fillText(max.toFixed(max<5?1:0),L-4,T+9); h.fillText('0',L-4,T+ht);
-    row[1].forEach(s=>{h.strokeStyle=s[1]; h.lineWidth=1.6; h.beginPath(); data.forEach((d,k)=>{const x=L+(d.t-t0)/win*w, y=T+ht-Math.max(0,d[s[0]])/max*ht; k?h.lineTo(x,y):h.moveTo(x,y);}); h.stroke();});
+    h.textAlign='left'; h.fillText(hms(t0),L,T+ht+11); h.textAlign='right'; h.fillText(hms(v.b),L+w,T+ht+11);
+    h.restore(); h.strokeStyle='#2e3a4b'; h.lineWidth=1; h.strokeRect(L,T,w,ht);
+    h.save(); h.beginPath(); h.rect(L,T,w,ht); h.clip();
+    if(rg){h.fillStyle='rgba(88,166,255,.18)'; h.fillRect(X(rg.a),T,X(rg.b)-X(rg.a),ht);}
+    row[1].forEach(s=>{h.strokeStyle=s[1]; h.lineWidth=1.6; h.beginPath(); data.forEach((d,k)=>{k?h.lineTo(X(d.t),Y(d[s[0]])):h.moveTo(X(d.t),Y(d[s[0]]));}); h.stroke();});
+    if(rg) [rg.a,rg.b].forEach(t=>{h.strokeStyle='#ffd33d'; h.lineWidth=2; h.beginPath(); h.moveTo(X(t),T); h.lineTo(X(t),T+ht); h.stroke(); h.fillStyle='#ffd33d'; h.fillRect(X(t)-4,T+ht/2-10,8,20); row[1].forEach(s=>{h.fillStyle=s[1]; h.beginPath(); h.arc(X(t),Y(at(t)[s[0]]),3.5,0,7); h.fill();});});
+    if(hover!==null&&!rdrag){h.strokeStyle='#93a4b8'; h.setLineDash([3,3]); h.lineWidth=1; h.beginPath(); h.moveTo(X(hover),T); h.lineTo(X(hover),T+ht); h.stroke(); h.setLineDash([]);}
+    h.restore();
   });
+  rinfo();
 }
+function clearRange(){range=zoomR=freeze=hover=rdrag=null;}
+function chartPoint(e){const r=ch.getBoundingClientRect(), x=e.clientX-r.left, y=e.clientY-r.top; return {x,y,p:plots.find(p=>x>=p.ox&&x<p.ox+p.cw&&y>=p.oy&&y<p.oy+p.chh)};}
+const timeAt=(x,p)=>Math.max(0,Math.min(S.t,p.t0+Math.max(0,Math.min(1,(x-p.L)/p.w))*p.win));
+ch.onpointerdown=e=>{
+  const {x,p}=chartPoint(e); if(!p||S.hist.length<2) return;
+  ch.setPointerCapture(e.pointerId);
+  if(freeze===null) freeze=viewSpan().b; /* la gráfica se detiene mientras se mide; la simulación sigue */
+  const t=timeAt(x,p), rg=span(), X=v=>p.L+(v-p.t0)/p.win*p.w, tol=e.pointerType==='touch'?16:7;
+  if(rg&&Math.abs(x-X(rg.a))<=tol) rdrag={p,fixed:rg.b};
+  else if(rg&&Math.abs(x-X(rg.b))<=tol) rdrag={p,fixed:rg.a};
+  else if(rg&&x>X(rg.a)&&x<X(rg.b)) rdrag={p,move:t,a:rg.a,b:rg.b};
+  else {rdrag={p,fixed:t}; range={a:t,b:t};}
+  drawChart();
+};
+ch.onpointermove=e=>{
+  const {x,p}=chartPoint(e);
+  if(rdrag){
+    const t=timeAt(x,rdrag.p);
+    if(rdrag.move!==undefined){const d=Math.max(-rdrag.a,Math.min(S.t-rdrag.b,t-rdrag.move)); range={a:rdrag.a+d,b:rdrag.b+d};}
+    else range={a:rdrag.fixed,b:t};
+  } else hover=p&&x>=p.L&&x<=p.L+p.w&&S.hist.length?timeAt(x,p):null;
+  drawChart();
+};
+ch.onpointerup=ch.onpointercancel=()=>{if(!rdrag)return; rdrag=null; const rg=span(); if(rg&&rg.b-rg.a<1){range=null; if(!zoomR)freeze=null;} drawChart();};
+ch.onpointerleave=()=>{if(!rdrag){hover=null; drawChart();}};
+$('#rclear').onclick=()=>{clearRange(); drawChart();};
+$('#rzoom').onclick=()=>{if(zoomR)zoomR=null; else{const r=span(), m=Math.max(1,(r.b-r.a)*0.05); zoomR={a:Math.max(0,r.a-m),b:r.b+m};} drawChart();};
+$('#win').onchange=()=>{zoomR=null; drawChart();};
 /* --- paneles --- */
 const esc=v=>String(v).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 function fieldHtml(f,v){
@@ -461,10 +538,7 @@ function panel(){
     R.innerHTML=`<h3>Tubería</h3>${pipePts(p)[0].kind==='a'?'<div class="note">Línea de aire: se considera sin pérdidas.</div>':PIPE_P.map(f=>fieldHtml(f,p.p[f.k])).join('')}<h3>Lectura en vivo</h3><dl id="live"></dl><div class="row"><button id="del">Eliminar</button></div>`;
   } else {
     R.innerHTML=`<h3>Sistema</h3><dl id="live"></dl><div class="f"><label>Precio del kWh (RD$)</label><input type="number" step="any" id="price" value="${esc(M.kwhPrice)}"></div>
-    <div class="f"><label>Ventana de gráficas</label><select id="win"><option value="120">2 min</option><option value="600" selected>10 min</option><option value="3600">1 hora</option></select></div>
     <h3>Cómo se usa</h3><div class="note">Arrastra piezas desde la izquierda. Para unir: clic en un punto y luego en otro. Azul = agua, blanco = aire. Clic en una pieza o tubería para cambiar sus datos. Rueda = zoom, arrastrar el fondo = mover, Supr = borrar.<br><br>Es un modelo para explorar ideas: valida los resultados con mediciones antes de construir.</div>`;
-    if(win_) $('#win').value=win_;
-    $('#win').onchange=e=>win_=e.target.value;
     $('#price').oninput=e=>{M.kwhPrice=num(e.target.value,0,0); store();};
   }
   R.querySelectorAll('[data-k]').forEach(el=>{
@@ -483,7 +557,6 @@ function panel(){
   const a=$('#air0'); if(a) a.onclick=()=>{S.c[c.id].air=newState({comps:[c],pipes:[]}).c[c.id].air; sync();};
   live();
 }
-let win_=null;
 const hms=t=>[t/3600,t/60%60,t%60].map(v=>String(Math.floor(v)).padStart(2,'0')).join(':');
 function live(){
   const el=$('#live'); if(!el) return;
@@ -565,7 +638,7 @@ function undo(){const s=undoS.pop(); if(!s)return; M=JSON.parse(s); sel=null; S.
 addEventListener('keydown',e=>{
   if(/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return;
   if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault(); remove();}
-  else if(e.key==='Escape'){linking=null; sel=null; hint(); panel();}
+  else if(e.key==='Escape'){clearRange(); linking=null; sel=null; hint(); panel();}
   else if((e.ctrlKey||e.metaKey)&&e.key==='z'){e.preventDefault(); undo();}
   else if(e.key===' '){e.preventDefault(); $('#play').click();}
 });
