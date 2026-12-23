@@ -32,12 +32,16 @@ canvas{display:block;width:100%;height:100%}
 #hint{position:absolute;left:10px;bottom:8px;color:#bfe3c6;font-size:12px;pointer-events:none;text-shadow:0 0 4px #000}
 #warn{position:absolute;left:10px;top:8px;right:10px;pointer-events:none}
 #warn div{display:inline-block;background:#4a1d1b;border:1px solid var(--red);border-radius:5px;padding:3px 8px;margin:0 6px 6px 0}
-#charts{height:282px;display:grid;grid-template-rows:auto minmax(0,1fr);border-top:1px solid var(--line);background:var(--panel)}
+#charts{height:314px;display:grid;grid-template-rows:auto minmax(0,1fr) auto;border-top:1px solid var(--line);background:var(--panel)}
 #rbar{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;padding:4px 10px;border-bottom:1px solid var(--line);font-size:12px;height:68px;overflow-y:auto}
 #rbar select,#rbar button{padding:2px 8px}
 #rinfo{display:flex;flex-wrap:wrap;gap:2px 14px;flex:1;color:var(--muted)}
 #rinfo b{color:var(--ink);font-family:var(--mono);font-weight:400}
 #chart{min-height:0;touch-action:none;cursor:crosshair}
+#nav{display:flex;align-items:center;gap:8px;padding:3px 10px 5px;border-top:1px solid var(--line);font-size:12px}
+#nav input{flex:1;min-width:60px;height:20px;accent-color:var(--blue);cursor:pointer}
+#nav button{padding:2px 8px}#nav.todo input,#nav.todo button{opacity:.4;pointer-events:none}
+#navt{font-family:var(--mono);color:var(--muted);white-space:nowrap}
 #charts.hide{display:none}
 .f{display:grid;grid-template-columns:1fr 112px;gap:6px;align-items:center;margin-bottom:5px}
 .f input,.f select{width:100%;padding:3px 6px}
@@ -48,7 +52,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:2px 8px;margin:6px 0}
 dt{color:var(--muted)}dd{margin:0;font-family:var(--mono);text-align:right}
 .note{color:var(--muted);font-size:12px}
 .row{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
-@media(max-width:900px){#charts{height:370px}#rbar{height:130px}#app{grid-template:auto 62vh auto auto/1fr;grid-template-areas:"top" "mid" "left" "right";height:auto}html,body{overflow:auto}}
+@media(max-width:900px){#charts{height:410px}#nav{flex-wrap:wrap}#nav input{order:-1;flex-basis:100%}#rbar{height:130px}#app{grid-template:auto 62vh auto auto/1fr;grid-template-areas:"top" "mid" "left" "right";height:auto}html,body{overflow:auto}}
 #cil{width:min(900px,calc(100vw - 24px));max-height:calc(100vh - 24px);padding:0;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:auto}
 #cil::backdrop{background:rgba(0,0,0,.6)}
 .ch{display:flex;align-items:center;padding:10px 16px;border-bottom:1px solid var(--line)}
@@ -94,6 +98,7 @@ dt{color:var(--muted)}dd{margin:0;font-family:var(--mono);text-align:right}
       <button id="rzoom" hidden>🔍 Ampliar rango</button><button id="rclear" hidden>✕ Quitar rango</button>
     </div>
     <canvas id="chart"></canvas>
+    <div id="nav"><button id="nav-a" title="Tramo anterior" aria-label="Tramo anterior">◀</button><input type="range" id="nav-s" step="1" aria-label="Mover la vista de las gráficas en el tiempo"><button id="nav-b" title="Tramo siguiente" aria-label="Tramo siguiente">▶</button><span id="navt"></span><button id="nav-v" title="Volver a seguir la simulación">● En vivo</button></div>
   </div>
 </main>
 <aside id="right"></aside>
@@ -361,7 +366,7 @@ function validModel(o){
   return {comps,pipes,kwhPrice:num(o.kwhPrice,12,0)};
 }
 function setModel(m){M=m; sel=null; linking=null; reset(); fit(); panel(); store();}
-function reset(){clearRange(); S=newState(M); step(M,S,0.0001); S.starts=0; for(const k in S.c) if(S.c[k].on===true) S.starts++; S.t=0; S.hist=[]; record();}
+function reset(){clearRange(); pos=null; S=newState(M); step(M,S,0.0001); S.starts=0; for(const k in S.c) if(S.c[k].on===true) S.starts++; S.t=0; S.hist=[]; record();}
 /* añade estados de piezas nuevas sin perder los existentes */
 function sync(){const n=newState(M); for(const c of M.comps) if(!S.c[c.id]) S.c[c.id]=n.c[c.id]; step(M,S,0.0001); store();}
 function record(){
@@ -645,6 +650,7 @@ function miniatura(k){
   g=el.getContext('2d'); const z=Math.min((W_-4)/(T.w+10),(H_-4)/alto,1.25); g.setTransform(d*z,0,0,d*z,W_*d/2,H_*d/2-cy*z*d); drawComp(mk(k,0,0),DEMO[k],true); g=old; return el;
 }
 /* Rango de medición: se arrastra sobre cualquier gráfica y vale para las cuatro */
+let pos=null; /* fin del tramo que se mira; null = seguir en vivo */
 let range=null, zoomR=null, freeze=null, hover=null, rdrag=null, plots=[];
 const SERIES=[['Presión (PSI)',[['p','#ff9e64',1]]],['Caudal (GPM): bomba / consumo',[['qi','#7ee787',1],['qo','#58a6ff',1]]],['Potencia eléctrica (kW)',[['kw','#e2b04a',2]]],['Aire en tanque (gal)',[['air','#d7f0ff',1]]]];
 const span=()=>range?{a:Math.min(range.a,range.b),b:Math.max(range.a,range.b)}:null;
@@ -652,9 +658,25 @@ const dur=t=>t<60?t.toFixed(0)+' s':t<3600?Math.floor(t/60)+' min '+Math.round(t
 function at(t){const H=S.hist; let lo=0,hi=H.length-1; while(lo<hi){const m=(lo+hi)>>1; if(H[m].t<t)lo=m+1; else hi=m;} return lo>0&&t-H[lo-1].t<H[lo].t-t?H[lo-1]:H[lo];}
 function viewSpan(){
   if(zoomR) return zoomR;
-  const sel_=+$('#win').value, end=freeze===null?S.t:freeze, win=sel_||Math.max(60,end), t1=Math.max(end,win);
+  const sel_=+$('#win').value, end=pos!==null?pos:freeze===null?S.t:freeze, win=sel_||Math.max(60,end), t1=Math.max(end,win);
   return {a:t1-win,b:t1};
 }
+/* deslizador: recorre todo el historial guardado sin parar la simulación */
+function navMove(b){
+  const v=viewSpan(), w=v.b-v.a, h0=S.hist.length?S.hist[0].t:0; b=Math.max(h0+w,Math.min(Math.max(S.t,w),b));
+  if(zoomR) zoomR={a:b-w,b}; else pos=b>=S.t-1?null:b;
+  drawChart();
+}
+function navSync(){
+  const v=viewSpan(), w=v.b-v.a, e=$('#nav-s'), min=(S.hist.length?S.hist[0].t:0)+w, max=Math.max(S.t,min), vivo=pos===null&&!zoomR&&freeze===null;
+  $('#nav').classList.toggle('todo',max-min<1&&vivo); e.min=min; e.max=max; e.value=Math.min(max,v.b);
+  $('#navt').textContent=hms(v.a)+' – '+hms(v.b); $('#nav-v').classList.toggle('on',vivo);
+}
+$('#nav-s').oninput=e=>navMove(+e.target.value);
+$('#nav-s').onpointerup=e=>e.target.blur();
+$('#nav-a').onclick=()=>{const v=viewSpan(); navMove(v.b-(v.b-v.a)*.8);};
+$('#nav-b').onclick=()=>{const v=viewSpan(); navMove(v.b+(v.b-v.a)*.8);};
+$('#nav-v').onclick=()=>{clearRange(); pos=null; drawChart();};
 function measure(a,b){
   const H=S.hist.filter(d=>d.t>=a-0.5&&d.t<=b+0.5); if(H.length<2) return null;
   let kwh=0,vin=0,vout=0,starts=0,on=0;
@@ -695,7 +717,7 @@ function drawChart(){
     if(hover!==null&&!rdrag){h.strokeStyle='#93a4b8'; h.setLineDash([3,3]); h.lineWidth=1; h.beginPath(); h.moveTo(X(hover),T); h.lineTo(X(hover),T+ht); h.stroke(); h.setLineDash([]);}
     h.restore();
   });
-  rinfo();
+  rinfo(); navSync();
 }
 function clearRange(){range=zoomR=freeze=hover=rdrag=null;}
 function chartPoint(e){const r=ch.getBoundingClientRect(), x=e.clientX-r.left, y=e.clientY-r.top; return {x,y,p:plots.find(p=>x>=p.ox&&x<p.ox+p.cw&&y>=p.oy&&y<p.oy+p.chh)};}
@@ -724,7 +746,7 @@ ch.onpointerup=ch.onpointercancel=()=>{if(!rdrag)return; rdrag=null; const rg=sp
 ch.onpointerleave=()=>{if(!rdrag){hover=null; drawChart();}};
 $('#rclear').onclick=()=>{clearRange(); drawChart();};
 $('#rzoom').onclick=()=>{if(zoomR)zoomR=null; else{const r=span(), m=Math.max(1,(r.b-r.a)*0.05); zoomR={a:Math.max(0,r.a-m),b:r.b+m};} drawChart();};
-$('#win').onchange=()=>{zoomR=null; drawChart();};
+$('#win').onchange=()=>{zoomR=null; const w=+$('#win').value; if(pos!==null) pos=w&&S.t>w?Math.max(w,pos):null; drawChart();};
 /* --- paneles --- */
 const esc=v=>String(v).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 function fieldHtml(f,v){
