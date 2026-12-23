@@ -588,6 +588,39 @@
   .ini-card:hover .ini-del, .ini-del:focus-visible { display: block; }
   .ini-del:hover { color: var(--red); border-color: var(--red); }
 
+  /* Multi-Tools dentro de la pantalla de inicio */
+  .ini-btn {
+    display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 16px; border-radius: 8px; cursor: pointer;
+    font: 600 14px 'Segoe UI', system-ui, sans-serif; border: 1px solid var(--blue); background: var(--blue); color: #fff;
+  }
+  .ini-btn:hover { filter: brightness(1.1); }
+  .ini-btn.sec { background: #fff; color: var(--blue-text); border-color: var(--border); }
+  .ini-btn:focus-visible { outline: 2px solid rgba(26,111,209,0.6); outline-offset: 2px; }
+  #ini-btn-mt { margin-left: auto; }
+  .ini-head .ini-close { margin-left: 0; }
+  #ini-mt-volver { margin-left: auto; }
+  .mt-home-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 16px; margin-bottom: 30px; }
+  .mt-home-tile {
+    display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; padding: 22px 14px 18px;
+    background: #fff; border: 1px solid #cdd1d8; border-radius: 14px; text-decoration: none; color: var(--text);
+    box-shadow: 0 1px 2px rgba(16,24,40,0.06); transition: transform .12s, box-shadow .12s, border-color .12s;
+  }
+  .mt-home-tile:hover { transform: translateY(-2px); border-color: var(--blue); box-shadow: 0 6px 16px rgba(16,24,40,0.12); }
+  .mt-home-tile:focus-visible { outline: 2px solid rgba(26,111,209,0.6); outline-offset: 2px; }
+  .mt-home-ico { width: 76px; height: 76px; border-radius: 18px; background: #1b2430; display: flex; align-items: center; justify-content: center; }
+  .mt-home-ico svg { width: 42px; height: 42px; }
+  .mt-home-tile strong { font-size: 15px; font-weight: 600; line-height: 1.25; }
+  .mt-home-tile span.d { font-size: 12.5px; color: var(--muted); line-height: 1.35; }
+  @media (max-width: 560px) {
+    .ini-wrap { padding: 20px 14px 30px; }
+    .ini-head { gap: 8px; }
+    .ini-head h1 { font-size: 20px; }
+    .ini-head p { font-size: 12.5px; }
+    .ini-btn { padding: 0 10px; font-size: 13px; white-space: nowrap; }
+    .mt-home-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .mt-home-tile { padding: 14px 8px; }
+  }
+
 
   [hidden] { display: none !important; }
 
@@ -12076,16 +12109,24 @@ document.addEventListener('DOMContentLoaded', function() {
     <div class="ini-head">
       <div>
         <h1 id="ini-titulo">Porti<span>CAD</span> 2D</h1>
-        <p>Elige cómo empezar</p>
+        <p id="ini-sub">Elige cómo empezar</p>
       </div>
+      <button type="button" class="ini-btn" id="ini-btn-mt">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+        Multi-Tools
+      </button>
+      <button type="button" class="ini-btn sec" id="ini-mt-volver" hidden>← Inicio</button>
       <button class="ini-close" onclick="inicioCerrar()" aria-label="Cerrar inicio" title="Cerrar (Esc)">✕</button>
     </div>
+    <div id="ini-mt" hidden></div>
+    <div id="ini-principal">
     <div class="ini-sec">Unidades <small>Elige con qué trabajar y cómo ver los resultados</small></div>
     <div id="ini-unidades" style="margin-bottom:28px;"></div>
     <div class="ini-sec">Empezar</div>
     <div class="ini-grid" id="ini-empezar"></div>
     <div class="ini-sec">Proyectos recientes <small>Guardados solo en este navegador</small></div>
     <div class="ini-grid" id="ini-recientes"></div>
+    </div>
   </div>
 </div>
 
@@ -12372,12 +12413,29 @@ document.addEventListener('DOMContentLoaded', function() {
     }
   }
   function cerrar() { $('inicio-app').classList.remove('open'); }
+  // Vista Multi-Tools: todas las herramientas de MT_CATEGORIES en botones grandes
+  function verMultiTools(ver) {
+    const mt = $('ini-mt');
+    if (ver && !mt.childElementCount) {
+      mt.innerHTML = MT_CATEGORIES.map(c => '<div class="ini-sec">' + esc(c.name) + '</div><div class="mt-home-grid">' +
+        c.tools.map(t => '<a class="mt-home-tile" href="' + t.href + '" target="_blank" rel="noopener">' +
+          '<span class="mt-home-ico"><svg viewBox="0 0 24 24" fill="none" stroke="' + t.color + '" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + t.icon + '</svg></span>' +
+          '<strong>' + esc(t.name) + '</strong><span class="d">' + esc(t.desc) + '</span></a>').join('') + '</div>').join('');
+    }
+    mt.hidden = !ver; $('ini-principal').hidden = ver;
+    $('ini-btn-mt').hidden = ver; $('ini-mt-volver').hidden = !ver;
+    $('ini-titulo').innerHTML = 'Porti<span>CAD</span> ' + (ver ? 'Multi-Tools' : '2D');
+    $('ini-sub').textContent = ver ? 'Elige una herramienta (se abre en otra pestaña)' : 'Elige cómo empezar';
+    $('inicio-app').scrollTop = 0;
+  }
+  $('ini-btn-mt').onclick = () => verMultiTools(true);
+  $('ini-mt-volver').onclick = () => verMultiTools(false);
   window.inicioCerrar = cerrar;
   window.inicioAbrir = function () {
     try { guardarReciente(); } catch (e) {}
-    pintar(); $('inicio-app').classList.add('open');
+    verMultiTools(false); pintar(); $('inicio-app').classList.add('open');
   };
-  document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && $('inicio-app').classList.contains('open')) cerrar(); });
+  document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && $('inicio-app').classList.contains('open')) { if (!$('ini-mt').hidden) verMultiTools(false); else cerrar(); } });
 })();
 </script>
 
