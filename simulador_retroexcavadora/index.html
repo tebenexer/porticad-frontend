@@ -67,7 +67,7 @@
     font-size: 0.8rem; font-weight: 600; font-family: inherit;
   }
   .btn:hover { background: #2d333b; }
-  .header-actions { gap: 6px; } .header-actions .btn { padding: 7px 10px; } .header-actions select.btn { max-width: 168px; }
+  .header-actions { gap: 6px; } .header-actions .btn { padding: 7px 10px; } .header-actions select.btn { max-width: 168px; } .header-actions #equipo { max-width: 260px; border-color: var(--primary); }
   @media (max-width: 1480px) { .logo p { display: none; } }
   .btn-primary { background: var(--primary); color: #1a1300; border-color: var(--primary); }
   .btn-primary:hover { background: var(--primary-hover); }
@@ -200,6 +200,11 @@
     </div>
     <div class="header-actions">
       <button class="btn btn-primary" id="btnDemo" type="button">▶ Ver demo</button>
+      <select class="btn" id="equipo" title="Equipo a utilizar">
+        <option value="excavadora">🏗️ Excavadora de orugas</option>
+        <option value="retro">🚜 Retroexcavadora (tipo 420E)</option>
+        <option value="pala">🚧 Pala cargadora (tipo 930)</option>
+      </select>
       <select class="btn" id="pattern" title="Distribución de las palancas">
         <option value="clasico">🕹️ Mando clásico</option>
         <option value="iso">🕹️ Mando ISO (cabina real)</option>
@@ -209,6 +214,7 @@
       <select class="btn" id="terrainType" title="Tipo de terreno">
         <option value="flat">🟩 Llano</option>
         <option value="hill">⛰️ Montañita</option>
+        <option value="mount">🏔️ Montaña alta</option>
         <option value="talud">📐 Talud</option>
       </select>
       <button class="btn" id="btnReset" type="button">↺ Reiniciar terreno</button>
@@ -220,13 +226,14 @@
     <div id="view3d"></div>
 
     <div id="hud">
+      <div style="font-weight:700;margin-bottom:4px" id="hudEquipo"></div>
       <div class="row"><span title="Volumen en banco (terreno natural)">Excavado (banco)</span><b id="hudVol">0.00 m³</b></div>
       <div class="row"><span>Carga cuchara</span><b id="hudLoad">0.00 m³</b></div>
       <div class="bar-outer"><div class="bar-inner" id="hudLoadBar"></div></div>
       <div class="row" style="margin-top:8px"><span title="Volumen suelto (esponjado 25 %)">Camión (suelto)</span><b id="hudTruck">0.0 / 17 m³</b></div>
       <div class="bar-outer"><div class="bar-inner" id="hudTruckBar" style="background:#f97316"></div></div>
       <div class="row sub"><span title="Cota del diente respecto al terreno original">Cota del diente</span><b id="hudDepth">—</b></div>
-      <div class="row"><span>Alcance</span><b id="hudReach">—</b></div>
+      <div class="row"><span id="lblReach">Alcance</span><b id="hudReach">—</b></div>
       <div class="row"><span>Motor</span><b id="hudRpm">—</b></div>
       <div class="row"><span>Viajes de camión</span><b id="hudTrips">0</b></div>
     </div>
@@ -237,23 +244,24 @@
       <button class="iconbtn active" id="btnCamExt" type="button">🌐 Vista externa</button>
       <button class="iconbtn" id="btnCamCab" type="button">🚜 Vista cabina</button>
       <button class="iconbtn" id="btnCamBuc" type="button">🪣 Vista cuchara</button>
+      <button class="iconbtn" id="btnPuesto" type="button" style="display:none"></button>
       <button class="iconbtn active" id="btnSound" type="button">🔊 Sonido</button>
       <div id="legend">
         <div class="lgrow"><b>Palanca izq.</b></div><div id="legL"></div>
         <div class="lgrow" style="margin-top:6px"><b>Palanca der.</b></div><div id="legR"></div>
-        <div class="lgrow" style="margin-top:6px"><b>Antebrazo</b><span><kbd>Z</kbd> baja · <kbd>X</kbd> sube</span></div>
-        <div class="lgrow"><b>Extensor</b><span><kbd>Q</kbd> retrae · <kbd>E</kbd> extiende</span></div>
-        <div class="lgrow"><b>Orugas</b><span><kbd>I</kbd><kbd>K</kbd><kbd>J</kbd><kbd>L</kbd></span></div>
+        <div class="lgrow" id="lgAnte" style="margin-top:6px"><b>Antebrazo</b><span><kbd>Z</kbd> baja · <kbd>X</kbd> sube</span></div>
+        <div class="lgrow" id="lgExt"><b>Extensor</b><span><kbd>Q</kbd> retrae · <kbd>E</kbd> extiende</span></div>
+        <div class="lgrow"><b id="lgDrive">Orugas</b><span><kbd>I</kbd><kbd>K</kbd><kbd>J</kbd><kbd>L</kbd></span></div>
         <div class="lgrow"><b>Precisión</b><span>mantén <kbd>Shift</kbd></span></div>
         <div class="lgrow"><b>Cámara</b><span><kbd>C</kbd> · arrastra para mirar</span></div>
         <div class="lgrow"><b>Sonido</b><span><kbd>M</kbd></span></div>
-        <div class="lgrow" style="margin-top:6px"><b>PS4</b><span>sticks = palancas · L2/R2 antebrazo · L1/R1 extensor · cruceta orugas · Options cámara</span></div>
+        <div class="lgrow" style="margin-top:6px"><b>PS4</b><span>sticks = palancas · L2/R2 antebrazo · L1/R1 extensor · cruceta marcha · en ruedas L2/R2 aceleran · Options cámara</span></div>
       </div>
     </div>
 
     <div id="controls">
       <div class="stickblock">
-        <div class="extrow">
+        <div class="extrow" id="rowAnte">
           <button class="extbtn" id="antebrazoDown" type="button" title="Bajar antebrazo (Z)">▼ ANTEBR.</button>
           <button class="extbtn" id="antebrazoUp" type="button" title="Subir antebrazo (X)">▲ ANTEBR.</button>
         </div>
@@ -273,11 +281,11 @@
           <div class="tbtn" id="tB">▼</div>
           <div class="tbtn empty"></div>
         </div>
-        <div class="lbl">ORUGAS</div>
+        <div class="lbl" id="lblDrive">ORUGAS</div>
       </div>
 
       <div class="stickblock">
-        <div class="extrow">
+        <div class="extrow" id="rowExt">
           <button class="extbtn" id="extIn" type="button" title="Retraer (Q)">◄▮ RET</button>
           <button class="extbtn" id="extOut" type="button" title="Extender (E)">▮► EXT</button>
         </div>
@@ -346,6 +354,8 @@
       p.push(BK_LIP);
       return p;
     })();
+    var BK_HEEL = [0.80, 0.42], TOOL_S = 1, DIG_K = 1;   // talón, escala y fuerza de la cuchara activa
+    var IK_ANTE = [-0.95, -0.8, -0.67, -1.15, -1.4, -1.7];
     var BUCKET_STRUCK = (function () { // volumen a ras: área del perfil × ancho
       var s = 0;
       for (var i = 0; i < BK.length; i++) { var p = BK[i], q = BK[(i + 1) % BK.length]; s += p[0]*q[1] - q[0]*p[1]; }
@@ -383,10 +393,10 @@
     function hexLin(h) { return new THREE.Color(h).convertSRGBToLinear(); }
 
     // ========================= ESTADO =========================
-    var ctrl = { swing: 0.25, boom: 1.25, antebrazo: -0.95, arm: -1.35, bucket: -1.3, ext: 0 };
-    var vel = { swing: 0, boom: 0, antebrazo: 0, arm: 0, bucket: 0, ext: 0 };
+    var ctrl = { swing: 0.25, boom: 1.25, antebrazo: -0.95, arm: -1.35, bucket: -1.3, ext: 0, alza: 0, volteo: 0, stab: 0 };
+    var vel = { alza: 0, volteo: 0, stab: 0, swing: 0, boom: 0, antebrazo: 0, arm: 0, bucket: 0, ext: 0 };
     var JOINT_KEYS = ['swing', 'boom', 'antebrazo', 'arm', 'bucket', 'ext'];
-    var machine = { x: 0, z: -6, heading: 0, v: 0, w: 0, y: 0 };
+    var machine = { x: 0, z: -6, heading: 0, v: 0, w: 0, y: 0, st: 0 }; // st = ángulo de dirección
     var bucketLoad = 0, totalExcavated = 0, truckLoad = 0, truckTrips = 0;
     var engine = { rpm: 950, flow: 0, load: 0, idleT: 0 };
     var pattern = 'clasico';
@@ -429,7 +439,7 @@
     window.addEventListener('keydown', function (e) {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       var k = e.key.toLowerCase();
-      if (!e.repeat) { if (k === 'c') nextCam(); if (k === 'm') toggleSound(); }
+      if (!e.repeat) { if (k === 'c') nextCam(); if (k === 'm') toggleSound(); if (k === 'f' && RIG.toggle && !demo.on) RIG.toggle(); }
       keys[k] = true;
       if (k.indexOf('arrow') === 0 || k === ' ') e.preventDefault();
       startSound();
@@ -483,6 +493,7 @@
       var wasd = { x: axisK('a', 'd'), y: axisK('s', 'w') };
       if (pattern === 'clasico') { L.x += arr.x; L.y += arr.y; R.x += wasd.x; R.y += wasd.y; }
       else { L.x += wasd.x; L.y += wasd.y; R.x += arr.x; R.y += arr.y; }
+      if (RIG.id !== 'excavadora' && !RIG.atras) return readLoader();
       var o = { swing: -L.x, boom: 0, arm: 0, bucket: 0, reach: 0, lift: 0, assist: false };
       if (pattern === 'clasico') { o.boom = L.y; o.arm = R.x; o.bucket = R.y; }
       else if (pattern === 'iso') { o.arm = L.y; o.boom = -R.y; o.bucket = R.x; }
@@ -493,6 +504,19 @@
       o.turn = (trackBtn.l || keys['j'] || gp.l ? 1 : 0) - (trackBtn.r || keys['l'] || gp.r ? 1 : 0);
       var fine = keys['shift'] ? 0.35 : 1;
       ['swing', 'boom', 'arm', 'bucket', 'reach', 'lift', 'antebrazo', 'ext'].forEach(function (k) { o[k] = clamp(o[k], -1, 1) * fine; });
+      return o;
+    }
+
+    // equipos de ruedas en marcha: izquierda = conducir, derecha = balde
+    function readLoader() {
+      var o = { swing: 0, boom: 0, arm: 0, bucket: 0, reach: 0, lift: 0, antebrazo: 0, ext: 0, assist: false }, fine = keys['shift'] ? 0.35 : 1;
+      var ry = -curve(clamp(stickR.y + gp.ry, -1, 1)) + axisK('arrowdown', 'arrowup'), rx = curve(clamp(stickR.x + gp.rx, -1, 1)) + axisK('arrowleft', 'arrowright');
+      o.fwd = clamp(-curve(clamp(stickL.y + gp.ly, -1, 1)) + axisK('s', 'w') + gp.ante + (trackBtn.f || keys['i'] || gp.f ? 1 : 0) - (trackBtn.b || keys['k'] || gp.b ? 1 : 0), -1, 1) * fine;
+      o.turn = clamp(-curve(clamp(stickL.x + gp.lx, -1, 1)) + axisK('d', 'a') + (trackBtn.l || keys['j'] || gp.l ? 1 : 0) - (trackBtn.r || keys['l'] || gp.r ? 1 : 0), -1, 1);
+      o.alza = clamp(pattern === 'iso' ? -ry : ry, -1, 1) * fine; o.volteo = clamp(-rx, -1, 1) * fine;
+      if (pattern === 'asistido' && !rx) { // recoge solo al subir y nivela solo al llegar abajo
+        if (o.alza > 0.1 && ctrl.volteo < 0.72 && ctrl.volteo > -0.3) o.volteo = 0.7; else if (o.alza < -0.1 && _tipW.y < groundH(_tipW.x, _tipW.z) + 1.1) o.volteo = clamp(-ctrl.volteo * 3, -0.9, 0.9);
+      }
       return o;
     }
 
@@ -569,16 +593,15 @@
 
       initMaterials();
       buildTerrain();
-      buildMachine();
       buildTruck();
       buildSurroundings();
       buildParticles(); bakeAll();
       setupExternalOrbit();
       window.addEventListener('resize', onResize);
       if (window.ResizeObserver) new ResizeObserver(onResize).observe(VIEW);
-      resetTerrain();
-      settleMachine(1); updateTruck(0);
-      applyPose(); updateLinkage(); updateRams(); updateHoses();
+      camBucket.rotation.order = 'YXZ';
+      var eq = 'excavadora'; try { eq = localStorage.getItem('porticad_retro_equipo') || eq; } catch (e) {}
+      selectRig(eq, true); resetTerrain(); settleMachine(1); updateTruck(0); RIG.pose();
       onResize();
       if (window.__TEST) exposeTest(); else requestAnimationFrame(animate);
     }
@@ -630,6 +653,7 @@
     var tufts = null, tuftHead, tuftNext, tuftGone = false;
     var TERRAIN_SHAPE = 'flat';
     var HILL_CENTER = { x: 0, z: 4.5 }, HILL_HEIGHT = 2.2, HILL_RADIUS = 3.6;
+    var HX = -2, HZ = 6.6;                 // centro de la montaña alta
     var TALUD_Z0 = -0.5, TALUD_RUN = 2, TALUD_HEIGHT = 2.2;
 
     function heightForShape(shape, wx, wz) {
@@ -637,6 +661,9 @@
       if (shape === 'hill') {
         var dx = wx - HILL_CENTER.x, dz = wz - HILL_CENTER.z;
         y += HILL_HEIGHT * Math.exp(-(dx * dx + dz * dz) / (2 * HILL_RADIUS * HILL_RADIUS));
+      } else if (shape === 'mount') { // montaña alta: cara empinada para atacar con la pala
+        var r = Math.hypot(wx - HX, wz - HZ), f = Math.exp(-Math.pow(r / 3.7, 2.7));
+        y += f * (5.2 + (fbm(wx * 0.7 + 3, wz * 0.7, 3) - 0.5) * 2.6) ;
       } else if (shape === 'talud') y += TALUD_HEIGHT * clamp((wz - TALUD_Z0) / TALUD_RUN, 0, 1);
       return y;
     }
@@ -849,7 +876,8 @@
       buildOuter(); placeTufts(); if (placeProps) placeProps();
       totalExcavated = 0; bucketLoad = 0; falling.length = 0; lastTip = null;
       // brazo a la pose inicial, para que no quede enterrado en el relieve nuevo
-      ctrl.boom = 1.25; ctrl.antebrazo = -0.95; ctrl.arm = -1.35; ctrl.bucket = -1.3; ctrl.ext = 0; for (var k in vel) vel[k] = 0;
+      RIG.tools.forEach(function (t) { t.load = 0; }); goHome(); machine.v = machine.w = 0; if (RIG.wheels) { machine.x = RIG.start[0]; machine.z = RIG.start[1]; machine.heading = 0; } settleMachine(1);
+      props.forEach(function (p) { if (p.userData.cono) p.position.set(p.userData.px, groundH(p.userData.px, p.userData.pz), p.userData.pz); });
     }
     // agrega vol (m³ sueltos) con caída suave; conserva el volumen exacto
     function deposit(x, z, vol, radius, skipStamp) {
@@ -926,6 +954,8 @@
       M.chrome = stdMat(0xe8edf2, 0.12, 1.0);
       M.rubber = stdMat(0x15171a, 0.92, 0.0, { map: tread });
       M.hose = stdMat(0x101214, 0.6, 0.1);
+      M.yelRim = stdMat(0xe9a80f, 0.55, 0.1, { map: paint, roughnessMap: rough, side: THREE.DoubleSide });
+      M.bucketL = stdMat(0xd9a01a, 0.6, 0.25, { map: worn, roughnessMap: rough, side: THREE.DoubleSide });
       M.glass = new THREE.MeshStandardMaterial({ color: hexLin(0x86a7a8), roughness: 0.04, metalness: 0.35, transparent: true, opacity: 0.26, depthWrite: false, side: THREE.DoubleSide, envMapIntensity: 1.6 });
       M.light = stdMat(0xfff6dc, 0.25, 0.1, { emissive: hexLin(0xffedb8), emissiveIntensity: 0.55 });
       M.red = stdMat(0xb3201a, 0.4, 0.05, { emissive: hexLin(0x5a0f0b), emissiveIntensity: 0.5 });
@@ -1285,15 +1315,13 @@
       var mon = addBox(T, 0.17, 0.12, 0.03, M.dark, CAB.x0 + 0.13, 0.79, 0.88, 0.008); mon.rotation.set(-0.15, Math.PI + 0.45, 0, 'YXZ');
       [-1, 1].forEach(function (s) { addBar(T, [cx + s * 0.07, 0.2, 0.74], [cx + s * 0.07, 0.62, 0.66], 0.011, M.steel); var p = addBox(T, 0.1, 0.02, 0.2, M.dark, cx + s * 0.07, 0.24, 0.78, 0.004); p.rotation.x = -0.35; });
 
-      camCabin.position.set(cx - 0.02, 1.30, 0.20); camCabin.rotation.order = 'YXZ'; T.add(camCabin);
-      camBucket.rotation.order = 'YXZ'; scene.add(camBucket);
     }
 
     // ---------- cuchara de retro: espalda curva, cachetes, labio, dientes y varillaje ----------
     var P1 = [-0.42, 0.06], ROCK = 0.42, HLINK = 0.40, linkJ, rocker, hlink, ramBucket;
     var dirtGrid = { nx: 10, nt: 14, depth: [] };
     function buildBucket(parent) {
-      bucketGroup = new THREE.Group(); parent.add(bucketGroup);
+      bucketGroup = new THREE.Group(); parent.add(bucketGroup); dirtGrid = { nx: 10, nt: 14, depth: [] };
       var W = BUCKET_W, i, sd, pts = BK;
       // casco (espalda y fondo): superficie lisa con espesor, no planchas sueltas
       var th = 0.028, o = [], inn = [];
@@ -1361,7 +1389,7 @@
     function updateBucketDirt(force) {
       if (!force && Math.abs(bucketLoad - _lastDirt) < 0.002) return;
       _lastDirt = bucketLoad; dirtMesh.visible = bucketLoad > 0.012; if (!dirtMesh.visible) return;
-      var G = dirtGrid, P = dirtMesh.geometry.attributes.position, f = Math.min(1, bucketLoad / BUCKET_STRUCK), over = Math.max(0, bucketLoad - BUCKET_STRUCK), heap = over / (G.len * BUCKET_W * 0.42), o = 0;
+      var G = dirtGrid, P = dirtMesh.geometry.attributes.position, f = Math.min(1, bucketLoad / BUCKET_STRUCK), over = Math.max(0, bucketLoad - BUCKET_STRUCK), heap = over / (TOOL_S * TOOL_S * TOOL_S * G.len * BUCKET_W * 0.42), o = 0;
       for (var i = 0; i <= G.nt; i++) for (var j = 0; j <= G.nx; j++) {
         var t = i / G.nt, x = (j / G.nx - 0.5) * (BUCKET_W - 0.06), nn = (hash2(i, j) - 0.5) * 0.05 * f;
         var e = G.depth[i] * (1 - Math.pow(f, 0.8)) - heap * Math.sin(Math.PI * t) * Math.sin(Math.PI * j / G.nx) * 1.6 + (i && i < G.nt ? nn : 0);
@@ -1371,7 +1399,7 @@
       P.needsUpdate = true; dirtMesh.geometry.computeVertexNormals();
     }
     // cuadrilátero articulado: dada la cuchara, resuelve el pasador J
-    function updateLinkage() {
+    function updateLinkageExc() {
       var th = -ctrl.bucket, c = Math.cos(th), s = Math.sin(th); // rot.x=th: y'=y c - z s ; z'=y s + z c
       var by = LINK_PIN[1] * c - LINK_PIN[0] * s, bz = LINK_PIN[1] * s + LINK_PIN[0] * c;
       var dz = bz - P1[0], dy = by - P1[1], d = clamp(Math.hypot(dz, dy), 0.05, ROCK + HLINK - 0.002), a = (ROCK * ROCK - HLINK * HLINK + d * d) / (2 * d), h = Math.sqrt(Math.max(0, ROCK * ROCK - a * a));
@@ -1541,7 +1569,7 @@
       // conos
       [[2.6, -1.2], [2.6, -4.4], [2.6, -8.4], [-3.6, -9.6], [-4.4, -6.0], [-4.2, -2.4]].forEach(function (p) {
         var g = new THREE.Group(), or = M.cone || (M.cone = stdMat(0xf05a14, 0.6, 0)); addBox(g, 0.36, 0.035, 0.36, or, 0, 0.018, 0, 0.008);
-        addMesh(g, new THREE.CylinderGeometry(0.025, 0.13, 0.6, 18), or, 0, 0.33, 0); addMesh(g, new THREE.CylinderGeometry(0.069, 0.093, 0.13, 18), M.white, 0, 0.36, 0); prop(g, p[0], p[1]);
+        addMesh(g, new THREE.CylinderGeometry(0.025, 0.13, 0.6, 18), or, 0, 0.33, 0); addMesh(g, new THREE.CylinderGeometry(0.069, 0.093, 0.13, 18), M.white, 0, 0.36, 0); g.userData.cono = 1; prop(g, p[0], p[1]);
       });
       // cerca de obra al fondo
       var mesh = canvasTex(64, function (u, v, i, j) { return [1, 1, 1]; }); mesh.dispose();
@@ -1621,11 +1649,7 @@
         var M2 = new THREE.Mesh(B, L[0].material); M2.castShadow = M2.receiveShadow = true; L.forEach(function (m) { g.remove(m); }); g.add(M2);
       }
     }
-    function bakeAll() {
-      rams.forEach(function (r) { r.parent.remove(r.g); });   // los cilindros se mueven por partes
-      bake(machineRoot); bake(truckRoot); props.forEach(function (p) { if (p.isGroup) bake(p); });
-      rams.forEach(function (r) { r.parent.add(r.g); });
-    }
+    function bakeAll() { bake(truckRoot); props.forEach(function (p) { if (p.isGroup) bake(p); }); }
 
     // ========================= SONIDO (sintetizado) =========================
     var AC = null, snd = {}, soundOn = true;
@@ -1684,7 +1708,8 @@
     var boomPts = [[0, 0.0, 0.8], [0, 0.0, 1.4], [0, -0.13, 2.1]], antePts = [[0, -0.2, 0.5], [0, -0.16, 1.0], [0, -0.13, 1.5]];
     var armPts = [[0, -0.18, 0.6], [0, -0.17, 1.2], [0, -0.16, 1.65]], extPts = [[0, -0.1, -0.3], [0, -0.1, 0.0]], bucketPts = [], digPts = [];
     function initBucketPts() {
-      [-0.5, 0, 0.5].forEach(function (x) { BK.forEach(function (p) { bucketPts.push([x, p[1], p[0]]); }); bucketPts.push([x, BK_TIP[1], BK_TIP[0]]); });
+      bucketPts = []; digPts = [];
+      [-BUCKET_W / 2, 0, BUCKET_W / 2].forEach(function (x) { BK.forEach(function (p) { bucketPts.push([x, p[1], p[0]]); }); bucketPts.push([x, BK_TIP[1], BK_TIP[0]]); });
       bucketPts.push([0, 0.42, 0]);
       // muestras densas del casco para cortar el terreno
       var prof = [], poly = BK.slice(1);
@@ -1713,13 +1738,16 @@
     var _tipW = new THREE.Vector3();
     function selfContact() {
       bucketTip.getWorldPosition(_tipW);
-      if (_tipW.y < MIN_DEPTH) return 'capa dura';
+      return _tipW.y < MIN_DEPTH ? 'capa dura' : RIG.contact();
+    }
+    function contactExc() {
       var bb = { obj: boomSeg.root, box: BOOM_BOX }, ab = { obj: antebrazoSeg.root, box: ANTE_BOX };
       return hits(boomSeg.root, boomPts, []) || hits(antebrazoSeg.root, antePts, []) || hits(armSeg.root, armPts, [bb]) || hits(extender.end, extPts, [bb, ab]) || hits(bucketGroup, bucketPts, [bb, ab]);
     }
     var sway = { p: 0, pv: 0, r: 0, rv: 0, press: 0 }, slope = { p: 0, r: 0 };
     var _qh = new THREE.Quaternion(), _qs = new THREE.Quaternion(), _eu = new THREE.Euler();
-    function applyPose() {
+    function applyPose() { RIG.pose(); }
+    function poseExc() {
       machineRoot.position.set(machine.x, machine.y, machine.z);
       _qh.setFromAxisAngle(UP, machine.heading); _qs.setFromEuler(_eu.set(slope.p, 0, slope.r)); machineRoot.quaternion.copy(_qh).multiply(_qs);
       swayG.rotation.set(sway.p, 0, sway.r);
@@ -1733,12 +1761,19 @@
       if (!selfCollisionOn) { selfHit = null; return; }
       var hit = selfContact();
       if (hit && !selfHit) {
+        var nuevo = Object.assign({}, ctrl, { x: machine.x, z: machine.z, h: machine.heading, st: machine.st }), vk = Object.assign({ mv: machine.v, mw: machine.w }, vel);
         lastBlock = hit; lastBlockAt = performance.now();
+        if (machine.x !== prev.x || machine.z !== prev.z || machine.heading !== prev.h || machine.st !== prev.st) { machine.x = prev.x; machine.z = prev.z; machine.heading = prev.h; machine.st = prev.st; machine.v = machine.w = 0; applyPose(); hit = selfContact(); }
         for (var i = JOINT_KEYS.length - 1; i >= 0 && hit; i--) {
           var k = JOINT_KEYS[i]; if (ctrl[k] === prev[k]) continue;
           ctrl[k] = prev[k]; vel[k] = 0; applyPose(); hit = selfContact();
         }
-        if (hit && (machine.x !== prev.x || machine.z !== prev.z || machine.heading !== prev.h)) { machine.x = prev.x; machine.z = prev.z; machine.heading = prev.h; machine.v = machine.w = 0; applyPose(); }
+        if (hit) { // ya estaba tocando: solo se permite alejarse o levantar
+          var lejos = Math.hypot(nuevo.x - truckRoot.position.x, nuevo.z - truckRoot.position.z) >= Math.hypot(prev.x - truckRoot.position.x, prev.z - truckRoot.position.z);
+          if (nuevo.alza >= prev.alza && nuevo.boom >= prev.boom) JOINT_KEYS.forEach(function (k) { ctrl[k] = nuevo[k]; vel[k] = vk[k]; });
+          if (lejos) { machine.x = nuevo.x; machine.z = nuevo.z; machine.heading = nuevo.h; machine.st = nuevo.st; machine.v = vk.mv; machine.w = vk.mw; }
+          applyPose();
+        }
         hit = null;
       }
       selfHit = hit;
@@ -1833,10 +1868,11 @@
 
     // ========================= CHASIS SOBRE EL TERRENO =========================
     function settleMachine(k) {
-      var c = Math.cos(machine.heading), s = Math.sin(machine.heading);
-      function av(x, zs) { var h = 0; for (var i = 0; i < zs.length; i++) h += heightAtWorld(machine.x + x * c + zs[i] * s, machine.z - x * s + zs[i] * c); return h / zs.length; }
-      var F = [0.6, 1.05, 1.5], K = [-0.6, -1.05, -1.5], fl = av(1.12, F), fr = av(-1.12, F), bl = av(1.12, K), br = av(-1.12, K);
-      var y = (fl + fr + bl + br) / 4, p = -Math.atan2((fl + fr - bl - br) / 2, 2.1), r = Math.atan2((fl + bl - fr - br) / 2, 2.24);
+      var c = Math.cos(machine.heading), s = Math.sin(machine.heading), hw = RIG.hw, D = RIG.wheels ? 0.3 : 0.45;
+      function av(x, z0) { var h = 0; for (var i = -1; i < 2; i++) { var z = z0 + i * D; h += heightAtWorld(machine.x + x * c + z * s, machine.z - x * s + z * c); } return h / 3; }
+      var fl = av(hw, RIG.fz), fr = av(-hw, RIG.fz), bl = av(hw, RIG.bz), br = av(-hw, RIG.bz), F = (fl + fr) / 2, B = (bl + br) / 2, W = RIG.fz - RIG.bz;
+      B += 0.07 * ctrl.stab; // estabilizadores: descargan las ruedas traseras
+      var y = B + (F - B) * -RIG.bz / W, p = -Math.atan2(F - B, W), r = Math.atan2((fl + bl - fr - br) / 2, hw * 2);
       machine.y += (y - machine.y) * k; slope.p += (p - slope.p) * k; slope.r += (r - slope.r) * k;
     }
     function trample() {
@@ -1870,9 +1906,9 @@
       return { vol: vol * CELL_AREA, loose: vol > 0 ? lo / vol : 0 };
     }
     function mouthDirs() { // T = hacia donde apuntan los dientes, _Mv = normal de la boca (hacia afuera)
-      var e = bucketGroup.matrixWorld.elements, dz = BK_TIP[0] - 0.80, dy = BK_TIP[1] - 0.42, l = Math.hypot(dz, dy); dz /= l; dy /= l;
-      _T.set(e[4]*dy + e[8]*dz, e[5]*dy + e[9]*dz, e[6]*dy + e[10]*dz);
-      var nz = -dirtGrid.n[0], ny = -dirtGrid.n[1]; _Mv.set(e[4]*ny + e[8]*nz, e[5]*ny + e[9]*nz, e[6]*ny + e[10]*nz);
+      var e = bucketGroup.matrixWorld.elements, dz = BK_TIP[0] - BK_HEEL[0], dy = BK_TIP[1] - BK_HEEL[1], l = Math.hypot(dz, dy); dz /= l; dy /= l;
+      _T.set(e[4]*dy + e[8]*dz, e[5]*dy + e[9]*dz, e[6]*dy + e[10]*dz).normalize();
+      var nz = -dirtGrid.n[0], ny = -dirtGrid.n[1]; _Mv.set(e[4]*ny + e[8]*nz, e[5]*ny + e[9]*nz, e[6]*ny + e[10]*nz).normalize();
     }
     function excavate(dt, prev) {
       var f = footprint(); digInfo.rate *= Math.exp(-dt * 8); digInfo.engaged = Math.max(0, digInfo.engaged - dt); sway.press *= Math.exp(-dt * 5);
@@ -1884,10 +1920,10 @@
         var cut = sp > 1e-5 ? clamp((_v.dot(_T) + _v.dot(_Mv)) / sp * 1.3 + 0.25, 0, 1) : 0.5, full = bucketLoad / BUCKET_CAPACITY;
         var dpt = clamp(heights[cells[0]] - _tipW.y, 0, 3);
         // resistencia: arcilla firme > tierra suelta; más hondo o con cuchara llena, más duro
-        var rate = lerp(lerp(0.012, 0.42, cut), lerp(0.35, 0.9, cut), f.loose) * (1 - 0.16 * dpt) * (full > 0.97 ? 0.45 : 1), s = clamp(rate * dt / f.vol, 0.03, 1);
+        var rate = lerp(lerp(0.012, 0.42, cut), lerp(0.35, 0.9, cut), f.loose) * (1 - 0.16 * dpt) * (full > 0.97 ? 0.45 : 1) * DIG_K, s = clamp(rate * dt / f.vol, 0.03, 1);
         if (s < 1) {
           JOINT_KEYS.forEach(function (k) { ctrl[k] = prev[k] + (ctrl[k] - prev[k]) * s; vel[k] *= lerp(0.80, 1, s); });
-          machine.x = lerp(prev.x, machine.x, s); machine.z = lerp(prev.z, machine.z, s); machine.v *= lerp(0.8, 1, s);
+          machine.x = lerp(prev.x, machine.x, s); machine.z = lerp(prev.z, machine.z, s); machine.heading = lerp(prev.h, machine.heading, s); machine.v *= lerp(0.8, 1, s);
           applyPose(); bucketTip.getWorldPosition(_tipW); f = footprint();
         }
         engine.load = Math.max(engine.load, 1 - s * 0.7);
@@ -1902,9 +1938,9 @@
         var tot = lv + bank * SWELL, take = Math.min(tot * cut, BUCKET_CAPACITY - bucketLoad), rest = tot - take;
         bucketLoad += take; digInfo.rate = Math.max(digInfo.rate, tot / dt); digInfo.engaged = 0.25;
         if (rest > 0) { // desplazado: cordón hacia adelante del avance y a los lados
-          var h = Math.hypot(_v.x, _v.z), dx = h > 1e-5 ? _v.x / h : 0, dz2 = h > 1e-5 ? _v.z / h : 0, R = 0.4;
-          deposit(_tipW.x + dx * 0.5, _tipW.z + dz2 * 0.5, rest * 0.4, R, true);
-          deposit(_tipW.x - dz2 * 0.72, _tipW.z + dx * 0.72, rest * 0.3, R, true); deposit(_tipW.x + dz2 * 0.72, _tipW.z - dx * 0.72, rest * 0.3, R, true);
+          var h = Math.hypot(_v.x, _v.z), dx = h > 1e-5 ? _v.x / h : 0, dz2 = h > 1e-5 ? _v.z / h : 0, R = 0.4, sd = 0.22 + BUCKET_W * TOOL_S / 2;
+          for (var w = -1; w <= 1; w++) deposit(_tipW.x + dx * 0.5 - dz2 * w * sd * 0.5, _tipW.z + dz2 * 0.5 + dx * w * sd * 0.5, rest * 0.4 / 3, R, true);
+          deposit(_tipW.x - dz2 * sd, _tipW.z + dx * sd, rest * 0.3, R, true); deposit(_tipW.x + dz2 * sd, _tipW.z - dx * sd, rest * 0.3, R, true);
         }
         if (Math.random() < tot / dt * 5) {
           var a = (Math.random() - 0.5) * BUCKET_W, e = bucketGroup.matrixWorld.elements, gy = heightAtWorld(_tipW.x + _Mv.x * 0.3, _tipW.z + _Mv.z * 0.3);
@@ -1930,8 +1966,9 @@
       _l1.set(0, BK_LIP[1], BK_LIP[0] + 0.05); bucketGroup.localToWorld(_l1); _l2.set(0, BK_IN[1], BK_IN[0] + 0.15); bucketGroup.localToWorld(_l2);
       var L = _l1.y < _l2.y + 0.25 ? _l1 : _l2, e = bucketGroup.matrixWorld.elements, b = bedLocal(L.x, L.z), g = b && truck.state === 'listo' ? truckRoot.position.y + BED_FLOOR_Y + bedHeight(b) : heightAtWorld(L.x, L.z);
       var a = (Math.random() - 0.5) * BUCKET_W * 0.8, h = Math.max(0, L.y - g), t = Math.sqrt(2 * h / 9.8);
-      falling.push({ x: L.x + e[0] * a, z: L.z + e[2] * a, v: vol, t: t, h: h });
-      var n = Math.min(9, Math.ceil(vol / dt * 5));
+      var part = Math.max(1, Math.round(BUCKET_W * TOOL_S / 0.6)); // una cuchara ancha suelta a todo lo ancho
+      for (var u = 0; u < part; u++) { var q = part === 1 ? a : ((u + Math.random()) / part - 0.5) * BUCKET_W * 0.9; falling.push({ x: L.x + e[0] * q, z: L.z + e[2] * q, v: vol / part, t: t, h: h }); }
+      var n = Math.min(BUCKET_W * TOOL_S > 1.5 ? 16 : 9, Math.ceil(vol / dt * 5));
       for (var i = 0; i < n; i++) {
         a = (Math.random() - 0.5) * BUCKET_W * 0.95; var k = Math.random() * 0.35;
         clod(L.x + e[0] * a - _T.x * k, L.y + e[1] * a + Math.random() * 0.1, L.z + e[2] * a - _T.z * k, (Math.random() - 0.5) * 0.3 + _T.x * 0.35, -Math.random() * 0.9, (Math.random() - 0.5) * 0.3 + _T.z * 0.35, 0.02 + Math.pow(Math.random(), 3) * 0.07);
@@ -1955,7 +1992,7 @@
     }
     // pose para llevar el pasador a (r, y) del eje de giro con la cuchara en ángulo absoluto phi
     function solveIK(r, y, phi) {
-      var pr = r - BZ, py = y - TURRET_Y - BY, L2 = l3(), d = Math.hypot(pr, py), best = null, A = [-0.95, -0.8, -0.67, -1.15, -1.4, -1.7];
+      var pr = r - BZ, py = y - TURRET_Y - BY, L2 = l3(), d = Math.hypot(pr, py), best = null, A = IK_ANTE;
       for (var i = 0; i < A.length; i++) {
         var a = A[i], lx = L_BOOM + L_ANTE * Math.cos(a), ly = L_ANTE * Math.sin(a), L1 = Math.hypot(lx, ly), cs = (d * d + L1 * L1 - L2 * L2) / (2 * d * L1); if (Math.abs(cs) > 1) continue;
         var t = Math.atan2(py, pr) + Math.acos(cs), bo = t - Math.atan2(ly, lx), ab = Math.atan2(py - L1 * Math.sin(t), pr - L1 * Math.cos(t)), c = ab - bo - a;
@@ -1968,7 +2005,11 @@
     var TIP_R = Math.hypot(BK_TIP[0], BK_TIP[1]), TIP_A = Math.atan2(BK_TIP[1], BK_TIP[0]);
     function setDemo(on) {
       if (on === demo.on) return; demo.on = on; $('btnDemo').classList.toggle('active', on); $('btnDemo').textContent = on ? '⏹ Parar demo' : '▶ Ver demo';
-      if (on) { machine.x = 0; machine.z = -6; machine.heading = 0; machine.v = machine.w = 0; settleMachine(1); ctrl.swing = Math.atan2(Math.sin(ctrl.swing), Math.cos(ctrl.swing)); demo.ph = 0; demo.u = 0; demo.n = 0; demo.t = 0; demo.tgt = null; toast('Demo: la máquina trabaja sola. Toca cualquier mando para tomar el control.'); }
+      if (on) {
+        if (RIG.prefer && TERRAIN_SHAPE !== RIG.prefer) $('terrainType').value = RIG.prefer;
+        if (RIG.wheels) resetTerrain(); else { machine.x = 0; machine.z = -6; machine.heading = 0; machine.v = machine.w = 0; settleMachine(1); ctrl.swing = Math.atan2(Math.sin(ctrl.swing), Math.cos(ctrl.swing)); }
+        demo.ph = 0; demo.u = 0; demo.n = 0; demo.t = 0; demo.tgt = null; toast('Demo: la máquina trabaja sola. Toca cualquier mando para tomar el control.');
+      }
     }
     function demoStep(dt, o) {
       var D = demo, sD = [0.0, 0.2, -0.2, 0.4, -0.4, 0.6, -0.6, -0.8][D.n % 8], ts = machine, dz = TRUCK_POS.z + [-1.6, 0.0, 1.6][D.n % 3] - ts.z - TURRET_Z, dx = TRUCK_POS.x - ts.x, sT = Math.atan2(dx, dz), rT = Math.hypot(dx, dz);
@@ -2020,15 +2061,15 @@
     }
     var _cw = new THREE.Vector3(), _cl = new THREE.Vector3(), _bp = new THREE.Vector3();
     function updateCameras(k) {
-      extender.end.getWorldPosition(_bp);
+      RIG.pinObj.getWorldPosition(_bp); var V = RIG.view(), lejos = RIG.wheels && !RIG.atras;
       if (camMode === 'external') {
         _cw.set(lerp(machine.x, _bp.x, 0.35), machine.y + 1.35, lerp(machine.z, _bp.z, 0.35)); orbit.t.lerp(_cw, k); _cl.copy(orbit.t).add(orbit.pan);
-        camExternal.position.setFromSphericalCoords(orbit.d, orbit.ph, orbit.th).add(_cl); camExternal.position.y = Math.max(camExternal.position.y, groundH(camExternal.position.x, camExternal.position.z) + 0.35); camExternal.lookAt(_cl);
+        camExternal.position.setFromSphericalCoords(orbit.d, orbit.ph, orbit.th).add(_cl); camExternal.position.y = Math.max(camExternal.position.y, groundH(camExternal.position.x, camExternal.position.z) + 0.8); camExternal.lookAt(_cl);
       } else if (camMode === 'cabin') {
-        _cl.copy(_bp); turretPivot.worldToLocal(_cl); var a = Math.atan2(_cl.y - 0.5 - camCabin.position.y, Math.max(1, _cl.z)); cabP += (clamp(a * 0.62, -0.5, 0.3) - cabP) * k;
-        camCabin.rotation.set(cabP + look.p, Math.PI + look.y - 0.06, 0);
+        _cl.copy(_bp); V.worldToLocal(_cl); var a = Math.atan2(_cl.y - 0.5 - camCabin.position.y, Math.max(1, _cl.z)); cabP += (clamp(a * 0.62, -0.5, 0.3) - cabP) * k;
+        camCabin.rotation.set(cabP + look.p, Math.PI + look.y - (RIG.wheels ? 0 : 0.06), 0);
       } else {
-        _cl.copy(_bp); turretPivot.worldToLocal(_cl); _cw.set(-3.9, _cl.y + 0.7, _cl.z - 1.0); turretPivot.localToWorld(_cw); _cw.y = Math.max(_cw.y, groundH(_cw.x, _cw.z) + 1.0);
+        _cl.copy(_bp); V.worldToLocal(_cl); _cw.set(_cl.x - (lejos ? 5.6 : 3.9), _cl.y + (lejos ? 1.2 : 0.7), _cl.z + (lejos ? 1.6 : -1.0)); V.localToWorld(_cw); _cw.y = Math.max(_cw.y, groundH(_cw.x, _cw.z) + 1.0);
         camBucket.position.lerp(_cw, k); _bp.y -= 0.4; camBucket.lookAt(_bp);
       }
     }
@@ -2055,35 +2096,37 @@
     function approach(v, target, up, dn, dt) { // rampa: frena más rápido de lo que acelera
       var braking = Math.abs(target) < Math.abs(v) || target * v < 0, a = (braking ? dn : up) * dt; return v + clamp(target - v, -a, a);
     }
-    var WEIGHT = { boom: 1, antebrazo: 1, arm: 0.9, bucket: 0.7, swing: 0.6, ext: 0.5 }, hudT = 0, wasFull = false;
+    var WEIGHT = { alza: 0.8, volteo: 0.6, boom: 1, antebrazo: 1, arm: 0.9, bucket: 0.7, swing: 0.6, ext: 0.5 }, hudT = 0, wasFull = false;
     function tick(dt) {
       clock += dt; pollGamepad();
       var o = readControls(), any = false, k;
-      ['swing', 'boom', 'arm', 'bucket', 'reach', 'lift', 'antebrazo', 'ext', 'fwd', 'turn'].forEach(function (n) { if (Math.abs(o[n]) > 0.05) any = true; });
-      if (demo.on) { if (any) { setDemo(false); toast('Tienes el control'); } else { demoStep(dt, o); any = true; } }
-      var a0 = { boom: vel.boom, arm: vel.arm, swing: vel.swing, v: machine.v };
+      ['swing', 'boom', 'arm', 'bucket', 'reach', 'lift', 'antebrazo', 'ext', 'fwd', 'turn', 'alza', 'volteo'].forEach(function (n) { if (Math.abs(o[n]) > 0.05) any = true; });
+      if (demo.on) { if (any) { setDemo(false); toast('Tienes el control'); } else { RIG.demo(dt, o); any = true; } }
+      if (RIG.auto) { RIG.autoStep(dt, o); any = true; }
+      var a0 = { boom: vel.boom + vel.alza, arm: vel.arm, swing: vel.swing, v: machine.v };
 
       // ---- mandos → velocidades objetivo (reparto de caudal, carga y amortiguado de fin de carrera) ----
       var want = {};
-      JOINT_KEYS.forEach(function (n) { want[n] = o[n] * DYN[n].v; });
+      JOINT_KEYS.forEach(function (n) { want[n] = (o[n] || 0) * DYN[n].v; });
       if (o.assist) {
         var j = jacobian(o.reach * 1.5, o.lift * 1.25), m = Math.max(1, Math.abs(j.boom) / 0.75, Math.abs(j.arm) / 1.1);
         want.boom = j.boom / m; want.arm = j.arm / m; want.bucket = o.bucket * DYN.bucket.v - (vel.boom + vel.arm + vel.antebrazo);
       }
       if (want.boom < 0) want.boom *= 1.2; else want.boom *= 1 - 0.22 * bucketLoad / BUCKET_CAPACITY;
-      var dem = 0; for (k in WEIGHT) dem += Math.abs(want[k]) / DYN[k].v * WEIGHT[k]; dem += (Math.abs(o.fwd) + Math.abs(o.turn)) * 0.6;
+      var dem = 0; for (k in WEIGHT) dem += Math.abs(want[k] || 0) / DYN[k].v * WEIGHT[k]; dem += (Math.abs(o.fwd) + Math.abs(o.turn)) * 0.6;
       var share = dem > 1.8 ? 1.8 / dem : 1, rpmK = clamp((engine.rpm - 700) / 900, 0.35, 1);
       JOINT_KEYS.forEach(function (n) {
         var w = want[n] * share * rpmK, lim = n === 'ext' ? { min: 0, max: 1 } : LIM[n], q = DYN[n];
         if (lim && !limitFree[n]) { var room = w > 0 ? lim.max - ctrl[n] : ctrl[n] - lim.min; w = Math.sign(w) * Math.min(Math.abs(w), Math.sqrt(2 * q.dn * 0.35 * Math.max(0, room)) + 0.01); }
         vel[n] = approach(vel[n], w, q.up, q.dn, dt);
       });
-      var prev = { swing: ctrl.swing, boom: ctrl.boom, antebrazo: ctrl.antebrazo, arm: ctrl.arm, bucket: ctrl.bucket, ext: ctrl.ext, x: machine.x, z: machine.z, h: machine.heading };
+      var prev = Object.assign({}, ctrl, { x: machine.x, z: machine.z, h: machine.heading, st: machine.st });
       JOINT_KEYS.forEach(function (n) {
         ctrl[n] += vel[n] * dt; var lim = n === 'ext' ? { min: 0, max: 1 } : LIM[n];
         if (lim && !limitFree[n]) { var c = clamp(ctrl[n], lim.min, lim.max); if (c !== ctrl[n]) { ctrl[n] = c; vel[n] = 0; } }
       });
-      // ---- orugas: cada una con su velocidad ----
+      // ---- marcha: ruedas u orugas ----
+      if (RIG.wheels) driveWheels(o, dt, rpmK); else {
       machine.v = approach(machine.v, o.fwd * DRIVE_SPEED * (1 + clamp(slope.p * o.fwd * 1.2, -0.5, 0.1)) * rpmK, 1.1, 2.0, dt); machine.w = approach(machine.w, o.turn * TURN_SPEED * rpmK, 0.9, 1.6, dt);
       if (Math.abs(machine.v) + Math.abs(machine.w) > 0.002) {
         machine.heading += machine.w * dt; var nx = machine.x + Math.sin(machine.heading) * machine.v * dt, nz = machine.z + Math.cos(machine.heading) * machine.v * dt;
@@ -2093,61 +2136,429 @@
         moveTrack(tracks[0], (machine.v - machine.w * 1.12) * dt); moveTrack(tracks[1], (machine.v + machine.w * 1.12) * dt); trample();
         if (Math.random() < Math.abs(machine.v) * dt * 7) { var s = Math.random() < 0.5 ? 1.12 : -1.12, zz = machine.v > 0 ? -1.6 : 1.6, ch = Math.cos(machine.heading), sh = Math.sin(machine.heading); puff(machine.x + s * ch + zz * sh, machine.y + 0.15, machine.z - s * sh + zz * ch, 0, 0.3, 0, 1.0, 2.2, 0.12); }
       }
-      settleMachine(1 - Math.exp(-dt * 6));
+      }
+      settleMachine(1 - Math.exp(-dt * (RIG.wheels ? 9 : 6)));
       // ---- balanceo del chasis por inercia ----
       if (dt > 0) {
-        var ap = -((vel.boom - a0.boom) * 0.9 + (vel.arm - a0.arm) * 0.35) / dt * 0.010 - (machine.v - a0.v) / dt * 0.010 - sway.press * 0.05, ar = (vel.swing - a0.swing) / dt * 0.006 * Math.cos(ctrl.swing);
-        ap += 0.004 * bucketLoad; sway.pv += ((clamp(ap, -0.045, 0.045) - sway.p) * 95 - sway.pv * 7) * dt; sway.p += sway.pv * dt; sway.rv += ((clamp(ar, -0.02, 0.02) - sway.r) * 95 - sway.rv * 7) * dt; sway.r += sway.rv * dt;
+        var ap = -((vel.boom + vel.alza - a0.boom) * 0.9 + (vel.arm - a0.arm) * 0.35) / dt * 0.010 - (machine.v - a0.v) / dt * 0.010 - sway.press * 0.05 * RIG.dir, ar = (vel.swing - a0.swing) / dt * 0.006 * Math.cos(ctrl.swing);
+        ap += 0.004 * bucketLoad * RIG.dir; sway.pv += ((clamp(ap, -0.045, 0.045) - sway.p) * 95 - sway.pv * 7) * dt; sway.p += sway.pv * dt; sway.rv += ((clamp(ar, -0.02, 0.02) - sway.r) * 95 - sway.rv * 7) * dt; sway.r += sway.rv * dt;
         sway.p = clamp(sway.p, -0.06, 0.06); sway.r = clamp(sway.r, -0.04, 0.04);
       }
       engine.load *= Math.exp(-dt * 4);
-      resolveContact(prev); excavate(dt, prev); relax(LOW ? 1 : 2); flushTerrain();
+      resolveContact(prev); excavate(dt, prev); if (RIG.wheels) spinWheels(o, dt, prev); relax(LOW ? 1 : 2); flushTerrain();
       if (debugUpdate) debugUpdate();
-      updateLinkage(); linkJ.updateMatrixWorld(); updateRams(); updateHoses(); updateBucketDirt(); updateTruck(dt); updateBed(); updateParticles(dt);
+      RIG.link(); if (linkJ) linkJ.updateMatrixWorld(); updateRams(); updateHoses(); updateBucketDirt(); updateTruck(dt); updateBed(); updateParticles(dt);
 
       // ---- motor ----
       var fl = 0; for (k in WEIGHT) fl += Math.abs(vel[k]) / DYN[k].v * WEIGHT[k]; fl += Math.abs(machine.v) / DRIVE_SPEED * 0.6 + Math.abs(machine.w);
       engine.flow += (clamp(fl / 1.8, 0, 1) - engine.flow) * Math.min(1, dt * 8); engine.idleT = any ? 0 : engine.idleT + dt; engine.load = Math.max(engine.load, engine.flow * 0.45);
       var tr = engine.idleT > 3.5 ? 900 : 1800 - 330 * engine.load; engine.rpm += (tr - engine.rpm) * Math.min(1, dt * 2.6);
-      if (Math.random() < dt * (3 + engine.load * 16)) { _cp.set(-0.78, 1.54, -1.0); turretPivot.localToWorld(_cp); puff(_cp.x, _cp.y, _cp.z, (Math.random() - 0.5) * 0.2, 1.0 + engine.load, 0, 0.32, 1.5, 0.05 + engine.load * 0.22, true); }
+      if (Math.random() < dt * (3 + engine.load * 16)) { var X = RIG.exh; _cp.set(X[1], X[2], X[3]); X[0].localToWorld(_cp); puff(_cp.x, _cp.y, _cp.z, (Math.random() - 0.5) * 0.2, 1.0 + engine.load, 0, 0.32, 1.5, 0.05 + engine.load * 0.22, true); }
       M.amber.emissiveIntensity = any && clock % 1 < 0.14 ? 6 : 0.35;
-      leverL.rotation.set((o.assist ? o.reach : pattern === 'iso' ? o.arm : o.boom) * 0.28, 0, o.swing * -0.28); leverR.rotation.set((o.assist ? o.lift : pattern === 'iso' ? -o.boom : o.bucket) * 0.28, 0, (pattern === 'clasico' ? o.arm : o.bucket) * 0.28);
+      if (leverL) leverL.rotation.set((o.assist ? o.reach : pattern === 'iso' ? o.arm : o.boom) * 0.28, 0, o.swing * -0.28); if (leverR) leverR.rotation.set((o.assist ? o.lift : pattern === 'iso' ? -o.boom : o.bucket) * 0.28, 0, (pattern === 'clasico' ? o.arm : o.bucket) * 0.28);
 
       // ---- sombra centrada en la máquina, cámaras, HUD ----
       sun.target.position.set(Math.round(machine.x * 4) / 4 + 1.5, 0, Math.round(machine.z * 4) / 4 + 1.5); sun.position.copy(sun.target.position).addScaledVector(SUN_DIR, 62);
       updateCameras(1 - Math.exp(-dt * 4)); updateSound(digInfo.rate);
       if (toastT > 0 && (toastT -= dt) <= 0) $('toast').classList.remove('on');
-      var full = bucketLoad > BUCKET_CAPACITY * 0.97; if (full && !wasFull && !demo.on) toast('Cuchara llena: recoge (cerrar) y sube'); wasFull = full;
-      if ((hudT -= dt) <= 0) { hudT = 0.1; updateHud(); props.forEach(function (p) { if (Math.abs(p.position.x) < TERRAIN_W / 2 && p.isGroup) p.position.y = heightAtWorld(p.position.x, p.position.z); }); }
+      var full = bucketLoad > BUCKET_CAPACITY * 0.97; if (full && !wasFull && !demo.on) toast(RIG.wheels && !RIG.atras ? 'Balde lleno: recoge, retrocede y sube' : 'Cuchara llena: recoge (cerrar) y sube'); wasFull = full;
+      if ((hudT -= dt) <= 0) { hudT = 0.1; updateHud(); props.forEach(function (p) { if (p.userData.cono) empuja(p, _tipW.x, _tipW.z, _tipW.y < p.position.y + 0.6 ? 0.5 : 0); if (Math.abs(p.position.x) < TERRAIN_W / 2 && p.isGroup) p.position.y = heightAtWorld(p.position.x, p.position.z); }); }
     }
     function updateHud() {
       var pct = bucketLoad / BUCKET_CAPACITY, inT = Math.abs(_tipW.x) < TERRAIN_W / 2 && Math.abs(_tipW.z) < TERRAIN_D / 2;
       $('hudVol').textContent = totalExcavated.toFixed(2) + ' m³'; $('hudLoad').textContent = bucketLoad.toFixed(2) + ' m³'; $('hudLoadBar').style.width = pct * 100 + '%';
       $('hudTruck').textContent = truck.state === 'listo' ? truckLoad.toFixed(1) + ' / ' + TRUCK_CAPACITY + ' m³' : truck.state === 'vuelve' ? 'volviendo…' : 'botando…'; $('hudTruckBar').style.width = truckLoad / TRUCK_CAPACITY * 100 + '%';
       var ix = clamp(Math.round((_tipW.x + TERRAIN_W / 2) / CELL), 0, SEG_X), iz = clamp(Math.round((_tipW.z + TERRAIN_D / 2) / CELL), 0, SEG_Z), d = _tipW.y - orig[iz * NX + ix];
-      $('hudDepth').textContent = inT ? (d >= 0 ? '+' : '−') + Math.abs(d).toFixed(2) + ' m' : '—'; $('hudReach').textContent = Math.hypot(_tipW.x - machine.x, _tipW.z - machine.z).toFixed(1) + ' m';
+      $('hudDepth').textContent = inT ? (d >= 0 ? '+' : '−') + Math.abs(d).toFixed(2) + ' m' : '—'; if (RIG.wheels && !RIG.atras) $('hudReach').textContent = Math.max(0, _tipW.y - groundH(_tipW.x, _tipW.z)).toFixed(2) + ' m'; else { RIG.view().getWorldPosition(_cp); $('hudReach').textContent = Math.hypot(_tipW.x - _cp.x, _tipW.z - _cp.z).toFixed(1) + ' m'; }
       $('hudRpm').textContent = Math.round(engine.rpm / 10) * 10 + ' rpm'; $('hudTrips').textContent = truckTrips;
     }
 
+    // ========================= EQUIPOS =========================
+    // Cada equipo guarda sus piezas y constantes; al elegirlo se cargan en las variables que
+    // usa el motor (excavar, derramar, contacto...). Diseños propios, sin marcas ni modelos ajenos.
+    var RIG = null, TOOL = null, RIGS = {}, BK_EXC = BK;
+    var NOMBRES = { excavadora: 'Excavadora de orugas', retro: 'Retroexcavadora de ruedas', pala: 'Pala cargadora' };
+    var BOX_EXC = { body: BODY_BOXES, turret: TURRET_BOXES };
+    function snapTool() {
+      return { bucketGroup, bucketTip, dirtMesh, dirtGrid, BUCKET_W, BK, BK_IN, BK_LIP, BK_TIP, BK_HEEL, BUCKET_STRUCK, BUCKET_CAPACITY, digPts, bucketPts, TOOL_S, DIG_K, TIP_R, TIP_A, load: 0 };
+    }
+    function useTool(t) {
+      if (TOOL) TOOL.load = bucketLoad;
+      TOOL = t; bucketGroup = t.bucketGroup; bucketTip = t.bucketTip; dirtMesh = t.dirtMesh; dirtGrid = t.dirtGrid; BUCKET_W = t.BUCKET_W; BK = t.BK; BK_IN = t.BK_IN; BK_LIP = t.BK_LIP; BK_TIP = t.BK_TIP; BK_HEEL = t.BK_HEEL;
+      BUCKET_STRUCK = t.BUCKET_STRUCK; BUCKET_CAPACITY = t.BUCKET_CAPACITY; digPts = t.digPts; bucketPts = t.bucketPts; TOOL_S = t.TOOL_S; DIG_K = t.DIG_K; TIP_R = t.TIP_R; TIP_A = t.TIP_A;
+      bucketLoad = t.load; lastTip = null; wasFull = false; updateBucketDirt(true); bucketTip.getWorldPosition(_tipW);
+    }
+    function snapRig() {
+      return { machineRoot, swayG, turretPivot, boomSeg, antebrazoSeg, armSeg, extender, rams, hoses, tracks, leverL, leverR, linkJ, rocker, hlink, ramBucket,
+        L_BOOM, L_ANTE, L_ARM, L_ROD, EXT_STROKE, TURRET_Y, TURRET_Z, BX, BY, BZ, BOOM_MIN, BOOM_MAX, ARM_MIN, ARM_MAX, BUCKET_MIN, BUCKET_MAX, IK_ANTE };
+    }
+    function loadRig(g) {
+      machineRoot = g.machineRoot; swayG = g.swayG; turretPivot = g.turretPivot; boomSeg = g.boomSeg; antebrazoSeg = g.antebrazoSeg; armSeg = g.armSeg; extender = g.extender; rams = g.rams; hoses = g.hoses; tracks = g.tracks;
+      leverL = g.leverL; leverR = g.leverR; linkJ = g.linkJ; rocker = g.rocker; hlink = g.hlink; ramBucket = g.ramBucket;
+      L_BOOM = g.L_BOOM; L_ANTE = g.L_ANTE; L_ARM = g.L_ARM; L_ROD = g.L_ROD; EXT_STROKE = g.EXT_STROKE; TURRET_Y = g.TURRET_Y; TURRET_Z = g.TURRET_Z; BX = g.BX; BY = g.BY; BZ = g.BZ;
+      BOOM_MIN = g.BOOM_MIN; BOOM_MAX = g.BOOM_MAX; ARM_MIN = g.ARM_MIN; ARM_MAX = g.ARM_MAX; BUCKET_MIN = g.BUCKET_MIN; BUCKET_MAX = g.BUCKET_MAX; IK_ANTE = g.IK_ANTE;
+    }
+    function bakeRig(g) { g.rams.forEach(r => r.parent.remove(r.g)); bake(g.machineRoot); g.rams.forEach(r => r.parent.add(r.g)); }
+    function freshRig() { rams = []; hoses = []; tracks = []; leverL = leverR = null; boomSeg = antebrazoSeg = armSeg = extender = linkJ = rocker = hlink = null; machineRoot = new THREE.Group(); scene.add(machineRoot); swayG = new THREE.Group(); machineRoot.add(swayG); }
+    function rootPose() {
+      machineRoot.position.set(machine.x, machine.y, machine.z);
+      _qh.setFromAxisAngle(UP, machine.heading); _qs.setFromEuler(_eu.set(slope.p, 0, slope.r)); machineRoot.quaternion.copy(_qh).multiply(_qs); swayG.rotation.set(sway.p, 0, sway.r);
+    }
+    // contacto de una lista de puntos contra cajas propias y contra el camión
+    function hitsGen(obj, pts, boxes, m) {
+      for (var i = 0; i < pts.length; i++) {
+        _cp.set(pts[i][0], pts[i][1], pts[i][2]); obj.localToWorld(_cp);
+        for (var a = 0; a < boxes.length; a++) { _lp.copy(_cp); boxes[a].o.worldToLocal(_lp); if (inBox(boxes[a].b, _lp, m)) return boxes[a].n; }
+        if (truck.state === 'listo') { _lp.copy(_cp); truckRoot.worldToLocal(_lp); for (var t = 0; t < TRUCK_BOXES.length; t++) if (inBox(TRUCK_BOXES[t].b, _lp, 0.02)) return TRUCK_BOXES[t].n; }
+      }
+      return null;
+    }
+
+    // ---------- piezas comunes ----------
+    function buildWheel(parent, x, y, z, R, W) {
+      var g = new THREE.Group(); g.position.set(x, y, z); parent.add(g); var s = Math.sign(x), r = R * 0.52, i;
+      var prof = [[r, -0.42], [R * 0.72, -0.5], [R * 0.9, -0.47], [R * 0.965, -0.36], [R * 0.975, 0], [R * 0.965, 0.36], [R * 0.9, 0.47], [R * 0.72, 0.5], [r, 0.42]].map(p => new THREE.Vector2(p[0], p[1] * W));
+      var tg = new THREE.LatheGeometry(prof, 36); tg.rotateZ(Math.PI / 2); addMesh(g, tg, M.rubber, 0, 0, 0);
+      var lug = new THREE.BoxGeometry(W * 0.56, R * 0.07, R * 0.105), n = 20;                       // tacos en espiga
+      for (i = 0; i < n * 2; i++) {
+        var a = i / (n * 2) * 6.2832, sd = i & 1 ? 1 : -1, m = new THREE.Mesh(lug, M.rubber), h = new THREE.Group(); h.rotation.x = a; m.position.set(sd * W * 0.24, R * 0.985, 0); m.rotation.y = sd * 0.5; h.add(m); g.add(h); m.castShadow = true;
+      }
+      // aro cóncavo, cubo y tuercas
+      var rim = [[r * 1.02, 0.40], [r * 1.02, 0.30], [r * 0.86, 0.26], [r * 0.80, 0.02], [r * 0.45, 0.05], [r * 0.42, 0.18], [0.001, 0.18]].map(p => new THREE.Vector2(p[0], p[1] * W * s));
+      var rg = new THREE.LatheGeometry(rim, 30); rg.rotateZ(-Math.PI / 2); var rm = addMesh(g, rg, M.yelRim, 0, 0, 0); rm.rotation.y = 0;
+      addAxisX(g, r * 0.98, W * 0.5, M.yelRim, -s * W * 0.12, 0, 0, 26); addAxisX(g, r * 0.3, W * 0.46, M.black, s * W * 0.03, 0, 0, 18);
+      for (i = 0; i < 10; i++) addAxisX(g, r * 0.045, 0.05, M.steel, s * W * 0.07, Math.cos(i * 0.6283) * r * 0.6, Math.sin(i * 0.6283) * r * 0.6, 6);
+      return g;
+    }
+    // cabina: pilares, vidrios, techo, asiento y volante. fs = cuánto se inclina el parabrisas
+    function buildCab2(T, c) {
+      var cx = (c.x0 + c.x1) / 2, w = c.x1 - c.x0, sides = [c.x0 + 0.03, c.x1 - 0.03], F = [[c.z1, c.yb], [c.z1 + c.fs, (c.yb + c.yt) / 2 - 0.1], [c.z1 - c.fs * 1.6, c.yt]], B = [[c.z0, c.yb], [c.z0 - (c.bs || 0), c.yt]];
+      addBox(T, w, c.yb - c.y0, c.z1 - c.z0, M.black, cx, (c.yb + c.y0) / 2, (c.z0 + c.z1) / 2, 0.03);
+      function glass(p) {
+        var g = new THREE.BufferGeometry(), v = []; [0, 1, 2, 0, 2, 3].forEach(i => v.push(p[i][0], p[i][1], p[i][2])); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.computeVertexNormals();
+        var m = new THREE.Mesh(g, M.glass); m.renderOrder = 3; T.add(m);
+      }
+      sides.forEach(x => {
+        addBar(T, [x, F[0][1], F[0][0]], [x, F[1][1], F[1][0]], 0.036, M.black, 8); addBar(T, [x, F[1][1], F[1][0]], [x, F[2][1], F[2][0]], 0.036, M.black, 8); addBar(T, [x, B[0][1], B[0][0]], [x, B[1][1], B[1][0]], 0.045, M.black, 8);
+        var zm = lerp(c.z0, c.z1, 0.34); addBar(T, [x, c.yb, zm], [x, c.yt, zm - 0.04], 0.026, M.black, 8);
+        var s = new THREE.Shape([B[0], F[0], F[1], F[2], B[1]].map(p => new THREE.Vector2(p[0], p[1]))), g = new THREE.ShapeGeometry(s); g.rotateY(-Math.PI / 2); var m = new THREE.Mesh(g, M.glass); m.position.x = x; m.renderOrder = 3; T.add(m);
+        addBar(T, [x + Math.sign(x) * 0.04, c.yb + 0.1, zm + 0.12], [x + Math.sign(x) * 0.04, c.yb + 0.65, zm + 0.1], 0.013, M.steel, 6);
+        addBar(T, [x, c.yt - 0.25, F[2][0]], [x + Math.sign(x) * 0.2, c.yt - 0.3, F[2][0] + 0.12], 0.012, M.black, 6); addBox(T, 0.17, 0.3, 0.04, M.black, x + Math.sign(x) * 0.24, c.yt - 0.42, F[2][0] + 0.13, 0.01); addBox(T, 0.14, 0.26, 0.004, M.chrome, x + Math.sign(x) * 0.24, c.yt - 0.42, F[2][0] + 0.108, 0);
+      });
+      function P(x, p) { return [x, p[1], p[0]]; }
+      glass([P(sides[0], F[0]), P(sides[1], F[0]), P(sides[1], F[1]), P(sides[0], F[1])]); glass([P(sides[0], F[1]), P(sides[1], F[1]), P(sides[1], F[2]), P(sides[0], F[2])]); glass([P(sides[0], B[0]), P(sides[1], B[0]), P(sides[1], B[1]), P(sides[0], B[1])]);
+      planSlab(T, rrect(w + 0.12, c.z1 - c.z0 + 0.22, 0.12), 0.13, M.yel, cx, c.yt, (c.z0 + c.z1) / 2 - 0.02, 0.04);
+      [-1, 1].forEach(s => { [[c.z1 + 0.02, 1], [c.z0 - 0.06, -1]].forEach(q => { addBox(T, 0.17, 0.1, 0.07, M.black, cx + s * w * 0.36, c.yt + 0.19, q[0] - q[1] * 0.05); addBox(T, 0.14, 0.07, 0.02, M.light, cx + s * w * 0.36, c.yt + 0.19, q[0] - q[1] * 0.01, 0); }); });
+      addMesh(T, new THREE.CylinderGeometry(0.045, 0.055, 0.12, 14), M.amber, cx, c.yt + 0.2, c.z0 + 0.3).userData.keep = 1;
+      var sz = c.seat, y = c.yb, sg = new THREE.Group(); sg.position.set(cx, 0, sz); T.add(sg); addBox(sg, 0.46, 0.13, 0.46, M.seat, 0, y + 0.02, 0, 0.03); var bk = addBox(sg, 0.44, 0.6, 0.11, M.seat, 0, y + 0.36, -0.24, 0.03); bk.rotation.x = -0.12;
+      addBar(T, [cx, y - 0.1, sz + 0.62], [cx, y + 0.24, sz + 0.46], 0.03, M.black, 8);
+      var sw = new THREE.Group(); sw.position.set(cx, y + 0.26, sz + 0.45); sw.rotation.x = -1.0; T.add(sw); var spin = new THREE.Group(); sw.add(spin);
+      addMesh(spin, new THREE.TorusGeometry(0.17, 0.016, 8, 26), M.dark, 0, 0, 0); addBox(spin, 0.32, 0.03, 0.015, M.dark, 0, 0, 0, 0); addBox(spin, 0.03, 0.17, 0.015, M.dark, 0, -0.08, 0, 0);
+      spin.userData.asiento = sg; return spin;
+    }
+    // balde de cargador: boca al frente y arriba, piso plano, dientes y guarda
+    var BKL = [[0.32, 0.80], [0.14, 0.62], [0.05, 0.38], [0.02, 0.14], [0.05, -0.09], [0.14, -0.26], [0.29, -0.36], [0.48, -0.39], [0.85, -0.39], [1.22, -0.39]];
+    function buildLoaderBucket(parent, W, S, digK, ears) {
+      BUCKET_W = W; BK = BKL; BK_IN = BKL[0]; BK_LIP = BKL[BKL.length - 1]; BK_TIP = [1.40, -0.395]; BK_HEEL = [0.48, -0.39]; TOOL_S = S; DIG_K = digK; TIP_R = Math.hypot(1.40, 0.395) * S; TIP_A = Math.atan2(-0.395, 1.40);
+      var ar = 0, i; for (i = 0; i < BK.length; i++) { var p = BK[i], q = BK[(i + 1) % BK.length]; ar += p[0] * q[1] - q[0] * p[1]; }
+      BUCKET_STRUCK = Math.abs(ar) / 2 * (W - 0.08) * S * S * S; BUCKET_CAPACITY = Math.round(BUCKET_STRUCK * 122) / 100;
+      bucketGroup = new THREE.Group(); bucketGroup.scale.setScalar(S); parent.add(bucketGroup); var G = bucketGroup, th = 0.035;
+      function off(pts, d) { return pts.map((p, k) => { var a = pts[Math.max(0, k - 1)], b = pts[Math.min(pts.length - 1, k + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [p[0] - (b[1] - a[1]) / l * d, p[1] + (b[0] - a[0]) / l * d]; }); }
+      sidePlate(G, off(BK, th / 2).concat(off(BK, -th / 2).reverse()), W, M.bucketL, 0, 0);
+      [-1, 1].forEach(s => {
+        sidePlate(G, BK.concat([[1.16, -0.2], [0.62, 0.36]]), 0.04, M.bucketL, s * (W / 2 - 0.01), 0.005);
+        sidePlate(G, [[1.22, -0.41], [1.16, -0.18], [0.62, 0.38], [0.36, 0.8], [0.26, 0.76], [0.54, 0.32], [1.02, -0.22], [1.0, -0.41]], 0.055, M.steel, s * (W / 2 + 0.01), 0.008);
+      });
+      for (i = 0; i < 5; i++) { var rb = BK.slice(1, 9); sidePlate(G, off(rb, -0.02).concat(off(rb, -0.062).reverse()), 0.08, M.steel, -W * 0.4 + i * W * 0.2, 0); }     // costillas traseras
+      addBox(G, W * 0.98, 0.05, 0.1, M.steel, 0, 0.81, 0.31, 0.01);
+      addBox(G, W + 0.04, 0.045, 0.24, M.steel, 0, -0.40, 1.13, 0.01);
+      var nt = Math.round(W / 0.33);
+      for (i = 0; i < nt; i++) {
+        var x = -W / 2 + 0.09 + i * (W - 0.18) / (nt - 1);
+        sidePlate(G, [[1.0, -0.43], [1.0, -0.35], [1.16, -0.345], [1.27, -0.37], [1.27, -0.425]], 0.1, M.black, x, 0.008); sidePlate(G, [[1.24, -0.36], [1.41, -0.388], [1.41, -0.402], [1.24, -0.43]], 0.08, M.tooth, x, 0.008);
+      }
+      ears.forEach(x => { [-1, 1].forEach(s => { sidePlate(G, [[0.12, -0.24], [-0.05, -0.13], [-0.1, 0], [-0.05, 0.12], [0.06, 0.2]], 0.045, M.bucketL, x + s * 0.115 / S * 0.8, 0.006); }); addAxisX(G, 0.055, 0.32 / S * 0.8, M.steel, x, 0, 0, 16); });
+      bucketTip = new THREE.Object3D(); bucketTip.position.set(0, BK_TIP[1], BK_TIP[0]); G.add(bucketTip);
+      makeDirt(-1, M.dirt); buildLoaderPts(); return snapTool();
+    }
+    function makeDirt(sg, mat) { // superficie de tierra: rayos desde la boca hasta la espalda
+      dirtGrid = { nx: 16, nt: 14, depth: [] }; var G = dirtGrid, dz = BK_LIP[0] - BK_IN[0], dy = BK_LIP[1] - BK_IN[1], ml = Math.hypot(dz, dy); G.d = [dz / ml, dy / ml]; G.n = [-G.d[1] * sg, G.d[0] * sg]; G.len = ml;
+      for (var i = 0; i <= G.nt; i++) {
+        var t = i / G.nt * ml, ox = BK_IN[0] + G.d[0] * t, oy = BK_IN[1] + G.d[1] * t, best = 0;
+        for (var k = 0; k < BK.length - 1; k++) { var p = BK[k], q = BK[k + 1], ex = q[0] - p[0], ey = q[1] - p[1], det = G.n[0] * -ey + ex * G.n[1]; if (Math.abs(det) < 1e-9) continue; var rx = p[0] - ox, ry = p[1] - oy, s1 = (rx * -ey + ex * ry) / det, s2 = (G.n[0] * ry - G.n[1] * rx) / det; if (s2 >= -0.001 && s2 <= 1.001 && s1 > best) best = s1; }
+        G.depth.push(best);
+      }
+      dirtMesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, G.nx, G.nt), mat); dirtMesh.castShadow = dirtMesh.receiveShadow = true; dirtMesh.frustumCulled = false; dirtMesh.userData.keep = 1; bucketGroup.add(dirtMesh); updateBucketDirt(true);
+    }
+    function buildLoaderPts() {
+      digPts = []; bucketPts = []; var prof = [], i, k, j, n;
+      for (i = 0; i < BK.length - 1; i++) { var a = BK[i], b = BK[i + 1]; n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) * TOOL_S / 0.08)); for (k = 0; k < n; k++) prof.push([lerp(a[0], b[0], k / n), lerp(a[1], b[1], k / n)]); }
+      prof.push(BK_LIP, [1.31, -0.392]); n = Math.ceil(BUCKET_W * TOOL_S / 0.1);
+      for (j = 0; j <= n; j++) prof.forEach(p => digPts.push(-BUCKET_W / 2 + j * BUCKET_W / n, p[1], p[0]));
+      n = Math.round(BUCKET_W / 0.33); for (j = 0; j < n; j++) digPts.push(-BUCKET_W / 2 + 0.09 + j * (BUCKET_W - 0.18) / (n - 1), BK_TIP[1], BK_TIP[0]);
+      [-0.5, -0.25, 0, 0.25, 0.5].forEach(x => { BK.forEach(p => bucketPts.push([x * BUCKET_W, p[1], p[0]])); bucketPts.push([x * BUCKET_W, BK_TIP[1], BK_TIP[0]]); });
+    }
+    // cruce de dos barras: punto a distancia ra de A y rb de B (lado sg)
+    function twoBar(A, ra, B, rb, sg) {
+      var dz = B[0] - A[0], dy = B[1] - A[1], d = clamp(Math.hypot(dz, dy), Math.abs(ra - rb) + 0.001, ra + rb - 0.001), a = (ra * ra - rb * rb + d * d) / (2 * d), h = Math.sqrt(Math.max(0, ra * ra - a * a)) * sg, uz = dz / d, uy = dy / d; return [A[0] + uz * a - uy * h, A[1] + uy * a + uz * h];
+    }
+    function brandTex(s, col, px) { return textTex(512, 128, (c, w, h) => { c.clearRect(0, 0, w, h); c.fillStyle = col; c.font = 'italic 900 ' + (px || 82) + 'px "Arial Black", Arial, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(s, w / 2, h / 2 + 4); }); }
+    function guard(T, x, z, R, W, a0, a1) { // guardafango curvo
+      var p = [], q = []; for (var i = 0; i <= 12; i++) { var a = lerp(a0, a1, i / 12); p.push([z + Math.cos(a) * (R + 0.11), Math.sin(a) * (R + 0.11) + R]); q.push([z + Math.cos(a) * (R + 0.075), Math.sin(a) * (R + 0.075) + R]); } sidePlate(T, p.concat(q.reverse()), W, M.yel, x, 0.006);
+    }
+
+    // ---------- PALA CARGADORA articulada (tamaño 930: ~2.4 m³, 13 t) ----------
+    var PL = { Lf: 1.47, R: 0.72, P: [1.1, 1.58], L: 2.55, Q: [1.5, 0.17], B2: [-0.01, 0.50], r1: 0.52, h: 1.14, up: 0.58 };
+    function buildPala() {
+      freshRig(); var F = new THREE.Group(), R = new THREE.Group(), i; swayG.add(F, R); turretPivot = F;
+      var W = 0.52, hx = 0.98, wh = [buildWheel(F, hx, PL.R, PL.Lf, PL.R, W), buildWheel(F, -hx, PL.R, PL.Lf, PL.R, W), buildWheel(R, hx, PL.R, -PL.Lf, PL.R, W), buildWheel(R, -hx, PL.R, -PL.Lf, PL.R, W)];
+      // bastidor delantero y torre
+      [-1, 1].forEach(s => { sidePlate(F, [[0.14, 0.55], [1.8, 0.5], [1.95, 0.82], [1.42, 1.72], [1.02, 1.76], [0.84, 1.5], [0.5, 1.05], [0.14, 1.0]], 0.07, M.yel, s * 0.3, 0.014); guard(F, s * hx, PL.Lf, PL.R, 0.5, 0.95, 2.5); addBar(F, [s * 0.32, 1.35, 1.35], [s * 0.8, 1.52, 1.3], 0.03, M.black, 8); addBox(F, 0.22, 0.14, 0.12, M.black, s * 0.92, 1.72, 1.55); addBox(F, 0.18, 0.1, 0.02, M.light, s * 0.92, 1.72, 1.62, 0); });
+      addAxisX(F, 0.16, 1.5, M.black, 0, PL.R, PL.Lf, 18); addMesh(F, new THREE.SphereGeometry(0.27, 20, 14), M.black, 0, PL.R, PL.Lf); addBox(F, 0.6, 0.12, 1.3, M.black, 0, 0.62, 0.95); addBox(F, 0.55, 0.5, 0.08, M.yelDk, 0, 1.2, 0.72);
+      addAxisX(F, 0.06, 1.05, M.steel, 0, PL.P[1], PL.P[0], 16); addAxisX(F, 0.05, 0.5, M.steel, 0, 1.68, 1.22, 14);
+      // articulación central
+      addMesh(F, new THREE.CylinderGeometry(0.1, 0.1, 0.62, 18), M.steel, 0, 0.78, 0); [0.52, 1.02].forEach(y => { addBox(F, 0.42, 0.07, 0.4, M.black, 0, y, 0.12); addBox(R, 0.42, 0.07, 0.42, M.black, 0, y - 0.08, -0.14); });
+      // bastidor trasero, capó, contrapeso
+      addBox(R, 0.75, 0.42, 2.5, M.black, 0, 0.82, -1.55, 0.03); addAxisX(R, 0.16, 1.5, M.black, 0, PL.R, -PL.Lf, 18); addMesh(R, new THREE.SphereGeometry(0.27, 20, 14), M.black, 0, PL.R, -PL.Lf);
+      sidePlate(R, [[-1.18, 1.02], [-1.18, 2.12], [-2.2, 2.06], [-2.86, 1.82], [-2.98, 1.6], [-2.98, 1.02]], 1.42, M.yel, 0, 0.07);
+      for (i = 0; i < 8; i++) [-1, 1].forEach(s => addBox(R, 0.02, 0.04, 0.62, M.dark, s * 0.712, 1.38 + i * 0.065, -2.3, 0));
+      for (i = 0; i < 9; i++) addBox(R, 1.05, 0.028, 0.03, M.dark, 0, 1.14 + i * 0.055, -2.985, 0);
+      planSlab(R, (() => { var s = new THREE.Shape(); s.moveTo(-1.15, 2.62); s.lineTo(1.15, 2.62); s.lineTo(1.15, 2.95); s.quadraticCurveTo(1.1, 3.16, 0.8, 3.18); s.lineTo(-0.8, 3.18); s.quadraticCurveTo(-1.1, 3.16, -1.15, 2.95); s.closePath(); return s; })(), 0.55, M.black, 0, 0.55, 0, 0.06);
+      [-1, 1].forEach(s => { addBox(R, 0.2, 0.12, 0.04, M.red, s * 0.95, 0.92, -3.17, 0.01); addBox(R, 0.2, 0.14, 0.05, M.light, s * 0.55, 1.75, -2.94, 0.01); guard(R, s * hx, -PL.Lf, PL.R, 0.5, 0.55, 2.35); });
+      var tx = brandTex('PortiCAD', '#1b1d20'); [-1, 1].forEach(s => decal(R, tx, 1.0, 0.25, s * 0.725, 1.2, -2.0, s * Math.PI / 2)); decal(R, brandTex('PortiCAD', '#f7b211'), 1.0, 0.25, 0, 0.82, -3.19, Math.PI);
+      addBar(R, [0.42, 2.0, -1.75], [0.42, 2.75, -1.75], 0.06, M.black, 14); addBar(R, [0.42, 2.72, -1.75], [0.42, 2.92, -1.85], 0.052, M.steel, 14); addBar(R, [-0.4, 2.0, -1.7], [-0.4, 2.3, -1.7], 0.05, M.black, 12); addMesh(R, new THREE.CylinderGeometry(0.11, 0.12, 0.16, 18), M.black, -0.4, 2.36, -1.7);
+      // cabina, plataforma, escalera y barandas
+      addBox(R, 1.9, 0.07, 1.15, M.black, 0, 1.3, -0.6, 0.01); var spin = buildCab2(R, { x0: -0.68, x1: 0.68, z0: -1.12, z1: 0.02, y0: 1.32, yb: 1.95, yt: 3.15, fs: 0.1, bs: 0, seat: -0.62 });
+      [-1, 1].forEach(s => { for (i = 0; i < 3; i++) addBox(R, 0.34, 0.03, 0.2, M.black, s * 1.0, 0.5 + i * 0.3, -0.42, 0.006); [-0.54, -0.3].forEach(z => addBar(R, [s * 1.12, 0.45, z], [s * 0.92, 2.05, z], 0.016, M.yelDk, 6)); addBar(R, [s * 0.92, 2.05, -0.54], [s * 0.92, 2.05, -1.1], 0.016, M.yelDk, 6); addBar(R, [s * 0.92, 2.05, -1.1], [s * 0.92, 1.33, -1.1], 0.016, M.yelDk, 6); });
+      // brazos de levante
+      var A = new THREE.Group(); A.position.set(0, PL.P[1], PL.P[0]); F.add(A);
+      var as = [[-0.13, -0.09], [-0.1, 0.13], [0.5, 0.27], [1.0, 0.35], [1.55, 0.31], [2.2, 0.12], [2.55, 0.13], [2.68, 0.04], [2.66, -0.1], [2.5, -0.13], [2.15, -0.13], [1.5, 0.02], [0.95, 0.06], [0.45, -0.02], [0.05, -0.14]];
+      [-1, 1].forEach(s => { sidePlate(A, as, 0.1, M.yel, s * 0.43, 0.016); decal(A, tx, 0.62, 0.155, s * 0.482, 0.2, 1.05, s * Math.PI / 2); });
+      addAxisX(A, 0.1, 0.86, M.yelDk, 0, PL.Q[1], PL.Q[0], 20); addAxisX(A, 0.055, 1.0, M.steel, 0, 0, 0, 16);
+      var pin = new THREE.Group(); pin.position.set(0, 0, PL.L); A.add(pin); var front = buildLoaderBucket(pin, 2.55, 1, 2.7, [-0.43, 0.43]);
+      [-1, 1].forEach(s => sidePlate(bucketGroup, [[0.08, 0.62], [-0.08, 0.56], [-0.08, 0.44], [0.06, 0.36]], 0.04, M.bucketL, s * 0.12, 0.006)); addAxisX(bucketGroup, 0.045, 0.32, M.steel, 0, PL.B2[1], PL.B2[0], 14);
+      // varillaje en Z: balancín central, biela y cilindro de volteo
+      var cr = new THREE.Group(); cr.position.set(0, PL.Q[1], PL.Q[0]); A.add(cr); [-1, 1].forEach(s => sidePlate(cr, [[-PL.r1 - 0.08, 0.02], [-PL.r1, -0.08], [-0.15, -0.15], [0.15, -0.15], [PL.up, -0.07], [PL.up + 0.08, 0.02], [PL.up, 0.09], [0, 0.17], [-PL.r1, 0.09]], 0.05, M.yelDk, s * 0.085, 0.01));
+      var U = new THREE.Object3D(); U.position.set(0, 0, PL.up); cr.add(U); addAxisX(cr, 0.045, 0.3, M.steel, 0, 0, -PL.r1, 14); addAxisX(cr, 0.045, 0.3, M.steel, 0, 0, PL.up, 14);
+      var bl = new THREE.Group(); A.add(bl); sidePlate(bl, [[-0.07, -0.05], [PL.h + 0.07, -0.05], [PL.h + 0.07, 0.05], [-0.07, 0.05]], 0.09, M.yelDk, 0, 0.012);
+      addRam(F, 0.085, 0.05, 1.05, F, [0, 1.68, 1.22], U, [0, 0, 0]); [-1, 1].forEach(s => addRam(F, 0.08, 0.05, 1.0, F, [s * 0.58, 0.78, 1.28], A, [s * 0.58, 0.12, 1.35])); [-1, 1].forEach(s => { addAxisX(A, 0.05, 0.26, M.steel, s * 0.52, 0.12, 1.35, 12); addAxisX(F, 0.05, 0.36, M.steel, s * 0.46, 0.78, 1.28, 12); });
+      [-1, 1].forEach(s => addRam(R, 0.05, 0.03, 0.42, R, [s * 0.34, 0.72, -0.62], F, [s * 0.26, 0.72, 0.28]));
+      var g = snapRig(); bakeRig(g);
+      var feet = [[F, [[1.24, 0.7, 0.75], [1.24, 0.7, 1.47], [1.24, 0.7, 2.19], [-1.24, 0.7, 0.75], [-1.24, 0.7, 1.47], [-1.24, 0.7, 2.19], [0.5, 1.6, 1.4]]], [R, [[1.24, 0.7, -0.75], [1.24, 0.7, -2.19], [-1.24, 0.7, -0.75], [-1.24, 0.7, -2.19], [1.1, 0.8, -3.15], [-1.1, 0.8, -3.15], [0, 0.8, -3.15]]]];
+      return {
+        id: 'pala', g: g, tools: [front], keys: ['alza', 'volteo'], fz: PL.Lf, bz: -PL.Lf, hw: hx, wheels: wh, R: PL.R, margin: 3.4, dist: 15.5, dir: 1, speed: 2.7, grade: [0.26, 0.46],
+        lim: { alza: { min: -0.63, max: 1.12 }, volteo: { min: -0.92, max: 0.80 } }, dyn: { alza: { v: 0.42, up: 1.3, dn: 2.2 }, volteo: { v: 0.95, up: 3.2, dn: 5 } },
+        view: () => R, cam: [0, 2.72, -0.42], pinObj: pin, exh: [R, 0.42, 2.94, -1.87], home: { alza: -0.40, volteo: 0.72 }, start: [-2, -7], prefer: 'mount',
+        steer(o, dt) { // dirección articulada: el chasis se dobla al centro
+          var t = o.turn ? o.turn * 0.68 : (Math.abs(machine.v) > 0.05 ? 0 : machine.st), v = o.turn ? 0.75 : 0.55; machine.st += clamp(t - machine.st, -v * dt, v * dt); machine.w = machine.v * Math.tan(machine.st / 2) / PL.Lf;
+        },
+        pose() {
+          rootPose(); F.rotation.y = machine.st / 2; R.rotation.y = -machine.st / 2; A.rotation.x = -ctrl.alza; front.bucketGroup.rotation.x = -(ctrl.volteo - ctrl.alza); spin.rotation.z = machine.st * 4; machineRoot.updateMatrixWorld(true);
+        },
+        link() {
+          var th = ctrl.volteo - ctrl.alza, c = Math.cos(th), s = Math.sin(th), B = [PL.L + PL.B2[0] * c - PL.B2[1] * s, PL.B2[0] * s + PL.B2[1] * c], J = twoBar(PL.Q, PL.r1, B, PL.h, -1);
+          cr.rotation.x = -(Math.atan2(J[1] - PL.Q[1], J[0] - PL.Q[0]) + Math.PI); bl.position.set(0, J[1], J[0]); bl.rotation.x = -Math.atan2(B[1] - J[1], B[0] - J[0]); cr.updateMatrixWorld(true);
+        },
+        contact() { return hitsGen(front.bucketGroup, front.bucketPts, [], 0.02) || hitsGen(F, feet[0][1], [], 0) || hitsGen(R, feet[1][1], [], 0); },
+        demo: demoPala
+      };
+    }
+
+    // ---------- RETROEXCAVADORA de ruedas (tamaño 420E): cargador delante, brazo atrás ----------
+    var RT = { wb: 2.1, Rr: 0.68, Rf: 0.47, P: [0.9, 1.45], L: 2.75, S: 0.70, BS: 0.72 };
+    function buildRetro() {
+      freshRig(); var B = new THREE.Group(), i; swayG.add(B);
+      var wr = [buildWheel(B, 0.86, RT.Rr, 0, RT.Rr, 0.48), buildWheel(B, -0.86, RT.Rr, 0, RT.Rr, 0.48)], stg = [1, -1].map(s => { var g = new THREE.Group(); g.position.set(s * 0.86, RT.Rf, RT.wb); B.add(g); return g; });
+      var wf = stg.map((g, k) => { var w = buildWheel(g, k ? -0.001 : 0.001, 0, 0, RT.Rf, 0.32); w.position.x = 0; return w; });
+      // chasis, ejes, capó
+      addBox(B, 0.62, 0.32, 3.7, M.black, 0, 0.7, 0.85, 0.03); addAxisX(B, 0.15, 1.35, M.black, 0, RT.Rr, 0, 18); addAxisX(B, 0.1, 1.45, M.black, 0, RT.Rf, RT.wb, 16); addBox(B, 0.3, 0.3, 0.3, M.black, 0, RT.Rf + 0.1, RT.wb);
+      sidePlate(B, [[1.05, 0.86], [1.05, 1.66], [1.7, 1.6], [2.5, 1.42], [2.7, 1.3], [2.74, 0.86]], 0.9, M.yel, 0, 0.06); addBox(B, 0.86, 0.5, 0.08, M.black, 0, 0.98, 2.76, 0.02); for (i = 0; i < 7; i++) addBox(B, 0.74, 0.03, 0.03, M.dark, 0, 0.8 + i * 0.06, 2.8, 0);
+      for (i = 0; i < 6; i++) [-1, 1].forEach(s => addBox(B, 0.02, 0.035, 0.5, M.dark, s * 0.452, 1.1 + i * 0.06, 2.1, 0));
+      [-1, 1].forEach(s => { addBox(B, 0.17, 0.12, 0.05, M.light, s * 0.3, 1.27, 2.74, 0.01); guard(B, s * 0.86, 0, RT.Rr, 0.5, 0.35, 2.75); addBox(B, 0.36, 0.42, 0.75, M.black, s * 0.6, 0.72, 0.98, 0.03); for (i = 0; i < 2; i++) addBox(B, 0.26, 0.03, 0.3, M.black, s * 0.9, 0.42 + i * 0.28, 0.98, 0.006); });
+      addBar(B, [-0.28, 1.5, 1.5], [-0.28, 2.35, 1.42], 0.045, M.black, 12); addBar(B, [-0.28, 2.33, 1.42], [-0.28, 2.5, 1.5], 0.04, M.steel, 12);
+      var spin = buildCab2(B, { x0: -0.74, x1: 0.74, z0: -0.62, z1: 0.92, y0: 0.85, yb: 1.38, yt: 2.68, fs: 0.07, bs: 0.06, seat: 0.1 });
+      var tx = brandTex('PortiCAD', '#1b1d20'); [-1, 1].forEach(s => decal(B, tx, 0.7, 0.175, s * 0.458, 0.98, 1.95, s * Math.PI / 2));
+      // cargador delantero
+      [-1, 1].forEach(s => { sidePlate(B, [[0.62, 0.62], [1.3, 0.62], [1.12, 1.3], [1.0, 1.58], [0.8, 1.58], [0.7, 1.3]], 0.07, M.yel, s * 0.53, 0.012); });
+      var A = new THREE.Group(); A.position.set(0, RT.P[1], RT.P[0]); B.add(A);
+      var as = [[-0.11, -0.08], [-0.09, 0.11], [0.6, 0.24], [1.25, 0.33], [1.85, 0.28], [2.45, 0.1], [2.76, 0.1], [2.86, 0.02], [2.84, -0.09], [2.4, -0.12], [1.8, 0.04], [1.2, 0.09], [0.5, 0.02], [0.03, -0.11]];
+      [-1, 1].forEach(s => { sidePlate(A, as, 0.085, M.yel, s * 0.62, 0.014); sidePlate(A, [[1.15, 0.28], [1.5, 0.28], [1.4, 0.5], [1.28, 0.5]], 0.05, M.yelDk, s * 0.62, 0.008); }); addAxisX(A, 0.075, 1.24, M.yelDk, 0, 0.08, 2.3, 18); addAxisX(A, 0.05, 1.36, M.steel, 0, 0, 0, 14);
+      var pin = new THREE.Group(); pin.position.set(0, 0, RT.L); A.add(pin); var front = buildLoaderBucket(pin, 2.35 / RT.S, RT.S, 1.6, [-0.62 / RT.S, 0.62 / RT.S]), fb = front.bucketGroup;
+      [-1, 1].forEach(s => { addAxisX(fb, 0.05, 0.3, M.steel, s * 0.62 / RT.S, 0.55, 0.0, 14); [-1, 1].forEach(q => sidePlate(fb, [[0.12, 0.62], [-0.06, 0.62], [-0.06, 0.48], [0.06, 0.42]], 0.04, M.bucketL, s * 0.62 / RT.S + q * 0.11, 0.006)); });
+      // ---- parte trasera: todo en un marco girado, +Z = hacia atrás ----
+      var K = new THREE.Group(); K.position.set(0, 0, -0.95); K.rotation.y = Math.PI; B.add(K);
+      addBox(K, 1.75, 0.5, 0.16, M.black, 0, 0.78, 0.06, 0.02); addBox(K, 0.5, 0.8, 0.2, M.yel, 0, 0.8, 0.12, 0.02);
+      var legs = [1, -1].map(s => { // estabilizadores
+        addBox(K, 0.22, 0.75, 0.24, M.yel, s * 0.86, 0.95, 0.08, 0.02); var L = new THREE.Group(); L.position.set(s * 0.9, 1.18, 0.12); K.add(L); addBox(L, 0.13, 1.12, 0.15, M.yelDk, 0, -0.52, 0, 0.015);
+        var f = new THREE.Group(); f.position.set(0, -1.07, 0); L.add(f); addBox(f, 0.42, 0.06, 0.4, M.black, 0, -0.05, 0, 0.012); addAxisX(f, 0.05, 0.22, M.steel, 0, 0.02, 0, 12); return { L: L, f: f, s: s };
+      });
+      legs.forEach(l => addRam(K, 0.05, 0.03, 0.5, K, [l.s * 0.62, 1.25, 0.2], l.L, [0, -0.62, 0.0]));
+      // poste de giro, pluma curva, brazo y extensión
+      L_BOOM = 2.65; L_ANTE = 0; L_ARM = 1.35; L_ROD = 0.55; EXT_STROKE = 1.0; TURRET_Y = 0.75; TURRET_Z = 0.28; BX = 0; BY = 0.35; BZ = 0.28; BOOM_MIN = -0.75; BOOM_MAX = 1.45; ARM_MIN = -2.6; ARM_MAX = -0.35; BUCKET_MIN = -2.5; BUCKET_MAX = 0.6; IK_ANTE = [0];
+      turretPivot = new THREE.Group(); turretPivot.position.set(0, TURRET_Y, TURRET_Z); K.add(turretPivot); var T = turretPivot;
+      addMesh(T, new THREE.CylinderGeometry(0.1, 0.1, 0.95, 18), M.steel, 0, 0.02, 0); [-1, 1].forEach(s => sidePlate(T, [[-0.12, -0.42], [0.42, -0.5], [0.48, -0.36], [0.32, 0.1], [0.4, 0.35], [0.28, 0.48], [0.12, 0.42], [-0.12, 0.3]], 0.06, M.yelDk, s * 0.22, 0.01));
+      boomSeg = makeSeg(L_BOOM, shape(s => { s.moveTo(-0.12, 0); s.quadraticCurveTo(-0.1, 0.13, 0.05, 0.17); s.quadraticCurveTo(0.75, 0.62, 1.35, 0.55); s.quadraticCurveTo(2.05, 0.45, 2.68, 0.13); s.quadraticCurveTo(2.8, 0.03, 2.74, -0.08); s.quadraticCurveTo(2.66, -0.14, 2.52, -0.08); s.quadraticCurveTo(1.95, 0.2, 1.35, 0.24); s.quadraticCurveTo(0.8, 0.22, 0.1, -0.12); s.quadraticCurveTo(-0.1, -0.14, -0.12, 0); }), 0.24, M.yel, 0.5);
+      boomSeg.root.position.set(0, BY, BZ); T.add(boomSeg.root); var bm = boomSeg.root;
+      [-1, 1].forEach(s => { sidePlate(bm, [[1.0, 0.46], [1.32, 0.5], [1.22, 0.74], [1.1, 0.74]], 0.04, M.yelDk, s * 0.075, 0.008); sidePlate(bm, [[0.92, 0.3], [1.3, 0.3], [1.18, 0.0], [1.02, 0.0]], 0.04, M.yelDk, s * 0.13, 0.008); decal(bm, tx, 0.72, 0.18, s * 0.123, 0.36, 1.62, s * Math.PI / 2, 0); addBar(bm, [s * 0.09, 0.28, 0.25], [s * 0.09, 0.57, 1.0], 0.014, M.hose); addBar(bm, [s * 0.09, 0.57, 1.45], [s * 0.09, 0.28, 2.35], 0.014, M.hose); });
+      armSeg = makeSeg(L_ARM, shape(s => { s.moveTo(-0.46, 0.18); s.lineTo(-0.36, 0.28); s.lineTo(-0.2, 0.25); s.quadraticCurveTo(0.1, 0.22, 0.4, 0.16); s.lineTo(1.35, 0.125); s.lineTo(1.35, -0.125); s.lineTo(0.35, -0.16); s.quadraticCurveTo(0, -0.17, -0.14, -0.08); s.closePath(); }), 0.22, M.yel, 0.38); boomSeg.end.add(armSeg.root); var D = armSeg.root;
+      [-1, 1].forEach(s => sidePlate(D, shape(q => q.absarc(0, 0, 0.14, 0, 6.283, false)), 0.04, M.yelDk, s * 0.14, 0.008)); addAxisX(D, 0.04, 0.3, M.steel, 0, 0.2, -0.36, 12); addBox(D, 0.29, 0.31, 0.14, M.yelDk, 0, 0, 1.3, 0.016); addBox(D, 0.1, 0.03, 0.85, M.dark, 0, 0.165, 0.85, 0.004);
+      var rg = new THREE.Group(); armSeg.end.add(rg); sidePlate(rg, [[-1.15, 0.09], [0.5, 0.09], [0.62, 0.05], [0.62, -0.05], [0.5, -0.09], [-1.15, -0.09]], 0.16, M.steel, 0, 0.012);
+      [-1, 1].forEach(s => sidePlate(rg, [[-0.62, 0.08], [-0.34, 0.08], [-0.4, 0.32], [-0.52, 0.32]], 0.025, M.yelDk, s * 0.06, 0.005));
+      var end = new THREE.Group(); end.position.z = L_ROD; rg.add(end); addAxisX(end, 0.07, 0.24, M.black, 0, 0, 0, 16); extender = { rodGroup: rg, end: end };
+      var sc = new THREE.Group(); sc.scale.setScalar(RT.BS); end.add(sc);
+      BK = BK_EXC; BK_IN = BK[0]; BK_LIP = BK[BK.length - 1]; BK_TIP = [1.31, -0.075]; BK_HEEL = [0.80, 0.42]; BUCKET_W = 0.62 / RT.BS; TOOL_S = RT.BS; DIG_K = 0.62; TIP_R = Math.hypot(1.31, 0.075) * RT.BS; TIP_A = Math.atan2(-0.075, 1.31); buildBucket(sc); initBucketPts();
+      var ar = 0; for (i = 0; i < BK.length; i++) { var p = BK[i], q = BK[(i + 1) % BK.length]; ar += p[0] * q[1] - q[0] * p[1]; } BUCKET_STRUCK = Math.abs(ar) / 2 * (BUCKET_W - 0.08) * Math.pow(RT.BS, 3); BUCKET_CAPACITY = Math.round(BUCKET_STRUCK * 130) / 100; var rear = snapTool();
+      // cilindros
+      addRam(T, 0.065, 0.04, 0.72, T, [0, -0.42, 0.34], bm, [0, 0.03, 1.1]); addRam(T, 0.06, 0.037, 1.05, bm, [0, 0.68, 1.16], D, [0, 0.2, -0.36]); ramBucket = addRam(T, 0.05, 0.03, 0.5, rg, [0, 0.27, -0.46], linkJ, [0, 0, 0]);
+      [-1, 1].forEach(s => { addRam(B, 0.055, 0.034, 0.95, B, [s * 0.72, 0.72, 1.0], A, [s * 0.72, 0.13, 1.3]); addAxisX(A, 0.04, 0.24, M.steel, s * 0.68, 0.13, 1.3, 10); addAxisX(B, 0.04, 0.3, M.steel, s * 0.64, 0.72, 1.0, 10); addRam(B, 0.045, 0.028, 0.85, A, [s * 0.62, 0.45, 1.34], fb, [s * 0.62 / RT.S, 0.55, 0.0]); });
+      [-1, 1].forEach(s => { addHose(T, [s * 0.09, 0.3, 0.0], [0, 0.3, 0], bm, [s * 0.09, 0.28, 0.25], [0, 0.05, -0.25], 0.016); addHose(bm, [s * 0.09, 0.28, 2.35], [0, 0.0, 0.25], D, [s * 0.07, 0.2, 0.3], [0, 0.2, -0.2], 0.014); });
+      var g = snapRig(); bakeRig(g);
+      var box = [{ n: 'cabina', o: machineRoot, b: [-0.8, 0.8, 0.5, 2.9, -0.95, 1.0] }, { n: 'rueda', o: machineRoot, b: [0.6, 1.14, 0, 1.45, -0.72, 0.72] }, { n: 'rueda', o: machineRoot, b: [-1.14, -0.6, 0, 1.45, -0.72, 0.72] }];
+      var feet = [[1.12, 0.7, -0.68], [1.12, 0.7, 0], [1.12, 0.7, 0.68], [-1.12, 0.7, -0.68], [-1.12, 0.7, 0], [-1.12, 0.7, 0.68], [1.04, 0.5, 2.1], [-1.04, 0.5, 2.1], [0.45, 1, 2.8], [-0.45, 1, 2.8], [0.6, 1, -1.5], [-0.6, 1, -1.5]];
+      var rBoom = [[0, 0.2, 0.9], [0, 0.2, 1.6], [0, -0.1, 2.65]], rArm = [[0, -0.16, 0.5], [0, -0.13, 1.3]];
+      var FK = ['alza', 'volteo'], BKK = ['swing', 'boom', 'arm', 'bucket', 'ext'];
+      return {
+        id: 'retro', g: g, tools: [front, rear], keys: FK, fz: RT.wb, bz: 0, hw: 0.86, wheels: wr.concat(wf), R: RT.Rr, margin: 3.2, dist: 14, dir: 1, speed: 2.9, grade: [0.26, 0.46], atras: false, auto: null,
+        lim: { alza: { min: -0.56, max: 0.82 }, volteo: { min: -0.92, max: 0.80 }, swing: { min: -1.5, max: 1.5 }, boom: { min: BOOM_MIN, max: BOOM_MAX }, arm: { min: ARM_MIN, max: ARM_MAX }, bucket: { min: BUCKET_MIN, max: BUCKET_MAX }, stab: { min: 0, max: 1 } },
+        dyn: { alza: { v: 0.40, up: 1.4, dn: 2.4 }, volteo: { v: 1.0, up: 3.4, dn: 5 }, swing: { v: 1.05, up: 1.5, dn: 2.4 }, boom: { v: 0.72, up: 2, dn: 3 }, arm: { v: 1.0, up: 2.8, dn: 3.8 }, bucket: { v: 1.9, up: 6, dn: 8 }, stab: { v: 0.8, up: 2, dn: 3 } },
+        view() { return this.atras ? K : B; }, get cam() { return this.atras ? [0, 2.12, -1.25] : [0, 2.12, 0.28]; }, get pinObj() { return this.atras ? extender.end : pin; }, exh: [B, -0.28, 2.52, 1.52], start: [-2, -4],
+        home: { alza: -0.25, volteo: 0.65, swing: 0, boom: 1.4, arm: -2.5, bucket: -1.9, ext: 0, antebrazo: 0, stab: 0 },
+        steer(o, dt) { var t = o.turn ? o.turn * 0.72 : (Math.abs(machine.v) > 0.05 ? 0 : machine.st), v = o.turn ? 1.3 : 0.9; machine.st += clamp(t - machine.st, -v * dt, v * dt); machine.w = machine.v * Math.tan(machine.st) / RT.wb; },
+        pose() {
+          rootPose(); stg.forEach(q => q.rotation.y = machine.st); A.rotation.x = -ctrl.alza; fb.rotation.x = -(ctrl.volteo - ctrl.alza); turretPivot.rotation.y = ctrl.swing; boomSeg.root.rotation.x = -ctrl.boom; armSeg.root.rotation.x = -ctrl.arm; extender.rodGroup.position.z = ctrl.ext * EXT_STROKE; rear.bucketGroup.rotation.x = -ctrl.bucket;
+          spin.userData.asiento.rotation.y = this.atras ? Math.PI : 0; legs.forEach(l => { var a = lerp(2.72, 0.42, ctrl.stab) * l.s; l.L.rotation.z = a; l.f.rotation.z = -a; }); spin.rotation.z = machine.st * 4; machineRoot.updateMatrixWorld(true);
+        },
+        link() { updateLinkageExc(); },
+        contact() {
+          var h = hitsGen(fb, front.bucketPts, [], 0.02) || hitsGen(B, feet, [], 0); if (h || !this.atras) return h;
+          return hitsGen(boomSeg.root, rBoom, box, 0.02) || hitsGen(armSeg.root, rArm, box, 0.02) || hitsGen(rear.bucketGroup, rear.bucketPts, box, 0.02);
+        },
+        // cambio de puesto: baja el balde y los estabilizadores, o recoge el brazo
+        toggle() {
+          if (this.auto) return; machine.v = machine.w = 0;
+          this.auto = this.atras ? { t: 0, seq: [{ boom: 1.1, bucket: -1.9 }, { boom: 1.4, swing: 0, arm: -2.5, bucket: -1.9, ext: 0 }, { stab: 0 }] } : { t: 0, seq: [{ alza: -0.46, volteo: 0 }, { stab: 1 }] };
+          toast(this.atras ? 'Recogiendo el brazo y subiendo estabilizadores…' : 'Bajando balde y estabilizadores…');
+        },
+        autoStep(dt, o) {
+          var a = this.auto, s = a.seq[0], e = 0; Object.keys(o).forEach(k => { if (typeof o[k] === 'number') o[k] = 0; }); o.assist = false; JOINT_KEYS = Object.keys(this.lim).concat('ext');
+          for (var k in s) { var d = s[k] - ctrl[k]; e = Math.max(e, Math.abs(d)); o[k] = clamp(d * 4 / DYN[k].v, -1, 1); }
+          a.t += dt; if (e < 0.05 || a.t > (s.alza !== undefined ? 3.2 : 5)) { a.seq.shift(); a.t = 0; if (!a.seq.length) { this.auto = null; this.setPost(!this.atras); toast(this.atras ? 'Puesto trasero: excava con el brazo. F para volver al frente' : 'Puesto delantero: a rodar y cargar. F para usar el brazo'); } }
+        },
+        setPost(at) { this.atras = at; this.keys = JOINT_KEYS = at ? BKK : FK; this.dir = at ? -1 : 1; useTool(this.tools[at ? 1 : 0]); look.y = look.p = 0; placeCab(); refreshUi(); },
+        demo: demoRetro
+      };
+    }
+    function buildExcavadora() {
+      rams = []; hoses = []; tracks = []; buildMachine(); var g = snapRig(), t = snapTool(); bakeRig(g);
+      return { id: 'excavadora', g: g, tools: [t], keys: ['swing', 'boom', 'antebrazo', 'arm', 'bucket', 'ext'], fz: 1.05, bz: -1.05, hw: 1.12, dist: 12.8, dir: 1, grade: [0.45, 0.7], lim: LIM, dyn: {}, view: () => turretPivot, cam: [0.70, 1.30, 0.20], get pinObj() { return extender.end; }, exh: [turretPivot, -0.78, 1.54, -1.0],
+        home: { boom: 1.25, antebrazo: -0.95, arm: -1.35, bucket: -1.3, ext: 0 }, start: [0, -6], pose: poseExc, link: updateLinkageExc, contact: contactExc, demo: demoStep };
+    }
+    var DYN0 = Object.assign({ alza: { v: 0.4, up: 1, dn: 2 }, volteo: { v: 1, up: 3, dn: 5 }, stab: { v: 0.8, up: 2, dn: 3 } }, DYN);
+    function goHome() { for (var k in RIG.home) ctrl[k] = RIG.home[k]; ctrl.stab = 0; for (k in vel) vel[k] = 0; machine.st = 0; if (RIG.setPost && RIG.atras) RIG.setPost(false); RIG.auto = null; }
+    function placeCab() { var c = RIG.cam; if (camCabin.parent) camCabin.parent.remove(camCabin); RIG.view().add(camCabin); camCabin.position.set(c[0], c[1], c[2]); camCabin.rotation.order = 'YXZ'; }
+    function selectRig(id, first) {
+      if (!NOMBRES[id]) id = 'excavadora'; if (demo.on) setDemo(false);
+      if (RIG) { if (TOOL) TOOL.load = 0; TOOL = null; RIG.g.machineRoot.visible = false; }
+      if (!RIGS[id]) RIGS[id] = { excavadora: buildExcavadora, retro: buildRetro, pala: buildPala }[id]();
+      RIG = RIGS[id]; loadRig(RIG.g); RIG.g.machineRoot.visible = true; LIM = RIG.lim; DYN = Object.assign({}, DYN0, RIG.dyn); RIG.tools.forEach(t => t.load = 0); bucketLoad = 0;
+      if (RIG.setPost) { RIG.atras = false; RIG.keys = ['alza', 'volteo']; RIG.dir = 1; } JOINT_KEYS = RIG.keys;
+      machine.x = RIG.start[0]; machine.z = RIG.start[1]; machine.heading = machine.v = machine.w = 0; ctrl.swing = id === 'excavadora' ? 0.25 : 0; goHome(); selfHit = null; sway.p = sway.r = sway.pv = sway.rv = sway.press = 0;
+      settleMachine(1); RIG.tools.slice().reverse().forEach(t => { TOOL = null; bucketLoad = 0; useTool(t); }); RIG.pose(); RIG.link(); updateRams(); updateHoses(); lastTip = null; orbit.d = RIG.dist; orbit.th = RIG.wheels ? -1.15 : 0.62; orbit.ph = RIG.wheels ? 1.24 : 1.32; placeCab(); refreshUi();
+      $('equipo').value = id; try { localStorage.setItem('porticad_retro_equipo', id); } catch (e) {}
+      if (!first) toast(NOMBRES[id] + (RIG.prefer && TERRAIN_SHAPE === 'flat' ? ': prueba el terreno «Montaña alta» para cargar' : ' lista'));
+    }
+    function refreshUi() {
+      var id = RIG.id, exc = id === 'excavadora', at = id === 'retro' && RIG.atras, brazo = exc || at;
+      $('btnPuesto').style.display = id === 'retro' ? '' : 'none'; $('btnPuesto').textContent = at ? '⬆️ Pasar al frente (F)' : '⬇️ Usar brazo trasero (F)';
+      $('rowAnte').style.display = exc ? '' : 'none'; $('rowExt').style.display = brazo ? '' : 'none'; $('lgAnte').style.display = exc ? '' : 'none'; $('lgExt').style.display = brazo ? '' : 'none';
+      $('lblDrive').textContent = exc ? 'ORUGAS' : 'MARCHA'; $('lgDrive').textContent = exc ? 'Orugas' : 'Marcha'; $('trackpad').style.opacity = at ? 0.35 : 1; $('lblReach').textContent = brazo ? 'Alcance' : 'Altura del filo'; $('hudEquipo').textContent = NOMBRES[id];
+      $('btnCamBuc').textContent = brazo ? '🪣 Vista cuchara' : '🪣 Vista balde'; setPattern(pattern);
+    }
+    // ---- ruedas: avance, dirección y giro visual ----
+    function driveWheels(o, dt, rpmK) {
+      if (RIG.atras) { if (Math.abs(o.fwd) + Math.abs(o.turn) > 0.1 && toastT <= 0 && !RIG.auto) toast('Con estabilizadores abajo no rueda: pasa al frente (F)'); machine.v = machine.w = 0; return; }
+      var up = -slope.p * Math.sign(o.fwd || machine.v), f = 1 - smooth(RIG.grade[0], RIG.grade[1], up);
+      machine.v = approach(machine.v, o.fwd * RIG.speed * f * rpmK, 1.9, 3.4, dt); RIG.steer(o, dt);
+      if (Math.abs(machine.v) < 0.002) return;
+      machine.heading += machine.w * dt; var nx = machine.x + Math.sin(machine.heading) * machine.v * dt, nz = machine.z + Math.cos(machine.heading) * machine.v * dt;
+      if (Math.abs(nx) > TERRAIN_W / 2 - RIG.margin && Math.abs(nx) > Math.abs(machine.x) || Math.abs(nz) > TERRAIN_D / 2 - RIG.margin && Math.abs(nz) > Math.abs(machine.z)) { machine.v = 0; machine.heading -= machine.w * dt; } else { machine.x = nx; machine.z = nz; }
+    }
+    function spinWheels(o, dt, prev) { // después de la resistencia del suelo: patinan un poco si no avanzan
+      var c = Math.cos(machine.heading), s = Math.sin(machine.heading), v = ((machine.x - prev.x) * s + (machine.z - prev.z) * c), slip = Math.max(0, Math.abs(o.fwd) - Math.abs(machine.v) / RIG.speed) * (digInfo.engaged > 0 ? 0.35 : 0) * Math.sign(o.fwd) * dt * 1.6;
+      if (Math.abs(v) + Math.abs(slip) < 1e-6) return;
+      RIG.wheels.forEach((w, k) => { w.rotation.x += (v + slip) / (RIG.id === 'retro' && k > 1 ? RT.Rf : RIG.R); w.getWorldPosition(_cp); print(_cp.x, _cp.z, 0.22); });
+      if (Math.random() < Math.abs(v) * 5) { RIG.wheels[Math.random() * 4 | 0].getWorldPosition(_cp); puff(_cp.x, _cp.y - 0.5, _cp.z, 0, 0.3, 0, 1.1, 2.2, 0.12); }
+      props.forEach(p => { if (!p.userData.cono) return; RIG.wheels.forEach(w => { w.getWorldPosition(_cp); empuja(p, _cp.x, _cp.z, 0.62); }); });
+    }
+    function empuja(p, x, z, r) { var dx = p.position.x - x, dz = p.position.z - z, d = Math.hypot(dx, dz); if (d < r && d > 1e-3) { p.position.x = x + dx / d * r; p.position.z = z + dz / d * r; } }
+    function print(x, z, r) {
+      var rc = Math.ceil(r / CELL), gx = Math.round((x + TERRAIN_W / 2) / CELL), gz = Math.round((z + TERRAIN_D / 2) / CELL);
+      for (var iz = gz - rc; iz <= gz + rc; iz++) for (var ix = gx - rc; ix <= gx + rc; ix++) {
+        if (ix < 4 || iz < 4 || ix > SEG_X - 4 || iz > SEG_Z - 4 || Math.hypot(ix - gx, iz - gz) * CELL > r) continue; var i = iz * NX + ix;
+        if (loose[i] > 0.02) { var q = loose[i] * 0.03; loose[i] -= q; heights[i] -= q; grow(dirty, ix, iz); }
+        if (turned[i] < 0.45) { turn(i, 0.45 + jit[i] * 0.3); grow(dirty, ix, iz); }
+      }
+    }
+
+    // ---------- demos de los equipos nuevos ----------
+    function wrap(a) { return Math.atan2(Math.sin(a), Math.cos(a)); }
+    function demoPala(dt, o) {
+      var D = demo, m = machine, px = HX + [0, -1.1, 1.0][D.n % 3], tz = TRUCK_POS.z + [-1.0, 0.9][D.n % 2], next = false; D.t += dt; o.assist = false;
+      function drive(v, h) { o.fwd = v; o.turn = clamp(wrap(h - m.heading) * 2.2 * Math.sign(v) - m.st * 0.9, -1, 1); if (Math.abs(wrap(h - m.heading)) < 0.03 && Math.abs(m.st) < 0.04) o.turn = 0; }
+      function tool(a, t) { o.alza = clamp((a - ctrl.alza) * 6, -1, 1); o.volteo = clamp((t - ctrl.volteo) * 5, -1, 1); }
+      if (D.ph === 0) { var near = m.z > -3.2 && Math.abs(m.x - px) < 0.9; drive(D.t < 0.4 ? 0 : 0.75, clamp((px - m.x) * 0.42, -0.75, 0.75)); tool(near ? -0.465 : -0.40, 0); if (m.z > -2.0 || digInfo.engaged > 0 && bucketLoad > 0.05) next = true; }
+      else if (D.ph === 1) { var f = bucketLoad / BUCKET_CAPACITY; drive(1, clamp((px - m.x) * 0.3, -0.25, 0.25)); if (f > 0.3) { o.volteo = 0.45; o.alza = 0.35; } else tool(-0.465, 0); if (f > 0.93 || D.t > 9 || f > 0.55 && D.t > 5) next = true; }
+      else if (D.ph === 2) { o.fwd = 0; tool(ctrl.alza + 0.05, 0.8); if (ctrl.volteo > 0.7 || D.t > 2) next = true; }
+      else if (D.ph === 3) { drive(-0.85, m.z > -2.6 ? 0 : 0.85); tool(-0.15, 0.8); if (m.z < tz - 1.0 && m.heading > 0.55 || m.z < -9 || D.t > 14) next = true; }
+      else if (D.ph === 4) { if (truck.state !== 'listo') { o.fwd = 0; D.t = 0; } else drive(m.x > -1.6 && ctrl.alza < 0.95 ? 0 : clamp((1.42 - m.x) * 0.8, 0.12, 0.75), Math.PI / 2 + clamp((m.z - tz) * 0.55, -0.8, 0.8)); tool(1.1, 0.75); if (m.x > 1.28 && ctrl.alza > 1.0 || D.t > 18) next = true; }
+      else if (D.ph === 5) { o.fwd = 0; tool(1.12, -0.85); if (bucketLoad < 0.02 && D.t > 1.2 || D.t > 5) next = true; }
+      else if (D.ph === 6) { drive(D.t < 0.7 ? 0 : -0.85, m.x > -0.6 ? Math.PI / 2 : 0.35); tool(m.x > -1.2 ? 1.1 : -0.35, 0.1); if (m.x < -3.2 && m.heading < 0.75 || m.x < -9 || D.t > 14) next = true; }
+      if (next) { D.t = 0; D.ph++; if (D.ph > 6) { D.ph = 0; D.n++; } }
+    }
+    function demoRetro(dt, o) {
+      var D = demo; if (!RIG.atras) { if (!RIG.auto) RIG.toggle(); return; } if (RIG.auto) return;
+      D.t += dt; var sD = [0, 0.05, -0.05][D.n % 3], p = null, sw = sD, done = 0.06, next = false, b = -0.32 - 0.13 * Math.min(8, D.n), R0 = 4.9, R1 = 2.5;
+      function tip(r, y, f) { return solveIK(r - TIP_R * Math.cos(f + TIP_A), y - TIP_R * Math.sin(f + TIP_A), f); }
+      if (D.ph === 0) p = Math.abs(sD - ctrl.swing) > 0.12 ? solveIK(3.4, 2.4, -2.4) : tip(R0, 0.45, -1.25);
+      else if (D.ph === 1) { D.u = Math.min(1, D.u + dt / 1.3); p = tip(R0, lerp(0.45, b, D.u), -1.25); done = 0; next = D.t > 2.2; }
+      else if (D.ph === 2) { var f = lerp(-1.4, -2.4, D.u); p = tip(lerp(R0, R1, D.u), b + 0.08 * D.u, f); D.u += dt / 3.2 * clamp(1.6 - (D.err || 0) * 6, 0.05, 1); done = 0; next = D.u >= 1 || D.t > 11 || bucketLoad > BUCKET_CAPACITY * 0.97 && D.u > 0.35; }
+      else if (D.ph === 3) { p = solveIK(2.6, 1.3, -3.0); done = 0.14; }
+      else if (D.ph === 4) { p = solveIK(2.9, 2.2, -3.0); done = 0.2; }
+      else if (D.ph === 5) { p = solveIK(3.3, 2.2, -2.95); sw = -1.2; done = 0.08; }
+      else if (D.ph === 6) { p = solveIK(3.3, 2.3, -0.9); sw = -1.2; done = 0; next = bucketLoad < 0.004 && D.t > 0.8; }
+      else { p = solveIK(3.2, 2.4, -2.4); sw = D.t < 0.4 ? -1.2 : sD; done = D.t < 0.8 ? 0 : 0.2; }
+      if (p) D.tgt = p; p = D.tgt || ctrl; var e = 0; ['boom', 'arm', 'bucket'].forEach(k => { var x = p[k] - ctrl[k]; e = Math.max(e, Math.abs(x)); o[k] = clamp(x * 4.5 / DYN[k].v, -1, 1); });
+      var x = sw - ctrl.swing; o.swing = clamp(x * 2 / DYN.swing.v, -1, 1); o.ext = clamp(-ctrl.ext * 5, -1, 1); o.assist = false; D.err = Math.max(e, Math.abs(x));
+      if (next || done && D.err < done || D.t > 13) { D.ph++; D.u = 0; D.t = 0; if (D.ph > 7) { D.ph = 0; D.n++; } }
+    }
+
     // ========================= BOTONES =========================
-    var PAT = {
+    var PAT0 = {
       clasico: ['GIRO · PLUMA', 'BRAZO · CUCHARA', '<b>←→</b> giro · <b>↑↓</b> pluma', '<b>A D</b> brazo · <b>W S</b> cuchara (W abre · S recoge)'],
       iso: ['GIRO · BRAZO', 'CUCHARA · PLUMA', '<b>A D</b> giro · <b>W S</b> brazo (W aleja · S acerca)', '<b>↑</b> baja pluma · <b>↓</b> sube · <b>←</b> recoge · <b>→</b> abre'],
       asistido: ['GIRO · ALCANCE', 'CUCHARA · ALTURA', '<b>A D</b> giro · <b>W S</b> aleja / acerca la cuchara', '<b>↑↓</b> sube / baja recto · <b>←</b> recoge · <b>→</b> abre']
     };
+    var PATL = {
+      clasico: ['MARCHA · DIRECCIÓN', 'VOLTEO · LEVANTE', '<b>W S</b> avanza / retrocede · <b>A D</b> dirección', '<b>↑↓</b> sube / baja el balde · <b>←</b> recoge · <b>→</b> vuelca'],
+      iso: ['MARCHA · DIRECCIÓN', 'VOLTEO · LEVANTE', '<b>W S</b> avanza / retrocede · <b>A D</b> dirección', '<b>↑</b> baja · <b>↓</b> sube (como en cabina) · <b>←</b> recoge · <b>→</b> vuelca'],
+      asistido: ['MARCHA · DIRECCIÓN', 'VOLTEO · LEVANTE', '<b>W S</b> avanza / retrocede · <b>A D</b> dirección', '<b>↑↓</b> sube / baja: recoge y nivela solo · <b>→</b> vuelca']
+    };
     function setPattern(p) {
+      var PAT = RIG && RIG.wheels && !RIG.atras ? PATL : PAT0;
       pattern = PAT[p] ? p : 'clasico'; $('pattern').value = pattern; $('lblL').textContent = PAT[pattern][0]; $('lblR').textContent = PAT[pattern][1]; $('legL').innerHTML = PAT[pattern][2]; $('legR').innerHTML = PAT[pattern][3];
       try { localStorage.setItem('porticad_retro_mando', pattern); } catch (e) {}
     }
     $('pattern').addEventListener('change', function () { setPattern(this.value); this.blur(); });
-    try { setPattern(localStorage.getItem('porticad_retro_mando') || 'clasico'); } catch (e) { setPattern('clasico'); }
+    try { pattern = localStorage.getItem('porticad_retro_mando') || 'clasico'; } catch (e) {}
+    $('equipo').addEventListener('change', function () { selectRig(this.value); this.blur(); });
+    $('btnPuesto').addEventListener('click', function () { if (RIG.toggle && !demo.on) RIG.toggle(); this.blur(); });
     $('btnCamExt').addEventListener('click', function () { setCam('external'); }); $('btnCamCab').addEventListener('click', function () { setCam('cabin'); }); $('btnCamBuc').addEventListener('click', function () { setCam('bucket'); });
     $('btnReset').addEventListener('click', function () { resetTerrain(); this.blur(); }); $('terrainType').addEventListener('change', function () { resetTerrain(); this.blur(); });
     $('btnEmptyTruck').addEventListener('click', function () { sendTruck(); this.blur(); }); $('btnSound').addEventListener('click', function () { toggleSound(); this.blur(); });
     $('btnDemo').addEventListener('click', function () { setDemo(!demo.on); startSound(); this.blur(); });
 
     function exposeTest() {
-      window.__sim = { tick: tick, ctrl: ctrl, vel: vel, keys: function (k, v) { keys[k] = v; }, machine: machine, orbit: orbit, setCam: setCam, setDemo: setDemo, demo: demo, truck: truck, setPattern: setPattern, resolve: solveIK,
+      window.__sim = { tick: tick, ctrl: ctrl, vel: vel, keys: function (k, v) { keys[k] = v; }, machine: machine, orbit: orbit, setCam: setCam, setDemo: setDemo, demo: demo, truck: truck, setPattern: setPattern, resolve: solveIK, rig: selectRig, RIG: function () { return RIG; },
         run: function (t) { for (var i = 0; i < t * 30; i++) tick(1 / 30); }, draw: function () { renderer.render(scene, activeCam); },
         info: function () { var L = 0, H = 0; for (var i = 0; i < N; i++) { L += loose[i]; H += heights[i] - orig[i]; } return { bucket: bucketLoad, cap: BUCKET_CAPACITY, struck: BUCKET_STRUCK, bank: totalExcavated, truck: truckLoad, dH: H * CELL_AREA, loose: L * CELL_AREA, ph: demo.ph, n: demo.n, err: demo.err, u: demo.u, tip: _tipW.toArray(), ctrl: JSON.parse(JSON.stringify(ctrl)), block: lastBlock, tris: renderer.info.render.triangles, calls: renderer.info.render.calls, My: _Mv.y, falling: falling.length }; } };
     }
