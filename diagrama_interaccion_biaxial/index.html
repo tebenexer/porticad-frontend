@@ -1378,13 +1378,19 @@ function showFatal(msg){
   el.innerHTML = '<b>No se pudo mostrar el gráfico.</b> ' + msg;
   $('plot3d').innerHTML = '<div style="padding:24px;color:var(--bad)">' + msg + '</div>';
 }
+// Pide un contexto WebGL de verdad. No depende de cuánto tarde en dibujarse el gráfico ni de la vista elegida
+function hasWebGL(){
+  try {
+    const c = document.createElement('canvas'), gl = c.getContext('webgl') || c.getContext('experimental-webgl');
+    if (!gl) return false;
+    const x = gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext();   // libera el contexto de prueba
+    return true;
+  } catch (e) { return false; }
+}
 window.plotlyReady.then(() => {
   try {
     update();
-    Plotly.Plots && setTimeout(() => {
-      const c = document.querySelector('#plot3d canvas');
-      if (!c && !$('plot3d').querySelector('.gl-container')) showFatal('Tu navegador no pudo iniciar WebGL (necesario para el 3D). Activa la aceleración por hardware en el navegador.');
-    }, 2500);
+    if (!hasWebGL()) showFatal('Tu navegador no pudo iniciar WebGL (necesario para el 3D). Activa la aceleración por hardware en el navegador.');
   } catch (e) { showFatal('Error: ' + e.message); }
 }).catch(e => showFatal(e.message + '. Revisa tu conexión a internet o descarga plotly.min.js y colócalo junto al HTML.'));
 </script>
