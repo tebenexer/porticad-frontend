@@ -102,6 +102,8 @@ window.plotlyReady = new Promise(function(resolve, reject){
   .rows label{flex-direction:row;align-items:center;justify-content:space-between;gap:10px;color:var(--text);font-size:13px}
   .rows input[type=number],.rows select{width:76px;flex:none;text-align:right;padding:5px 7px}
   #dSel{width:160px !important}
+  .rows .usel{width:130px;text-align:left}
+  .rows input[type=number]{width:92px}
   .rows input:disabled{opacity:.7}
   .card{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:14px 16px}
   .card h2{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 0 10px;font-weight:650}
@@ -177,9 +179,10 @@ window.plotlyReady = new Promise(function(resolve, reject){
       <div class="tabpanel" role="tabpanel" id="tSec" aria-labelledby="tSec-b">
       <div id="sec"></div>
       <div class="rows">
-        <label>b, horizontal (cm)<input type="number" id="b" value="60" min="10" step="1"></label>
-        <label>h, vertical (cm)<input type="number" id="h" value="40" min="10" step="1"></label>
-        <label>Recubrimiento libre (cm)<input type="number" id="rec" value="4" min="0" step="0.5"></label>
+        <label>Unidad de longitud<select id="uiL" class="usel"></select></label>
+        <label><span>b, horizontal (<span data-u="L">cm</span>)</span><input type="number" id="b" value="60" min="10" step="1"></label>
+        <label><span>h, vertical (<span data-u="L">cm</span>)</span><input type="number" id="h" value="40" min="10" step="1"></label>
+        <label><span>Recubrimiento libre (<span data-u="L">cm</span>)</span><input type="number" id="rec" value="4" min="0" step="0.5"></label>
         <label>Paso del ángulo
           <select id="angStep"><option value="5">5°</option><option value="10" selected>10°</option><option value="15">15°</option></select>
         </label>
@@ -215,10 +218,11 @@ window.plotlyReady = new Promise(function(resolve, reject){
             <option value="custom">Otro (mm)…</option>
           </select>
         </label>
-        <label id="rowDcustom" style="display:none">Diámetro Ø (mm)<input type="number" id="d" value="12" min="4" step="0.1"></label>
+        <label id="rowDcustom" style="display:none"><span>Diámetro Ø (<span data-u="D">mm</span>)</span><input type="number" id="d" value="12" min="4" step="0.1"></label>
         <label>Total de barras<input type="number" id="nTot" disabled></label>
-        <label>f'c (MPa)<input type="number" id="fc" value="21" min="10" step="0.5"></label>
-        <label>fy (MPa)<input type="number" id="fy" value="500" min="200" step="10"></label>
+        <label>Unidad de f'c y fy<select id="uiS" class="usel"></select></label>
+        <label><span>f'c (<span data-u="S">MPa</span>)</span><input type="number" id="fc" value="21" min="10" step="0.5"></label>
+        <label><span>fy (<span data-u="S">MPa</span>)</span><input type="number" id="fy" value="500" min="200" step="10"></label>
         <label>Refuerzo transversal
           <select id="capT">
             <option value="0.80" selected>Estribos (0.80)</option>
@@ -232,11 +236,13 @@ window.plotlyReady = new Promise(function(resolve, reject){
       </div>
       <div class="tabpanel" role="tabpanel" id="tSol" aria-labelledby="tSol-b" hidden>
       <div class="rows">
-        <label>Pu (kN)<input type="number" id="Pu" value="1000" step="10"></label>
-        <label>Mux (kN·m)<input type="number" id="Mux" value="100" step="5"></label>
-        <label>Muy (kN·m)<input type="number" id="Muy" value="50" step="5"></label>
+        <label>Unidad de fuerza<select id="uiF" class="usel"></select></label>
+        <label>Unidad de momento<select id="uiM" class="usel"></select></label>
+        <label><span>Pu (<span data-u="F">kN</span>)</span><input type="number" id="Pu" value="1000" step="10"></label>
+        <label><span>Mux (<span data-u="M">kN·m</span>)</span><input type="number" id="Mux" value="100" step="5"></label>
+        <label><span>Muy (<span data-u="M">kN·m</span>)</span><input type="number" id="Muy" value="50" step="5"></label>
       </div>
-      <div class="note">Mx = momento por excentricidad en la dirección horizontal (b); My = en la vertical (h).</div>
+      <div class="note">Mx = momento por excentricidad en la dirección horizontal (b); My = en la vertical (h). Al cambiar la unidad, los valores escritos se convierten.</div>
       </div>
       <div class="tabpanel" role="tabpanel" id="tVis" aria-labelledby="tVis-b" hidden>
       <div class="checks">
@@ -265,10 +271,10 @@ window.plotlyReady = new Promise(function(resolve, reject){
           <label><input type="checkbox" id="axTicks" checked> Números de los ejes</label>
         </div>
         <div class="rows" style="margin-top:10px">
-          <label>Paso de malla M (kN·m)
+          <label><span>Paso de malla M (<span data-u="oM">kN·m</span>)</span>
             <select id="axStepM"><option value="auto">Auto</option><option>50</option><option>100</option><option>200</option><option>250</option><option>500</option></select>
           </label>
-          <label>Paso de malla P (kN)
+          <label><span>Paso de malla P (<span data-u="oF">kN</span>)</span>
             <select id="axStepP"><option value="auto">Auto</option><option>250</option><option>500</option><option>1000</option><option>2000</option></select>
           </label>
         </div>
@@ -288,6 +294,15 @@ window.plotlyReady = new Promise(function(resolve, reject){
 
   <!-- Panel derecho: resultados -->
   <div class="col col-right">
+    <div class="card">
+      <h2>Unidades de los resultados</h2>
+      <div class="rows">
+        <label>Fuerza (P)<select id="uoF" class="usel"></select></label>
+        <label>Momento (M)<select id="uoM" class="usel"></select></label>
+        <label>Longitud y área<select id="uoL" class="usel"></select></label>
+      </div>
+      <div class="note">Se aplican a la verificación, las gráficas, los cortes y el CSV. ton = tonelada métrica (1000 kgf).</div>
+    </div>
     <div class="card">
       <h2>Cortes del diagrama</h2>
       <div class="pills" id="cutTabs" role="tablist" aria-label="Cortes"></div>
@@ -490,8 +505,89 @@ const $ = id => document.getElementById(id);
 const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 let D = null, P = null, SL = null, timer = null, plotReady = false;
 
+// ---------- Unidades ----------
+// f = cuántas unidades base equivalen a 1 de la unidad. Bases: longitud cm, esfuerzo MPa, fuerza kN, momento kN·m.
+// El motor siempre calcula en las bases; las unidades solo actúan al leer los datos y al mostrar resultados.
+const KGF = 0.00980665, LBF = 0.0044482216152605, FT = 0.3048, IN = 0.0254;
+const UNITS = {
+  L: [ { k:'mm', n:'mm', f:0.1, dec:0 }, { k:'cm', n:'cm', f:1, dec:1 }, { k:'m', n:'m', f:100, dec:3 }, { k:'in', n:'in', f:2.54, dec:2 } ],
+  S: [ { k:'MPa', n:'MPa', f:1 }, { k:'kgfcm2', n:'kgf/cm²', f:0.0980665 }, { k:'psi', n:'psi', f:LBF / (IN * IN) / 1000 }, { k:'ksi', n:'ksi', f:LBF / (IN * IN) } ],
+  F: [ { k:'kN', n:'kN', f:1, dec:1 }, { k:'ton', n:'ton', f:KGF * 1000, dec:2 }, { k:'kgf', n:'kgf', f:KGF, dec:0 },
+       { k:'kip', n:'kip', f:LBF * 1000, dec:2 }, { k:'lbf', n:'lbf', f:LBF, dec:0 } ],
+  M: [ { k:'kNm', n:'kN·m', f:1, dec:1 }, { k:'tonm', n:'ton·m', f:KGF * 1000, dec:2 }, { k:'kgfm', n:'kgf·m', f:KGF, dec:0 }, { k:'kgfcm', n:'kgf·cm', f:KGF / 100, dec:0 },
+       { k:'kipft', n:'kip·ft', f:LBF * 1000 * FT, dec:2 }, { k:'kipin', n:'kip·in', f:LBF * 1000 * IN, dec:1 }, { k:'lbfft', n:'lbf·ft', f:LBF * FT, dec:0 } ]
+};
+const pickU = (q, k) => UNITS[q].find(u => u.k === k) || null;
+const UI = { L: pickU('L','cm'), S: pickU('S','MPa'), F: pickU('F','kN'), M: pickU('M','kNm') };   // datos
+const UO = { F: pickU('F','kN'), M: pickU('M','kNm'), L: pickU('L','cm') };                        // resultados
+const FIELD_Q = { b:'L', h:'L', rec:'L', d:'D', fc:'S', fy:'S', Pu:'F', Mux:'M', Muy:'M' };
+const BASE = {};   // valor exacto de cada campo en su unidad base (d en mm): cambiar de unidad no acumula redondeos
+const unitF = q => q === 'D' ? (UI.L.k === 'in' ? 25.4 : 1) : UI[q].f;
+const disp = id => +(BASE[id] / unitF(FIELD_Q[id])).toPrecision(6);
+const readField = id => { BASE[id] = parseFloat($(id).value) * unitF(FIELD_Q[id]); };
+const showField = id => { $(id).value = isFinite(BASE[id]) ? disp(id) : ''; };
+const setField = (id, base) => { BASE[id] = base; showField(id); };
+const fmtN = (v, dec) => v.toLocaleString('es', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+const fF = v => fmtN(v, UO.F.dec) + ' ' + UO.F.n;
+const fM = v => fmtN(v, UO.M.dec) + ' ' + UO.M.n;
+const fL = m => fmtN(m * 100 / UO.L.f, UO.L.dec) + ' ' + UO.L.n;
+const fA = m2 => UO.L.k === 'in' ? fmtN(m2 / (IN * IN), 2) + ' in²' : UO.L.k === 'mm' ? fmtN(m2 * 1e6, 0) + ' mm²' : fmtN(m2 * 1e4, 2) + ' cm²';
+
+// Pasa el diagrama y la demanda de kN y kN·m a las unidades de resultados
+function toOutput(D, p){
+  const kf = 1 / UO.F.f, km = 1 / UO.M.f;
+  for (const [ks, f] of [[['NX','NY','X','Y'], km], [['NZ','Z'], kf]])
+    for (const k of ks) D[k] = D[k].map(row => row.map(v => v * f));
+  for (const k of ['Po','capMax','Pmin']) D[k] *= kf;
+  p.Pu *= kf; p.Mux *= km; p.Muy *= km;
+}
+
+// Opciones de paso de malla: los mismos valores base llevados al orden de magnitud de la unidad
+const STEPS = { axStepM: ['M', [50, 100, 200, 250, 500]], axStepP: ['F', [250, 500, 1000, 2000]] };
+function buildSteps(){
+  for (const [id, [q, base]] of Object.entries(STEPS)) {
+    const el = $(id), i = Math.max(el.selectedIndex, 0), k = 10 ** Math.round(Math.log10(1 / UO[q].f));
+    el.innerHTML = '<option value="auto">Auto</option>' + base.map(v => { const n = +(v * k).toPrecision(6); return `<option value="${n}">${n}</option>`; }).join('');
+    el.selectedIndex = i;
+  }
+}
+function unitLabels(){
+  document.querySelectorAll('[data-u]').forEach(e => {
+    const q = e.dataset.u;
+    e.textContent = q === 'D' ? (UI.L.k === 'in' ? 'in' : 'mm') : q === 'oM' ? UO.M.n : q === 'oF' ? UO.F.n : UI[q].n;
+  });
+  // Incremento de las flechas, acorde con la unidad
+  const inch = UI.L.k === 'in', stp = { mm: 10, cm: 1, m: 0.05, in: 1 }[UI.L.k];
+  const big = { kN: 10, ton: 1, kgf: 1000, kip: 1, lbf: 1000 }[UI.F.k];
+  const mom = { kNm: 5, tonm: 0.5, kgfm: 500, kgfcm: 50000, kipft: 5, kipin: 50, lbfft: 5000 }[UI.M.k];
+  const st = { b: stp, h: stp, rec: inch ? 0.25 : stp / 2, d: inch ? 0.125 : 0.1,
+    fc: { MPa: 0.5, kgfcm2: 10, psi: 500, ksi: 0.5 }[UI.S.k], fy: { MPa: 10, kgfcm2: 100, psi: 1000, ksi: 1 }[UI.S.k], Pu: big, Mux: mom, Muy: mom };
+  for (const [id, v] of Object.entries(st)) { $(id).step = v; $(id).min = (id === 'Pu' || id === 'Mux' || id === 'Muy') ? '' : 0; }
+}
+const UNIT_SEL = { uiL: [UI,'L'], uiS: [UI,'S'], uiF: [UI,'F'], uiM: [UI,'M'], uoF: [UO,'F'], uoM: [UO,'M'], uoL: [UO,'L'] };
+(function initUnits(){
+  Object.keys(FIELD_Q).forEach(readField);   // los valores del HTML están en unidades base
+  let o = null; try { o = JSON.parse(localStorage.getItem('porticad-biaxial-units')); } catch (e) {}
+  for (const [id, [set, q]] of Object.entries(UNIT_SEL)) {
+    const el = $(id);
+    if (o && typeof o[id] === 'string') set[q] = pickU(q, o[id]) || set[q];
+    el.innerHTML = UNITS[q].map(u => `<option value="${u.k}">${u.n}</option>`).join('');
+    el.value = set[q].k;
+    el.addEventListener('change', () => {
+      set[q] = pickU(q, el.value);
+      const all = {}; for (const [i, [st, qq]] of Object.entries(UNIT_SEL)) all[i] = st[qq].k;
+      try { localStorage.setItem('porticad-biaxial-units', JSON.stringify(all)); } catch (e) {}
+      if (set === UI) Object.keys(FIELD_Q).forEach(showField); else { buildSteps(); axSave(); $('readout').innerHTML = READOUT0; }
+      unitLabels(); update();
+    });
+  }
+  Object.keys(FIELD_Q).forEach(showField); buildSteps(); unitLabels();
+  Object.keys(FIELD_Q).forEach(id => $(id).addEventListener('input', () => readField(id)));
+})();
+const READOUT0 = $('readout').innerHTML;
+
 function readParams(){
-  const g = id => parseFloat($(id).value);
+  const g = id => id in FIELD_Q ? BASE[id] : parseFloat($(id).value);
   return {
     b: g('b') / 100, h: g('h') / 100, rec: g('rec') / 100, d: g('d') / 1000,
     nH: Math.round(g('nH')), nV: Math.round(g('nV')),
@@ -524,6 +620,7 @@ function update(){
   el.style.display = 'none';
   P = p;
   D = computeDiagram(p);
+  toOutput(D, p);   // desde aquí P y D están en las unidades de resultados
   SL = sliceAt(D, p.Pu);
   renderPlot3D();
   renderPlot2D();
@@ -559,15 +656,15 @@ function renderPlot3D(){
     type: 'surface', name: 'Diseño', x: D.X, y: D.Y, z: D.Z,
     surfacecolor: D.Z, cmin: D.Pmin, cmax: D.capMax, opacity: 0.96, visible: $('vDesign').checked,
     colorscale: [[0,'#2b3a8c'],[0.35,'#2a9d8f'],[0.7,'#e9c46a'],[1,'#e76f51']],
-    colorbar: { title: { text: 'φPn (kN)', font: { color: css('--text') } }, thickness: 12, len: 0.6, tickfont: { color: css('--muted') }, outlinewidth: 0 },
+    colorbar: { title: { text: 'φPn (' + UO.F.n + ')', font: { color: css('--text') } }, thickness: 12, len: 0.6, tickfont: { color: css('--muted') }, outlinewidth: 0 },
     lighting: { ambient: 0.65, diffuse: 0.85, specular: 0.25, roughness: 0.6, fresnel: 0.2 },
-    hovertemplate: '<b>Diseño (φ)</b><br>φMx: %{x:,.1f} kN·m<br>φMy: %{y:,.1f} kN·m<br>φPn: %{z:,.1f} kN<br>'+'<extra></extra>'
+    hovertemplate: '<b>Diseño (φ)</b><br>φMx: %{x:,.' + UO.M.dec + 'f} ' + UO.M.n + '<br>φMy: %{y:,.' + UO.M.dec + 'f} ' + UO.M.n + '<br>φPn: %{z:,.' + UO.F.dec + 'f} ' + UO.F.n + '<br>'+'<extra></extra>'
   });
   traces.push({
     type: 'surface', name: 'Nominal', x: D.NX, y: D.NY, z: D.NZ,
     surfacecolor: D.NZ.map(r => r.map(() => 0)), colorscale: [[0,'#2a9d8f'],[1,'#2a9d8f']], showscale: false,
     opacity: 0.16, visible: $('vNominal').checked, lighting: { ambient: 0.9, diffuse: 0.3, specular: 0 },
-    hovertemplate: '<b>Nominal</b><br>Mnx: %{x:,.1f} kN·m<br>Mny: %{y:,.1f} kN·m<br>Pn: %{z:,.1f} kN<br>'+'<extra></extra>'
+    hovertemplate: '<b>Nominal</b><br>Mnx: %{x:,.' + UO.M.dec + 'f} ' + UO.M.n + '<br>Mny: %{y:,.' + UO.M.dec + 'f} ' + UO.M.n + '<br>Pn: %{z:,.' + UO.F.dec + 'f} ' + UO.F.n + '<br>'+'<extra></extra>'
   });
   const w = wireframe();
   traces.push({ type: 'scatter3d', mode: 'lines', name: 'Malla', x: w.x, y: w.y, z: w.z, hoverinfo: 'skip',
@@ -576,13 +673,13 @@ function renderPlot3D(){
   const sx = SL.ok ? SL.pts.map(q => q[0]) : [], sy = SL.ok ? SL.pts.map(q => q[1]) : [], sz = sx.map(() => P.Pu);
   traces.push({ type: 'scatter3d', mode: 'lines', name: 'Contorno a Pu', x: sx, y: sy, z: sz,
     line: { color: '#ff9f1c', width: 6 }, visible: $('vSlice').checked,
-    hovertemplate: '<b>Contorno a Pu</b><br>φMx: %{x:,.1f} kN·m<br>φMy: %{y:,.1f} kN·m<br>Pu: %{z:,.1f} kN<extra></extra>' });
+    hovertemplate: '<b>Contorno a Pu</b><br>φMx: %{x:,.' + UO.M.dec + 'f} ' + UO.M.n + '<br>φMy: %{y:,.' + UO.M.dec + 'f} ' + UO.M.n + '<br>Pu: %{z:,.' + UO.F.dec + 'f} ' + UO.F.n + '<extra></extra>' });
 
   traces.push({ type: 'scatter3d', mode: 'lines+markers', name: 'Demanda',
     x: [0, P.Mux], y: [0, P.Muy], z: [0, P.Pu],
     line: { color: '#e5334b', width: 5 }, marker: { size: [0.1, 8], color: '#e5334b', symbol: 'diamond', line: { color: '#fff', width: 1 } },
     visible: $('vDemand').checked,
-    hovertemplate: '<b>Demanda</b><br>Mux: %{x:,.1f} kN·m<br>Muy: %{y:,.1f} kN·m<br>Pu: %{z:,.1f} kN<extra></extra>' });
+    hovertemplate: '<b>Demanda</b><br>Mux: %{x:,.' + UO.M.dec + 'f} ' + UO.M.n + '<br>Muy: %{y:,.' + UO.M.dec + 'f} ' + UO.M.n + '<br>Pu: %{z:,.' + UO.F.dec + 'f} ' + UO.F.n + '<extra></extra>' });
 
   const ax = (title, range, step) => ({
     title: { text: title, font: { color: css('--text'), size: 13 } }, range,
@@ -596,7 +693,7 @@ function renderPlot3D(){
     legend: { orientation: 'h', x: 0.01, y: 0.99, font: { color: css('--text') } },
     hoverlabel: { font: { size: 13 }, align: 'left' },
     scene: {
-      xaxis: ax('φMx (kN·m)', [-vm, vm], o.stepM), yaxis: ax('φMy (kN·m)', [-vm, vm], o.stepM), zaxis: ax('φPn (kN)', [zlo, zhi], o.stepP),
+      xaxis: ax('φMx (' + UO.M.n + ')', [-vm, vm], o.stepM), yaxis: ax('φMy (' + UO.M.n + ')', [-vm, vm], o.stepM), zaxis: ax('φPn (' + UO.F.n + ')', [zlo, zhi], o.stepP),
       aspectmode: 'manual', aspectratio: { x: 1, y: 1, z: 1.1 },
       camera: window.__cam || { eye: { x: 1.55, y: -1.65, z: 0.95 } }
     }
@@ -628,8 +725,8 @@ function bindHover(gd){
     const pre = nominal ? '' : 'φ';
     const it = (l, v) => `<div class="it"><small>${l}</small><b>${v}</b></div>`;
     $('readout').innerHTML = `<span class="tag">${nominal ? 'Nominal' : 'Diseño'}</span>` +
-      it(pre + 'Mx', f1(mx) + ' kN·m') + it(pre + 'My', f1(my) + ' kN·m') + it('Resultante', f1(Math.hypot(mx, my)) + ' kN·m') +
-      it(pre + 'Pn', f1(pz) + ' kN') + it('Ángulo', D.angles[j].toFixed(0) + '°') + it('c', f1(D.CC[k][j] * 100) + ' cm') +
+      it(pre + 'Mx', fM(mx)) + it(pre + 'My', fM(my)) + it('Resultante', fM(Math.hypot(mx, my))) +
+      it(pre + 'Pn', fF(pz)) + it('Ángulo', D.angles[j].toFixed(0) + '°') + it('c', fL(D.CC[k][j])) +
       it('εt', D.ET[k][j].toFixed(5)) + it('φ', D.PHI[k][j].toFixed(3));
   });
   gd.on('plotly_unhover', () => {});
@@ -703,41 +800,41 @@ function cutSpec(key, big){
     const lvl = key === 'pu' ? P.Pu : 0, sl = key === 'pu' ? SL : sliceAt(D, 0);
     if (!sl.ok) return { msg: 'No se pudo trazar este corte con los datos actuales.' };
     traces.push(curve(sl.pts.map(q => q[0]), sl.pts.map(q => q[1]), key === 'pu' ? 'φMn a Pu' : 'φMn a P = 0',
-      'φMx: %{x:,.1f} kN·m<br>φMy: %{y:,.1f} kN·m<extra>Capacidad</extra>'));
+      'φMx: %{x:,.' + UO.M.dec + 'f} ' + UO.M.n + '<br>φMy: %{y:,.' + UO.M.dec + 'f} ' + UO.M.n + '<extra>Capacidad</extra>'));
     if (key === 'p0' && SL.ok) traces.push({ type: 'scatter', mode: 'lines', x: SL.pts.map(q => q[0]), y: SL.pts.map(q => q[1]), name: 'Contorno a Pu',
-      line: { color: mut, width: big ? 2 : 1.5, dash: 'dash' }, hovertemplate: 'φMx: %{x:,.1f}<br>φMy: %{y:,.1f}<extra>Contorno a Pu</extra>' });
+      line: { color: mut, width: big ? 2 : 1.5, dash: 'dash' }, hovertemplate: 'φMx: %{x:,.' + UO.M.dec + 'f}<br>φMy: %{y:,.' + UO.M.dec + 'f}<extra>Contorno a Pu</extra>' });
     if (key === 'pu') {
       const r = mu > 1e-9 ? rayCapacity(sl.pts, P.Mux, P.Muy) : null;
       if (r !== null) {
         traces.push({ type: 'scatter', mode: 'lines', x: [0, P.Mux * r], y: [0, P.Muy * r], name: 'Dirección de Mu', line: { color: mut, width: 1, dash: 'dot' }, hoverinfo: 'skip' });
         traces.push({ type: 'scatter', mode: 'markers', x: [P.Mux * r], y: [P.Muy * r], name: 'Capacidad en dir. Mu',
           marker: { size: big ? 11 : 7, color: '#ff9f1c', line: { color: '#fff', width: 1 } },
-          hovertemplate: 'φMx: %{x:,.1f} kN·m<br>φMy: %{y:,.1f} kN·m<extra>Capacidad en la dirección de Mu</extra>' });
+          hovertemplate: 'φMx: %{x:,.' + UO.M.dec + 'f} ' + UO.M.n + '<br>φMy: %{y:,.' + UO.M.dec + 'f} ' + UO.M.n + '<extra>Capacidad en la dirección de Mu</extra>' });
       }
-      traces.push(demand(P.Mux, P.Muy, 'Demanda', 'Mux: %{x:,.1f} kN·m<br>Muy: %{y:,.1f} kN·m<extra>Demanda</extra>'));
+      traces.push(demand(P.Mux, P.Muy, 'Demanda', 'Mux: %{x:,.' + UO.M.dec + 'f} ' + UO.M.n + '<br>Muy: %{y:,.' + UO.M.dec + 'f} ' + UO.M.n + '<extra>Demanda</extra>'));
     }
-    xt = 'φMx (kN·m)'; yt = 'φMy (kN·m)'; equal = true;
+    xt = 'φMx (' + UO.M.n + ')'; yt = 'φMy (' + UO.M.n + ')'; equal = true;
   } else if (key === 'mxp' || key === 'myp') {
     const st = D.angles[1] - D.angles[0], isX = key === 'mxp';
     const jA = Math.round((isX ? 0 : 90) / st), jB = Math.round((isX ? 180 : 270) / st);
     const arr = isX ? D.X : D.Y, arrN = isX ? D.NX : D.NY, nm = isX ? 'Mx' : 'My';
     const c = meridianCurve(arr, jA, jB), n = meridianNominal(arrN, jA, jB);
     traces.push({ type: 'scatter', mode: 'lines', x: n.x, y: n.z, name: 'Nominal', line: { color: '#2a9d8f', width: big ? 2 : 1.4, dash: 'dash' },
-      hovertemplate: 'Mn: %{x:,.1f} kN·m<br>Pn: %{y:,.1f} kN<extra>Nominal</extra>' });
-    traces.push(curve(c.x, c.z, 'Diseño', 'φ' + nm + ': %{x:,.1f} kN·m<br>φPn: %{y:,.1f} kN<extra>Diseño</extra>'));
-    traces.push(demand(isX ? P.Mux : P.Muy, P.Pu, 'Demanda (proyección)', nm + 'u: %{x:,.1f} kN·m<br>Pu: %{y:,.1f} kN<extra>Demanda proyectada</extra>'));
-    xt = 'φ' + nm + ' (kN·m)'; yt = 'φPn (kN)'; rng = pairRanges();
+      hovertemplate: 'Mn: %{x:,.' + UO.M.dec + 'f} ' + UO.M.n + '<br>Pn: %{y:,.' + UO.F.dec + 'f} ' + UO.F.n + '<extra>Nominal</extra>' });
+    traces.push(curve(c.x, c.z, 'Diseño', 'φ' + nm + ': %{x:,.' + UO.M.dec + 'f} ' + UO.M.n + '<br>φPn: %{y:,.' + UO.F.dec + 'f} ' + UO.F.n + '<extra>Diseño</extra>'));
+    traces.push(demand(isX ? P.Mux : P.Muy, P.Pu, 'Demanda (proyección)', nm + 'u: %{x:,.' + UO.M.dec + 'f} ' + UO.M.n + '<br>Pu: %{y:,.' + UO.F.dec + 'f} ' + UO.F.n + '<extra>Demanda proyectada</extra>'));
+    xt = 'φ' + nm + ' (' + UO.M.n + ')'; yt = 'φPn (' + UO.F.n + ')'; rng = pairRanges();
   } else if (key === 'dir') {
     const ux = mu > 1e-9 ? P.Mux / mu : 1, uy = mu > 1e-9 ? P.Muy / mu : 0;
     const c = dirCurve(ux, uy);
     if (!c) return { msg: 'No se pudo trazar este corte con los datos actuales.' };
-    traces.push(curve(c.x, c.z, 'Capacidad', 'φM: %{x:,.1f} kN·m<br>φPn: %{y:,.1f} kN<extra>Capacidad</extra>'));
+    traces.push(curve(c.x, c.z, 'Capacidad', 'φM: %{x:,.' + UO.M.dec + 'f} ' + UO.M.n + '<br>φPn: %{y:,.' + UO.F.dec + 'f} ' + UO.F.n + '<extra>Capacidad</extra>'));
     const r = SL.ok && mu > 1e-9 ? rayCapacity(SL.pts, ux, uy) : null;
     if (r !== null) traces.push({ type: 'scatter', mode: 'markers', x: [r], y: [P.Pu], name: 'Capacidad a Pu',
-      marker: { size: big ? 11 : 7, color: '#ff9f1c', line: { color: '#fff', width: 1 } }, hovertemplate: 'φM: %{x:,.1f} kN·m<br>Pu: %{y:,.1f} kN<extra>Capacidad a Pu</extra>' });
-    traces.push(demand(mu, P.Pu, 'Demanda', 'Mu: %{x:,.1f} kN·m<br>Pu: %{y:,.1f} kN<extra>Demanda</extra>'));
+      marker: { size: big ? 11 : 7, color: '#ff9f1c', line: { color: '#fff', width: 1 } }, hovertemplate: 'φM: %{x:,.' + UO.M.dec + 'f} ' + UO.M.n + '<br>Pu: %{y:,.' + UO.F.dec + 'f} ' + UO.F.n + '<extra>Capacidad a Pu</extra>' });
+    traces.push(demand(mu, P.Pu, 'Demanda', 'Mu: %{x:,.' + UO.M.dec + 'f} ' + UO.M.n + '<br>Pu: %{y:,.' + UO.F.dec + 'f} ' + UO.F.n + '<extra>Demanda</extra>'));
     const th = mu > 1e-9 ? Math.atan2(P.Muy, P.Mux) * 180 / Math.PI : 0;
-    xt = 'φM en dirección θ = ' + th.toFixed(1) + '° (kN·m)'; yt = 'φPn (kN)';
+    xt = 'φM en dirección θ = ' + th.toFixed(1) + '° (' + UO.M.n + ')'; yt = 'φPn (' + UO.F.n + ')';
     const mx = Math.max(...c.x.map(Math.abs), mu) * 1.12, py0 = Math.min(...c.z), py1 = Math.max(...c.z), pp = (py1 - py0) * 0.06;
     rng = { x: [-mx, mx], y: [Math.min(py0, 0) - pp, py1 + pp] };
   }
@@ -821,8 +918,8 @@ function renderSection(){
   bars.forEach(([x, y]) => {
     svg += `<circle cx="${ox + w / 2 + x * s}" cy="${oy + h / 2 - y * s}" r="${rr}" fill="${css('--text')}"/>`;
   });
-  svg += `<text x="${W / 2}" y="${H - 6}" text-anchor="middle" font-size="11" fill="${css('--muted')}">b = ${(P.b * 100).toFixed(0)} cm</text>`;
-  svg += `<text transform="translate(10 ${H / 2}) rotate(-90)" text-anchor="middle" font-size="11" fill="${css('--muted')}">h = ${(P.h * 100).toFixed(0)} cm</text>`;
+  svg += `<text x="${W / 2}" y="${H - 6}" text-anchor="middle" font-size="11" fill="${css('--muted')}">b = ${disp('b')} ${UI.L.n}</text>`;
+  svg += `<text transform="translate(10 ${H / 2}) rotate(-90)" text-anchor="middle" font-size="11" fill="${css('--muted')}">h = ${disp('h')} ${UI.L.n}</text>`;
   svg += `<text x="${ox + w + 4}" y="${oy + h / 2 + 4}" font-size="11" fill="${css('--muted')}">x</text>`;
   svg += `<text x="${W / 2 - 3}" y="${oy - 6}" font-size="11" fill="${css('--muted')}">y</text></svg>`;
   $('sec').innerHTML = svg;
@@ -835,39 +932,39 @@ function renderResults(){
   let cls, msg;
   const Mu = Math.hypot(P.Mux, P.Muy);
 
-  if (P.Pu > D.capMax + 1e-9) { cls = 'bad'; msg = `NO CUMPLE · Pu excede φPn,máx = ${f0(D.capMax)} kN`; }
-  else if (P.Pu < D.Pmin - 1e-9) { cls = 'bad'; msg = `NO CUMPLE · tracción mayor que la capacidad (${f0(D.Pmin)} kN)`; }
+  if (P.Pu > D.capMax + 1e-9) { cls = 'bad'; msg = `NO CUMPLE · Pu excede φPn,máx = ${fF(D.capMax)}`; }
+  else if (P.Pu < D.Pmin - 1e-9) { cls = 'bad'; msg = `NO CUMPLE · tracción mayor que la capacidad (${fF(D.Pmin)})`; }
   else if (!SL.ok) { cls = 'warn'; msg = 'No se pudo trazar el contorno a este nivel de Pu'; }
-  else if (Mu < 1e-9) { cls = 'ok'; msg = `CUMPLE · carga axial pura (Pu ≤ ${f0(D.capMax)} kN)`; }
+  else if (Mu < 1e-9) { cls = 'ok'; msg = `CUMPLE · carga axial pura (Pu ≤ ${fF(D.capMax)})`; }
   else {
     const r = rayCapacity(SL.pts, P.Mux, P.Muy);
     if (r === null) { cls = 'warn'; msg = 'No se pudo calcular la relación demanda/capacidad'; }
     else {
       const dcr = 1 / r;
       cls = dcr <= 1 ? 'ok' : 'bad';
-      msg = `${dcr <= 1 ? 'CUMPLE' : 'NO CUMPLE'} · demanda/capacidad = ${dcr.toFixed(3)} (φMn = ${f1(Mu * r)} kN·m en la dirección de Mu)`;
+      msg = `${dcr <= 1 ? 'CUMPLE' : 'NO CUMPLE'} · demanda/capacidad = ${dcr.toFixed(3)} (φMn = ${fM(Mu * r)} en la dirección de Mu)`;
     }
   }
   $('verbar').className = 'verbar ' + cls; st.textContent = msg;
 
   const it = (l, v) => `<div class="it"><small>${l}</small><b>${v}</b></div>`;
   $('results').innerHTML =
-    it('Barras', `${D.nBars} Ø${+(P.d * 1000).toFixed(2)} mm`) + it('Ast', f2(Ast * 1e4) + ' cm²') +
+    it('Barras', `${D.nBars} Ø${UO.L.k === 'in' ? +(P.d / 0.0254).toFixed(3) + ' in' : +(P.d * 1000).toFixed(2) + ' mm'}`) + it('Ast', fA(Ast)) +
     it('ρ = Ast/Ag', (Ast / Ag * 100).toFixed(2) + ' %') + it('β₁', D.b1.toFixed(3)) + it('εy', D.ety.toFixed(5)) +
-    it('Po', f0(D.Po) + ' kN') + it('φPn,máx', f0(D.capMax) + ' kN') + it('Tracción máx. φPn', f0(D.Pmin) + ' kN');
+    it('Po', fF(D.Po)) + it('φPn,máx', fF(D.capMax)) + it('Tracción máx. φPn', fF(D.Pmin));
 }
 
 // ---------- Eventos ----------
 function syncDiam(){
   const sel = $('dSel'), custom = sel.value === 'custom';
   $('rowDcustom').style.display = custom ? 'flex' : 'none';
-  if (!custom) $('d').value = sel.value;
+  if (!custom) setField('d', parseFloat(sel.value));
 }
 function setDiamFromValue(mm){
   const sel = $('dSel'); let found = false;
   for (const o of sel.options) if (o.value !== 'custom' && Math.abs(parseFloat(o.value) - mm) < 1e-6) { sel.value = o.value; found = true; }
   if (!found) sel.value = 'custom';
-  syncDiam(); if (!found) $('d').value = mm;
+  syncDiam(); if (!found) setField('d', mm);
 }
 function syncCap() {
   const v = $('capT').value, custom = v === 'custom';
@@ -878,13 +975,14 @@ $('capT').addEventListener('change', () => { syncCap(); schedule(); });
 $('dSel').addEventListener('change', () => { syncDiam(); schedule(); });
 ['b','h','rec','angStep','nH','nV','d','fc','fy','capF','Pu','Mux','Muy'].forEach(id => $(id).addEventListener('input', schedule));
 ['vDesign','vNominal','vWire','vSlice','vDemand'].forEach(id => $(id).addEventListener('change', () => { if (D) renderPlot3D(); }));
-$('btnReset').addEventListener('click', () => { for (const [k, v] of Object.entries(DEFAULTS)) $(k).value = v; setDiamFromValue(DEFAULTS.d); $('capT').value = String(DEFAULTS.capF.toFixed(2)); syncCap(); window.__cam = null; update(); });
+$('btnReset').addEventListener('click', () => { for (const [k, v] of Object.entries(DEFAULTS)) { if (k in FIELD_Q) setField(k, v); else $(k).value = v; } setDiamFromValue(DEFAULTS.d); $('capT').value = String(DEFAULTS.capF.toFixed(2)); syncCap(); window.__cam = null; update(); });
 $('btnCam').addEventListener('click', () => { Plotly.relayout('plot3d', { 'scene.camera': { eye: { x: 1.55, y: -1.65, z: 0.95 }, up: { x: 0, y: 0, z: 1 }, center: { x: 0, y: 0, z: 0 } } }); });
 $('btnCsv').addEventListener('click', () => {
   if (!D) return;
-  const rows = ['angulo_deg;c_cm;phi;eps_t;Pn_kN;Mnx_kNm;Mny_kNm;phiPn_kN;phiMnx_kNm;phiMny_kNm'];
+  const uf = UO.F.k, um = UO.M.k, ul = UO.L.k;
+  const rows = [`angulo_deg;c_${ul};phi;eps_t;Pn_${uf};Mnx_${um};Mny_${um};phiPn_${uf};phiMnx_${um};phiMny_${um}`];
   for (let j = 0; j < D.NJ; j++) for (let k = 0; k < D.NC; k++)
-    rows.push([D.angles[j], D.CC[k][j] * 100, D.PHI[k][j], D.ET[k][j], D.NZ[k][j], D.NX[k][j], D.NY[k][j], D.Z[k][j], D.X[k][j], D.Y[k][j]]
+    rows.push([D.angles[j], D.CC[k][j] * 100 / UO.L.f, D.PHI[k][j], D.ET[k][j], D.NZ[k][j], D.NX[k][j], D.NY[k][j], D.Z[k][j], D.X[k][j], D.Y[k][j]]
       .map(v => (+v).toFixed(5)).join(';'));
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob(['\ufeff' + rows.join('\n')], { type: 'text/csv' }));
@@ -916,6 +1014,7 @@ function axRead(){
 function axWrite(o){
   $('axSp').value = o.space; $('axBg').checked = o.bg; $('axZero').checked = o.zero; $('axGrid').checked = o.grid; $('axTicks').checked = o.ticks;
   $('axStepM').value = o.stepM; $('axStepP').value = o.stepP;
+  ['axStepM','axStepP'].forEach(id => { if ($(id).selectedIndex < 0) $(id).value = 'auto'; });
   axLabels();
 }
 function axLabels(){ $('axSpv').textContent = $('axSp').value + ' %'; }
