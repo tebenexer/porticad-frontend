@@ -136,10 +136,18 @@ window.plotlyReady = new Promise(function(resolve, reject){
   .modal-box{width:min(1150px,96vw);height:min(90vh,860px);display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:14px 16px;box-shadow:0 20px 60px rgba(0,0,0,.4)}
   .modal-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
   .modal-head .pills{margin-bottom:6px}
+  @media (max-width:700px){.modal-head{flex-wrap:wrap}.modal-head .pills{order:3;flex-basis:100%}.modal-head .nav{margin-left:0}}
   .modal-title{font-size:17px;font-weight:650;margin:2px 0}
   #cutBig{flex:1;min-height:0;margin-top:6px}
   .modal-box{overflow:hidden}
   .viewbar{display:flex;align-items:center;gap:8px;padding:4px 6px 0} .viewbar .pills{margin:0}
+  .viewbar{flex-wrap:wrap}
+  .nav{display:flex;gap:4px;margin-left:auto}
+  .navb{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;font-size:12px;font-weight:600;color:var(--muted)}
+  .navb.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+  .navb:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  body.pan #plot3d canvas,body.pan #plotCol canvas,body.pan #cutBig .nsewdrag{cursor:grab !important}
+  body.pan #plot3d:active canvas,body.pan #plotCol:active canvas,body.pan #cutBig:active .nsewdrag{cursor:grabbing !important}
   .views{display:grid;grid-template-columns:minmax(0,1fr)}
   .views.both{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr)}
   .views>[hidden]{display:none}
@@ -301,7 +309,7 @@ window.plotlyReady = new Promise(function(resolve, reject){
     <div class="card" style="padding:8px">
       <div class="viewbar"><div class="pills" id="viewTabs" role="group" aria-label="Vista central">
         <button type="button" class="pill" data-view="both">Diagrama y columna</button><button type="button" class="pill" data-view="diag">Solo diagrama</button><button type="button" class="pill" data-view="col">Solo columna</button>
-      </div></div>
+      </div><div class="nav" role="group" aria-label="Navegación"><button type="button" class="navb" data-nav="rot" title="Girar">Girar</button><button type="button" class="navb" data-nav="pan" title="Mano: arrastra para desplazar la gráfica"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 12.5V5.8a1.5 1.5 0 0 1 3 0V11M11 11V4.3a1.5 1.5 0 0 1 3 0V11M14 11V5.8a1.5 1.5 0 0 1 3 0V12.5M17 9.3a1.5 1.5 0 0 1 3 0V15a6.5 6.5 0 0 1-6.5 6.5h-1A6.5 6.5 0 0 1 7 18.6l-3.3-5.2a1.5 1.5 0 0 1 2.5-1.7L8 14"/></svg> Mano</button><button type="button" class="navb" data-nav="home" title="Volver a la vista inicial">Centrar</button></div></div>
       <div class="views both" id="views">
         <div id="plot3d"></div>
         <div id="colBox"><div id="plotCol"></div><div class="colcap" id="colCap"></div></div>
@@ -336,6 +344,7 @@ window.plotlyReady = new Promise(function(resolve, reject){
   <div class="modal-box">
     <div class="modal-head">
       <div class="pills" id="modalTabs" role="tablist" aria-label="Cortes"></div>
+      <div class="nav" role="group" aria-label="Navegación"><button type="button" class="navb" data-nav="rot" title="Zoom">Zoom</button><button type="button" class="navb" data-nav="pan" title="Mano: arrastra para desplazar la gráfica"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 12.5V5.8a1.5 1.5 0 0 1 3 0V11M11 11V4.3a1.5 1.5 0 0 1 3 0V11M14 11V5.8a1.5 1.5 0 0 1 3 0V12.5M17 9.3a1.5 1.5 0 0 1 3 0V15a6.5 6.5 0 0 1-6.5 6.5h-1A6.5 6.5 0 0 1 7 18.6l-3.3-5.2a1.5 1.5 0 0 1 2.5-1.7L8 14"/></svg> Mano</button><button type="button" class="navb" data-nav="home" title="Volver a la vista inicial">Centrar</button></div>
       <button type="button" id="cutClose" aria-label="Cerrar">Cerrar ✕</button>
     </div>
     <div class="modal-title" id="modalTitle"></div>
@@ -733,14 +742,13 @@ function renderPlot3D(){
     legend: { orientation: 'h', x: 0.01, y: 0.99, font: { color: css('--text') } },
     hoverlabel: { font: { size: 13 }, align: 'left' },
     scene: {
-      annotations: notes3,
+      annotations: notes3, dragmode: drag3(),
       xaxis: ax('φMx (' + UO.M.n + ')', [-vm, vm], o.stepM), yaxis: ax('φMy (' + UO.M.n + ')', [-vm, vm], o.stepM), zaxis: ax('φPn (' + UO.F.n + ')', [zlo, zhi], o.stepP),
       aspectmode: 'manual', aspectratio: { x: 1, y: 1, z: 1.1 },
-      camera: window.__cam || { eye: { x: 1.55, y: -1.65, z: 0.95 } }
+      camera: camNow('plot3d', CAM3D)
     }
   };
-  const config = { responsive: true, displaylogo: false, toImageButtonOptions: { filename: 'diagrama_interaccion_biaxial', scale: 2 } };
-  window.__defaultCam = { eye: { x: 1.55, y: -1.65, z: 0.95 } };
+  const config = { responsive: true, displaylogo: false, modeBarButtonsToRemove: NO_DRAG3, toImageButtonOptions: { filename: 'diagrama_interaccion_biaxial', scale: 2 } };
   Plotly.react('plot3d', shapes, layout, config).then(gd => {
     if (!plotReady) { plotReady = true; bindHover(gd); }
   }).catch(e => showFatal('Error al dibujar: ' + (e && e.message || e)));
@@ -895,7 +903,7 @@ function cutSpec(key, big){
     showlegend: big, legend: { orientation: 'h', y: 1.06, x: 0, font: { size: 12 } },
     xaxis: Object.assign(ax(xt), rng ? { range: rng.x } : {}),
     yaxis: Object.assign(ax(yt), equal ? { scaleanchor: 'x', scaleratio: 1 } : {}, rng ? { range: rng.y } : {}),
-    annotations: notes, hoverlabel: { font: { size: 13 } }
+    dragmode: panOn ? 'pan' : 'zoom', annotations: notes, hoverlabel: { font: { size: 13 } }
   };
   return { traces, layout, vertical: !equal };
 }
@@ -909,7 +917,7 @@ function plotCut(el, key, big){
     el.style.width = spec.vertical ? Math.min(box.clientWidth, Math.round(h * 1.0)) + 'px' : '100%';
     el.style.margin = '6px auto 0';
   }
-  const cfg = big ? { responsive: true, displaylogo: false, toImageButtonOptions: { filename: 'corte_' + key, scale: 2 } }
+  const cfg = big ? { responsive: true, displaylogo: false, scrollZoom: true, modeBarButtonsToRemove: ['zoom2d', 'pan2d'], toImageButtonOptions: { filename: 'corte_' + key, scale: 2 } }
                   : { responsive: true, staticPlot: true };
   if (!big) spec.traces.forEach(t => { t.hoverinfo = 'skip'; delete t.hovertemplate; });
   Plotly.react(el, spec.traces, spec.layout, cfg);
@@ -1085,8 +1093,8 @@ function renderColumn(){
   const no = { visible: false, showspikes: false };
   const [shapes, notes3] = splitNotes(T);
   Plotly.react('plotCol', shapes, { paper_bgcolor: 'rgba(0,0,0,0)', margin: { l: 0, r: 0, t: 0, b: 0 }, uirevision: 'keep', showlegend: false,
-    scene: { annotations: notes3, xaxis: no, yaxis: no, zaxis: no, aspectmode: 'data', camera: { eye: { x: 1.3, y: -1.7, z: 0.95 }, center: { x: 0, y: 0, z: 0.04 } } } },
-    { responsive: true, displaylogo: false, toImageButtonOptions: { filename: 'columna_cargas', scale: 2 } }).catch(e => showFatal('Error al dibujar la columna: ' + (e && e.message || e)));
+    scene: { annotations: notes3, dragmode: drag3(), xaxis: no, yaxis: no, zaxis: no, aspectmode: 'data', camera: camNow('plotCol', CAMCOL) } },
+    { responsive: true, displaylogo: false, modeBarButtonsToRemove: NO_DRAG3, toImageButtonOptions: { filename: 'columna_cargas', scale: 2 } }).catch(e => showFatal('Error al dibujar la columna: ' + (e && e.message || e)));
 
   const c = (k, t) => `<b style="color:${AC[k]}">${t}</b>`, sg = v => v >= 0 ? '+' : '−', cap = [];
   if (Math.abs(P.Mux) > 1e-9) cap.push(`${c('Mx', 'Mux')} = ${fM(P.Mux)}: flexiona hacia ${sg(P.Mux)}x, girando alrededor del eje y.`);
@@ -1097,6 +1105,36 @@ function renderColumn(){
   else cap.push(a.Mu > 1e-9 ? 'Sin carga axial: solo actúan los momentos.' : 'Sin cargas aplicadas.');
   $('colCap').innerHTML = cap.join('<br>');
 }
+// ---------- Mano (desplazar) / girar / centrar ----------
+let panOn = false;
+const CAM3D = () => ({ eye: { x: 1.55, y: -1.65, z: 0.95 }, up: { x: 0, y: 0, z: 1 }, center: { x: 0, y: 0, z: 0 } });
+const CAMCOL = () => ({ eye: { x: 1.3, y: -1.7, z: 0.95 }, up: { x: 0, y: 0, z: 1 }, center: { x: 0, y: 0, z: 0.04 } });
+const drag3 = () => panOn ? 'pan' : 'turntable';
+// El modo de arrastre se elige con nuestros botones; los equivalentes de Plotly se quitan para que no se contradigan
+const NO_DRAG3 = ['zoom3d', 'pan3d', 'orbitRotation', 'tableRotation'];
+const drawn = id => !!($(id).data && $(id).data.length);
+// Cámara que se está viendo: Plotly guarda la del instante de soltar el ratón, antes de que termine la inercia
+function camNow(id, def){
+  try { const c = $(id)._fullLayout.scene._scene.getCamera(); return { eye: c.eye, up: c.up, center: c.center }; } catch (e) { return def(); }
+}
+function setPan(on){
+  panOn = on;
+  document.body.classList.toggle('pan', on);
+  document.querySelectorAll('[data-nav="rot"],[data-nav="pan"]').forEach(b => { const k = (b.dataset.nav === 'pan') === on; b.classList.toggle('on', k); b.setAttribute('aria-pressed', k); });
+  ['plot3d', 'plotCol'].forEach(id => { if (drawn(id)) Plotly.relayout(id, { 'scene.dragmode': drag3() }); });
+  if (modalOpen() && drawn('cutBig')) Plotly.relayout('cutBig', { dragmode: on ? 'pan' : 'zoom' });
+}
+function centerViews(){
+  if (modalOpen()) { renderPlot2D(); return; }
+  if (drawn('plot3d')) Plotly.relayout('plot3d', { 'scene.camera': CAM3D() });
+  if (drawn('plotCol')) Plotly.relayout('plotCol', { 'scene.camera': CAMCOL() });
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-nav]'); if (!b) return;
+  if (b.dataset.nav === 'home') centerViews(); else setPan(b.dataset.nav === 'pan');
+});
+setPan(false);
+
 let view = 'both';
 function setView(v, first){
   view = ['both', 'diag', 'col'].includes(v) ? v : 'both';
@@ -1163,8 +1201,8 @@ $('dSel').addEventListener('change', () => { syncDiam(); schedule(); });
 ['b','h','rec','angStep','nH','nV','d','fc','fy','capF','Pu','Mux','Muy'].forEach(id => $(id).addEventListener('input', schedule));
 ['vDesign','vNominal','vWire','vSlice','vDemand'].forEach(id => $(id).addEventListener('change', () => { if (D) renderPlot3D(); }));
 $('vArrows').addEventListener('change', () => { if (D) { renderPlot3D(); renderPlot2D(); renderSection(); renderColumn(); } });
-$('btnReset').addEventListener('click', () => { for (const [k, v] of Object.entries(DEFAULTS)) { if (k in FIELD_Q) setField(k, v); else $(k).value = v; } setDiamFromValue(DEFAULTS.d); $('capT').value = String(DEFAULTS.capF.toFixed(2)); syncCap(); window.__cam = null; update(); });
-$('btnCam').addEventListener('click', () => { Plotly.relayout('plot3d', { 'scene.camera': { eye: { x: 1.55, y: -1.65, z: 0.95 }, up: { x: 0, y: 0, z: 1 }, center: { x: 0, y: 0, z: 0 } } }); });
+$('btnReset').addEventListener('click', () => { for (const [k, v] of Object.entries(DEFAULTS)) { if (k in FIELD_Q) setField(k, v); else $(k).value = v; } setDiamFromValue(DEFAULTS.d); $('capT').value = String(DEFAULTS.capF.toFixed(2)); syncCap(); update(); });
+$('btnCam').addEventListener('click', centerViews);
 $('btnCsv').addEventListener('click', () => {
   if (!D) return;
   const uf = UO.F.k, um = UO.M.k, ul = UO.L.k;
