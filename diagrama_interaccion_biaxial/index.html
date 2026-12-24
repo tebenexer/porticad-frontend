@@ -326,7 +326,7 @@ window.plotlyReady = new Promise(function(resolve, reject){
         <label>Momento (M)<select id="uoM" class="usel"></select></label>
         <label>Longitud y área<select id="uoL" class="usel"></select></label>
       </div>
-      <div class="note">Se aplican a la verificación, las gráficas, los cortes y el CSV. ton = tonelada métrica (1000 kgf).</div>
+      <div class="note">Se aplican a la verificación, las gráficas, los cortes y el CSV. Al cambiar la unidad de los datos cambian también estas; aquí puedes elegir otra distinta. ton = tonelada métrica (1000 kgf).</div>
     </div>
     <div class="card">
       <h2>Cortes del diagrama</h2>
@@ -593,7 +593,12 @@ function unitLabels(){
 const UNIT_SEL = { uiL: [UI,'L'], uiS: [UI,'S'], uiF: [UI,'F'], uiM: [UI,'M'], uoF: [UO,'F'], uoM: [UO,'M'], uoL: [UO,'L'] };
 (function initUnits(){
   Object.keys(FIELD_Q).forEach(readField);   // los valores del HTML están en unidades base
-  let o = null; try { o = JSON.parse(localStorage.getItem('porticad-biaxial-units')); } catch (e) {}
+  let o = null;
+  try {
+    o = JSON.parse(localStorage.getItem('porticad-biaxial-units2'));
+    // Preferencias de la primera versión (datos y resultados sin enlazar): mandan las unidades de los datos
+    if (!o) { const v = JSON.parse(localStorage.getItem('porticad-biaxial-units')); if (v) o = { ...v, uoF: v.uiF, uoM: v.uiM, uoL: v.uiL }; }
+  } catch (e) {}
   for (const [id, [set, q]] of Object.entries(UNIT_SEL)) {
     const el = $(id);
     if (o && typeof o[id] === 'string') set[q] = pickU(q, o[id]) || set[q];
@@ -601,9 +606,13 @@ const UNIT_SEL = { uiL: [UI,'L'], uiS: [UI,'S'], uiF: [UI,'F'], uiM: [UI,'M'], u
     el.value = set[q].k;
     el.addEventListener('change', () => {
       set[q] = pickU(q, el.value);
+      // La unidad de los datos arrastra la de los resultados; la de resultados se puede cambiar aparte después
+      const out = set === UO || q in UO;
+      if (set === UI && q in UO) { UO[q] = UI[q]; $('uo' + q).value = UI[q].k; }
       const all = {}; for (const [i, [st, qq]] of Object.entries(UNIT_SEL)) all[i] = st[qq].k;
-      try { localStorage.setItem('porticad-biaxial-units', JSON.stringify(all)); } catch (e) {}
-      if (set === UI) Object.keys(FIELD_Q).forEach(showField); else { buildSteps(); axSave(); $('readout').innerHTML = READOUT0; }
+      try { localStorage.setItem('porticad-biaxial-units2', JSON.stringify(all)); } catch (e) {}
+      if (set === UI) Object.keys(FIELD_Q).forEach(showField);
+      if (out) { buildSteps(); axSave(); $('readout').innerHTML = READOUT0; }
       unitLabels(); update();
     });
   }
@@ -721,11 +730,11 @@ function renderPlot3D(){
       traces.push(...guide3([[0, 0, zf], [0, Y, zf], [X, Y, zf]], AC.My));
       if (Math.abs(a.ux) > 1e-6) traces.push(...arrow3([0, 0, zf], [X, 0, zf], AC.Mx, { S, text: 'Mux', lab: [X / 2, 0, zf], pos: 'bottom center' }));
       if (Math.abs(a.uy) > 1e-6) traces.push(...arrow3([X, 0, zf], [X, Y, zf], AC.My, { S, text: 'Muy', lab: [X, Y / 2, zf], pos: 'bottom center' }));
-      if (Math.abs(a.ux) > 1e-6 && Math.abs(a.uy) > 1e-6) traces.push(...arrow3([0, 0, zf], [X, Y, zf], AC.Mu, { S, text: 'Mu · ' + a.th.toFixed(1) + '°' }));
+      if (Math.abs(a.ux) > 1e-6 && Math.abs(a.uy) > 1e-6) traces.push(...arrow3([0, 0, zf], [X, Y, zf], AC.Mu, { S, text: 'Mu = ' + fM(a.Mu), pos: 'high' }));
     }
     if (Math.abs(P.Pu) > 1e-9) {
       const lo = apex + (apex - zlo) * 0.02, hi = apex + (apex - zlo) * 0.2, A = [0, 0, hi], B = [0, 0, lo];
-      traces.push(...(P.Pu > 0 ? arrow3(A, B, AC.P, { S, text: 'Pu', at: 0 }) : arrow3(B, A, AC.P, { S, text: 'Pu (tracción)' })));
+      traces.push(...(P.Pu > 0 ? arrow3(A, B, AC.P, { S, text: 'Pu = ' + fF(P.Pu), at: 0 }) : arrow3(B, A, AC.P, { S, text: 'Pu = ' + fF(P.Pu) + ' (tracción)' })));
     }
   }
 
@@ -895,11 +904,11 @@ function cutSpec(key, big){
     rng = { x: [-mx, mx], y: [Math.min(py0, 0) - pp, py1 + pp] };
   }
   const ao = axRead();
-  const ax = t => ({ title: { text: big ? t : '', font: { color: txt, size: fs + 1 } }, showgrid: ao.grid, gridcolor: grid, zeroline: ao.zero, zerolinecolor: mut, linecolor: grid,
+  const ax = t => ({ title: { text: t, font: { color: txt, size: fs + 1 }, standoff: big ? 12 : 4 }, showgrid: ao.grid, gridcolor: grid, zeroline: ao.zero, zerolinecolor: mut, linecolor: grid,
     showticklabels: ao.ticks, tickfont: { color: mut, size: fs }, automargin: true });
   const layout = {
     paper_bgcolor: 'rgba(0,0,0,0)', plot_bgcolor: 'rgba(0,0,0,0)', font: { color: txt },
-    margin: big ? { l: 70, r: 20, t: 10, b: 60 } : { l: 44, r: 10, t: 8, b: 30 },
+    margin: big ? { l: 70, r: 20, t: 10, b: 60 } : { l: 52, r: 10, t: 8, b: 40 },
     showlegend: big, legend: { orientation: 'h', y: 1.06, x: 0, font: { size: 12 } },
     xaxis: Object.assign(ax(xt), rng ? { range: rng.x } : {}),
     yaxis: Object.assign(ax(yt), equal ? { scaleanchor: 'x', scaleratio: 1 } : {}, rng ? { range: rng.y } : {}),
@@ -1007,7 +1016,7 @@ function cone3(tip, dir, color, S, hl){
     color, flatshading: false, lighting: { ambient: 0.8, diffuse: 0.4, specular: 0 }, hoverinfo: 'skip', showlegend: false };
 }
 // Las etiquetas son anotaciones de la escena: el texto WebGL de Plotly cambia de tamaño al actualizarse
-const label3 = (p, text, color, pos) => ({ note: { x: p[0], y: p[1], z: p[2], text: '<b>' + text + '</b>', showarrow: false, font: { color, size: 13 }, yshift: pos === 'bottom center' ? -12 : 12 } });
+const label3 = (p, text, color, pos) => ({ note: { x: p[0], y: p[1], z: p[2], text: '<b>' + text + '</b>', showarrow: false, font: { color, size: 13 }, yshift: pos === 'bottom center' ? -14 : pos === 'high' ? 22 : 13, bgcolor: css('--panel'), opacity: 0.92, borderpad: 1 } });
 const splitNotes = list => [list.filter(t => !t.note), list.filter(t => t.note).map(t => t.note)];
 const guide3 = (pts, color, dash) => [{ type: 'scatter3d', mode: 'lines', x: pts.map(p => p[0]), y: pts.map(p => p[1]), z: pts.map(p => p[2]),
   line: { color, width: 3, dash: dash || 'dash' }, hoverinfo: 'skip', showlegend: false }];
@@ -1067,18 +1076,20 @@ function renderColumn(){
   line(st, '#b5651d', 1.5);
   // Ejes locales al pie
   const g = 0.3 * m, xa = b/2 + g, ya = h/2 + g;
-  T.push(...arrow3([xa, 0, 0], [xa + 0.35*m, 0, 0], mut, { head: 0.1*m, width: 4, text: 'x (b)' }), ...arrow3([0, ya, 0], [0, ya + 0.35*m, 0], mut, { head: 0.1*m, width: 4, text: 'y (h)' }));
+  T.push(...arrow3([xa, 0, 0], [xa + 0.35*m, 0, 0], mut, { head: 0.1*m, width: 4, text: 'x' }), ...arrow3([0, ya, 0], [0, ya + 0.35*m, 0], mut, { head: 0.1*m, width: 4, text: 'y' }));
+
+  T.push(label3([0, -ya, -0.25*m], 'b = ' + fL(b), mut, 'bottom center'), label3([xa, 0, -0.25*m], 'h = ' + fL(h), mut, 'bottom center'));
 
   let far = false;
   if (arrows) {
     // Momentos: arcos sobre las caras. +Mux lleva la parte superior hacia +x; +Muy, hacia +y.
     const arc = (R, sg, map) => { const q = []; for (let i = 0; i <= 40; i++) { const t = (-130 + 260 * i / 40) * Math.PI / 180; q.push(map(sg * R * Math.sin(t), R * Math.cos(t))); } return q; };
-    const zc = 0.55 * L, off = 0.05 * m, hd = 0.13 * m;
-    if (Math.abs(P.Mux) > 1e-9) { const R = 0.36 * m; T.push(...path3(arc(R, Math.sign(P.Mux), (u, v) => [u, -h/2 - off, zc + v]), AC.Mx, { head: hd, text: 'Mux', lab: [0, -h/2 - off, zc + R], width: 8 })); }
-    if (Math.abs(P.Muy) > 1e-9) { const R = 0.36 * m; T.push(...path3(arc(R, Math.sign(P.Muy), (u, v) => [b/2 + off, u, zc + v]), AC.My, { head: hd, text: 'Muy', lab: [b/2 + off, 0, zc + R], width: 8 })); }
+    const zx = 0.68 * L, zy = 0.36 * L, off = 0.05 * m, hd = 0.13 * m;
+    if (Math.abs(P.Mux) > 1e-9) { const R = 0.36 * m; T.push(...path3(arc(R, Math.sign(P.Mux), (u, v) => [u, -h/2 - off, zx + v]), AC.Mx, { head: hd, text: 'Mux = ' + fM(P.Mux), lab: [0, -h/2 - off, zx + R], width: 8 })); }
+    if (Math.abs(P.Muy) > 1e-9) { const R = 0.36 * m; T.push(...path3(arc(R, Math.sign(P.Muy), (u, v) => [b/2 + off, u, zy + v]), AC.My, { head: hd, text: 'Muy = ' + fM(P.Muy), lab: [b/2 + off, 0, zy + R], width: 8 })); }
     if (a.Mu > 1e-9) {
       const R = Math.hypot(b, h) / 2 + 0.45 * m, z = L + 0.02 * m;
-      T.push(...arrow3([0, 0, z], [R * a.ux, R * a.uy, z], AC.Mu, { head: hd, width: 7, text: 'Mu · ' + a.th.toFixed(1) + '°' }));
+      T.push(...arrow3([0, 0, z], [R * a.ux, R * a.uy, z], AC.Mu, { head: hd, width: 7, text: 'Mu = ' + fM(a.Mu), pos: 'high' }));
       // Arista (o cara) más comprimida
       const sx = Math.abs(a.ux) > 1e-6 ? [Math.sign(a.ux)] : [-1, 1], sy = Math.abs(a.uy) > 1e-6 ? [Math.sign(a.uy)] : [-1, 1];
       line(sx.flatMap(i => sy.flatMap(j => [[i*b/2, j*h/2, 0], [i*b/2, j*h/2, L], null])), '#ff9f1c', 9);
@@ -1087,7 +1098,7 @@ function renderColumn(){
       const e = Math.hypot(a.ex, a.ey), lim = 1.3 * m, k = e > lim ? lim / e : 1, x = a.ex * k, y = a.ey * k, z = L + 0.04 * m, hi = z + 0.75 * m;
       far = k < 1;
       if (e > 1e-6) T.push(...guide3([[0, 0, L], [0, 0, hi]], mut, 'dot'));
-      T.push(...(P.Pu > 0 ? arrow3([x, y, hi], [x, y, z], AC.P, { head: 0.17*m, width: 10, text: 'Pu', at: 0 }) : arrow3([x, y, z], [x, y, hi], AC.P, { head: 0.17*m, width: 10, text: 'Pu (tracción)' })));
+      T.push(...(P.Pu > 0 ? arrow3([x, y, hi], [x, y, z], AC.P, { head: 0.17*m, width: 10, text: 'Pu = ' + fF(P.Pu), at: 0 }) : arrow3([x, y, z], [x, y, hi], AC.P, { head: 0.17*m, width: 10, text: 'Pu = ' + fF(P.Pu) + ' (tracción)' })));
     }
   }
   const no = { visible: false, showspikes: false };
