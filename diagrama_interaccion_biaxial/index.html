@@ -156,6 +156,9 @@ window.plotlyReady = new Promise(function(resolve, reject){
   .sw input:checked + .track::after{transform:translateX(18px)}
   .sw input:focus-visible + .track{outline:2px solid var(--accent);outline-offset:2px}
   .rows #deSel,.rows #capT{width:160px}
+  .avisos{flex-basis:100%;margin:0;padding:6px 0 0 18px;border-top:1px solid rgba(255,255,255,.3);font-size:12.5px;line-height:1.5}
+  .avisos[hidden]{display:none}
+  @media (max-width:700px){.verbar{position:static}}
   .estnote{color:var(--muted);font-size:12px;line-height:1.4} .estnote b{color:var(--warn)}
   .views{display:grid;grid-template-columns:minmax(0,1fr)}
   .views.both{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr)}
@@ -194,6 +197,7 @@ window.plotlyReady = new Promise(function(resolve, reject){
 <div class="verbar warn" id="verbar">
   <div class="vb-main"><span class="vb-label">Verificación</span><span id="status">—</span></div>
   <div class="vb-items" id="results"></div>
+  <ul class="avisos" id="avisos" hidden></ul>
 </div>
 
 
@@ -269,6 +273,7 @@ window.plotlyReady = new Promise(function(resolve, reject){
         <label>Unidad de f'c y fy<select id="uiS" class="usel"></select></label>
         <label><span>f'c (<span data-u="S">MPa</span>)</span><input type="number" id="fc" value="21" min="10" step="0.5"></label>
         <label><span>fy (<span data-u="S">MPa</span>)</span><input type="number" id="fy" value="500" min="200" step="10"></label>
+        <label><span>Agregado máx. (<span data-u="D">mm</span>)</span><input type="number" id="agg" value="19" min="0" step="any" title="Tamaño máximo nominal del agregado grueso, para revisar la separación entre barras"></label>
         <label>Refuerzo transversal
           <select id="capT">
             <option value="0.80" selected>Estribos (0.80)</option>
@@ -278,7 +283,7 @@ window.plotlyReady = new Promise(function(resolve, reject){
         </label>
         <label id="rowCap" style="display:none">Tope φPn,máx (× φPo)<input type="number" id="capF" value="0.80" min="0.5" max="1" step="0.01"></label>
       </div>
-      <div class="note">Tope ACI 318-19, Tabla 22.4.2.1: Pn,máx = 0.80 Po con refuerzo transversal en estribos y 0.85 Po en espiral; el diagrama de diseño se recorta en φPn,máx.</div>
+      <div class="note">ACI 318-19, Tablas 21.2.2 y 22.4.2.1. Estribos: φ = 0.65 en compresión y Pn,máx = 0.80 Po. Espiral: φ = 0.75 y Pn,máx = 0.85 Po, solo si la espiral cumple 25.7.3 (CDCRD 5.4.4.13.8). En ambos, φ sube hasta 0.90 en tracción. Con tope personalizado se usa φ = 0.65. El diagrama de diseño se recorta en φPn,máx.</div>
       </div>
       <div class="tabpanel" role="tabpanel" id="tSol" aria-labelledby="tSol-b" hidden>
       <div id="sec2"></div>
@@ -289,6 +294,7 @@ window.plotlyReady = new Promise(function(resolve, reject){
         <label><span>Mux (<span data-u="M">kN·m</span>)</span><input type="number" id="Mux" value="100" step="5"></label>
         <label><span>Muy (<span data-u="M">kN·m</span>)</span><input type="number" id="Muy" value="50" step="5"></label>
       </div>
+      <div class="note"><b>Esbeltez no incluida.</b> Se revisa solo la sección: Mux y Muy deben entrar ya amplificados por segundo orden y con la excentricidad mínima (ACI 318-19, 6.2.5 y 6.6.4).</div>
       <div class="note">Mx = momento por excentricidad en la dirección horizontal (b); My = en la vertical (h). Al cambiar la unidad, los valores escritos se convierten.</div>
       </div>
       <div class="tabpanel" role="tabpanel" id="tVis" aria-labelledby="tVis-b" hidden>
@@ -446,17 +452,21 @@ function areaCentroid(poly){
 function computeDiagram(p){
   const Es = 200e3, ecu = 0.003;
   const b1 = beta1Of(p.fc), ety = p.fy / Es;
+  const phiC = p.phiC || 0.65;   // φ en compresión: 0.75 espiral, 0.65 otros (ACI 318-19 Tabla 21.2.2; CDCRD Tabla 21)
   const As = Math.PI * p.d * p.d / 4;
   const bars = barLayout(p);
   const corners = [[p.b/2, p.h/2], [-p.b/2, p.h/2], [-p.b/2, -p.h/2], [p.b/2, -p.h/2]];
   const angles = [];
   for (let a = 0; a <= 360 + 1e-9; a += p.angStep) angles.push(a);
-  const NC = 30, NJ = angles.length;
+  const NC = 90, NJ = angles.length;
   const mk = () => Array.from({length: NC}, () => new Array(NJ).fill(0));
+  // Po con fy ≤ 550 MPa (ACI 318-19, 22.4.2.1; CDCRD 5.6.8.2)
+  const Ast = bars.length * As, Po = (0.85 * p.fc * (p.b * p.h - Ast) + Math.min(p.fy, 550) * Ast) * 1000;
   const D = {
     angles, NC, NJ, b1, ety, As, bars, nBars: bars.length,
     NX: mk(), NY: mk(), NZ: mk(),          // nominal (kN, kN·m)
     X: mk(), Y: mk(), Z: mk(),             // diseño
+    U: mk(), CAP: new Array(NJ).fill(0),   // φPn sin recortar y tope por ángulo
     PHI: mk(), ET: mk(), CC: mk()          // φ, εt, c (m)
   };
 
@@ -468,10 +478,11 @@ function computeDiagram(p){
     const maxX = Math.max(...xs), diag = maxX - Math.min(...xs);
 
     const C = [];
-    for (let k = 0; k < 30; k++) {
-      if (k < 15) C.push(diag * 0.001 + diag / 15 * k);
-      else if (k < 25) C.push(C[14] + diag * 2 / 10 * (k - 14));
-      else C.push(C[24] + diag * 4 / 10 * (k - 24));
+    // Profundidades del eje neutro: 75 % de los puntos, más juntos al inicio, hasta 1.25·diag (donde cambia la curva), el resto hasta 5·diag
+    const N1 = Math.round(NC * 0.75);
+    for (let k = 0; k < NC; k++) {
+      if (k < N1) C.push(diag * (1e-5 + 1.25 * Math.pow(k / (N1 - 1), 1.3)));
+      else C.push(diag * 1.25 * Math.pow(4, (k - N1 + 1) / (NC - N1)));
     }
 
     const Pd = [];
@@ -502,19 +513,20 @@ function computeDiagram(p){
 
       const et = -minStrain;
       let phi;
-      if (et <= ety) phi = 0.65;
-      else if (et < ety + 0.003) phi = 0.65 + 0.25 * (et - ety) / 0.003;
+      if (et <= ety) phi = phiC;
+      else if (et < ety + 0.003) phi = phiC + (0.90 - phiC) * (et - ety) / 0.003;
       else phi = 0.90;
 
       D.NX[k][j] = Mx * 1000; D.NY[k][j] = My * 1000; D.NZ[k][j] = P * 1000;
       D.X[k][j] = phi * Mx * 1000; D.Y[k][j] = phi * My * 1000; Pd.push(phi * P * 1000);
       D.PHI[k][j] = phi; D.ET[k][j] = et; D.CC[k][j] = c;
     }
-    const cap = p.capF * Math.max(...Pd);
-    for (let k = 0; k < NC; k++) D.Z[k][j] = Math.min(Pd[k], cap);
+    const cap = Math.min(p.capF * phiC * Po, Math.max(...Pd));
+    D.CAP[j] = cap;
+    for (let k = 0; k < NC; k++) { D.U[k][j] = Pd[k]; D.Z[k][j] = Math.min(Pd[k], cap); }
   });
 
-  D.Po = (0.85 * p.fc * (p.b * p.h - D.nBars * As) + p.fy * D.nBars * As) * 1000;
+  D.Po = Po;
   D.capMax = Math.max(...D.Z.map(r => Math.max(...r)));
   D.Pmin = Math.min(...D.Z.map(r => Math.min(...r)));
   return D;
@@ -525,8 +537,9 @@ function sliceAt(D, Pu){
   const pts = [];
   for (let j = 0; j < D.NJ; j++) {
     let best = null;
+    if (Pu > D.CAP[j] * (1 + 1e-9)) return { ok: false, pts: [] };
     for (let k = 0; k < D.NC - 1; k++) {
-      const P0 = D.Z[k][j], P1 = D.Z[k + 1][j];
+      const P0 = D.U[k][j], P1 = D.U[k + 1][j];   // sin recortar: el tope no deforma el contorno
       if ((P0 - Pu) * (P1 - Pu) <= 0 && P0 !== P1) {
         const t = (Pu - P0) / (P1 - P0);
         const x = D.X[k][j] + t * (D.X[k + 1][j] - D.X[k][j]);
@@ -558,10 +571,11 @@ function rayCapacity(pts, mx, my){
 // ENGINE END
 
 // ===================== INTERFAZ =====================
-const DEFAULTS = { b:60, h:40, rec:4, angStep:10, nH:4, nV:3, d:12, fc:21, fy:500, capF:0.80, Pu:1000, Mux:100, Muy:50 };
+const DEFAULTS = { b:60, h:40, rec:4, angStep:10, nH:4, nV:3, d:12, agg:19, fc:21, fy:500, capF:0.80, Pu:1000, Mux:100, Muy:50 };
 const $ = id => document.getElementById(id);
 const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
-let D = null, P = null, SL = null, timer = null, plotReady = false;
+let D = null, DF = null, P = null, SL = null,   // D: superficie dibujada; DF: malla de verificación, con ángulo fino
+     timer = null, plotReady = false;
 
 // ---------- Unidades ----------
 // f = cuántas unidades base equivalen a 1 de la unidad. Bases: longitud cm, esfuerzo MPa, fuerza kN, momento kN·m.
@@ -578,7 +592,7 @@ const UNITS = {
 const pickU = (q, k) => UNITS[q].find(u => u.k === k) || null;
 const UI = { L: pickU('L','cm'), S: pickU('S','MPa'), F: pickU('F','kN'), M: pickU('M','kNm') };   // datos
 const UO = { F: pickU('F','kN'), M: pickU('M','kNm'), L: pickU('L','cm') };                        // resultados
-const FIELD_Q = { b:'L', h:'L', rec:'L', d:'D', fc:'S', fy:'S', Pu:'F', Mux:'M', Muy:'M' };
+const FIELD_Q = { b:'L', h:'L', rec:'L', d:'D', agg:'D', fc:'S', fy:'S', Pu:'F', Mux:'M', Muy:'M' };
 const BASE = {};   // valor exacto de cada campo en su unidad base (d en mm): cambiar de unidad no acumula redondeos
 const unitF = q => q === 'D' ? (UI.L.k === 'in' ? 25.4 : 1) : UI[q].f;
 const disp = id => +(BASE[id] / unitF(FIELD_Q[id])).toPrecision(6);
@@ -594,9 +608,10 @@ const fA = m2 => UO.L.k === 'in' ? fmtN(m2 / (IN * IN), 2) + ' in²' : UO.L.k ==
 // Pasa el diagrama y la demanda de kN y kN·m a las unidades de resultados
 function toOutput(D, p){
   const kf = 1 / UO.F.f, km = 1 / UO.M.f;
-  for (const [ks, f] of [[['NX','NY','X','Y'], km], [['NZ','Z'], kf]])
+  for (const [ks, f] of [[['NX','NY','X','Y'], km], [['NZ','Z','U'], kf]])
     for (const k of ks) D[k] = D[k].map(row => row.map(v => v * f));
   for (const k of ['Po','capMax','Pmin']) D[k] *= kf;
+  D.CAP = D.CAP.map(v => v * kf);
   p.Pu *= kf; p.Mux *= km; p.Muy *= km;
 }
 
@@ -656,10 +671,10 @@ const READOUT0 = $('readout').innerHTML;
 function readParams(){
   const g = id => id in FIELD_Q ? BASE[id] : parseFloat($(id).value);
   return {
-    b: g('b') / 100, h: g('h') / 100, rec: g('rec') / 100, d: g('d') / 1000,
+    b: g('b') / 100, h: g('h') / 100, rec: g('rec') / 100, d: g('d') / 1000, agg: g('agg') / 1000,
     de: $('useEst').checked ? parseFloat($('deSel').value) / 1000 : 0,
     nH: Math.round(g('nH')), nV: Math.round(g('nV')),
-    fc: g('fc'), fy: g('fy'), capF: g('capF'), angStep: g('angStep'),
+    fc: g('fc'), fy: g('fy'), capF: g('capF'), phiC: $('capT').value === '0.85' ? 0.75 : 0.65, angStep: g('angStep'),
     Pu: g('Pu'), Mux: g('Mux'), Muy: g('Muy')
   };
 }
@@ -689,8 +704,10 @@ function update(){
   P = p;
   estNote();
   D = computeDiagram(p);
+  DF = computeDiagram({ ...p, angStep: 2.5 });
+  toOutput(DF, { ...p });
   toOutput(D, p);   // desde aquí P y D están en las unidades de resultados
-  SL = sliceAt(D, p.Pu);
+  SL = sliceAt(DF, p.Pu);
   renderPlot3D();
   renderPlot2D();
   renderSection();
@@ -700,13 +717,15 @@ function update(){
 function schedule(){ clearTimeout(timer); timer = setTimeout(update, 120); }
 
 // ---------- 3D ----------
+// Las superficies se dibujan con una de cada tres filas: el cálculo usa todas
+const thin = a => a.filter((_, k) => k % 3 === 0 || k === a.length - 1);
 function wireframe(){
   const x = [], y = [], z = [];
   for (let j = 0; j < D.NJ; j++) {
     for (let k = 0; k < D.NC; k++) { x.push(D.X[k][j]); y.push(D.Y[k][j]); z.push(D.Z[k][j]); }
     x.push(null); y.push(null); z.push(null);
   }
-  for (let k = 0; k < D.NC; k++) {
+  for (let k = 0; k < D.NC; k += 3) {
     for (let j = 0; j < D.NJ; j++) { x.push(D.X[k][j]); y.push(D.Y[k][j]); z.push(D.Z[k][j]); }
     x.push(null); y.push(null); z.push(null);
   }
@@ -728,16 +747,16 @@ function renderPlot3D(){
   const traces = [];
 
   traces.push({
-    type: 'surface', name: 'Diseño', x: D.X, y: D.Y, z: D.Z,
-    surfacecolor: D.Z, cmin: D.Pmin, cmax: D.capMax, opacity: 0.96, visible: $('vDesign').checked,
+    type: 'surface', name: 'Diseño', x: thin(D.X), y: thin(D.Y), z: thin(D.Z),
+    surfacecolor: thin(D.Z), cmin: D.Pmin, cmax: D.capMax, opacity: 0.96, visible: $('vDesign').checked,
     colorscale: [[0,'#2b3a8c'],[0.35,'#2a9d8f'],[0.7,'#e9c46a'],[1,'#e76f51']],
     colorbar: { title: { text: 'φPn (' + UO.F.n + ')', font: { color: css('--text') } }, thickness: 12, len: 0.6, tickfont: { color: css('--muted') }, outlinewidth: 0 },
     lighting: { ambient: 0.65, diffuse: 0.85, specular: 0.25, roughness: 0.6, fresnel: 0.2 },
     hovertemplate: '<b>Diseño (φ)</b><br>φMx: %{x:,.' + UO.M.dec + 'f} ' + UO.M.n + '<br>φMy: %{y:,.' + UO.M.dec + 'f} ' + UO.M.n + '<br>φPn: %{z:,.' + UO.F.dec + 'f} ' + UO.F.n + '<br>'+'<extra></extra>'
   });
   traces.push({
-    type: 'surface', name: 'Nominal', x: D.NX, y: D.NY, z: D.NZ,
-    surfacecolor: D.NZ.map(r => r.map(() => 0)), colorscale: [[0,'#2a9d8f'],[1,'#2a9d8f']], showscale: false,
+    type: 'surface', name: 'Nominal', x: thin(D.NX), y: thin(D.NY), z: thin(D.NZ),
+    surfacecolor: thin(D.NZ).map(r => r.map(() => 0)), colorscale: [[0,'#2a9d8f'],[1,'#2a9d8f']], showscale: false,
     opacity: 0.16, visible: $('vNominal').checked, lighting: { ambient: 0.9, diffuse: 0.3, specular: 0 },
     hovertemplate: '<b>Nominal</b><br>Mnx: %{x:,.' + UO.M.dec + 'f} ' + UO.M.n + '<br>Mny: %{y:,.' + UO.M.dec + 'f} ' + UO.M.n + '<br>Pn: %{z:,.' + UO.F.dec + 'f} ' + UO.F.n + '<br>'+'<extra></extra>'
   });
@@ -818,7 +837,7 @@ function bindHover(gd){
     const it = (l, v) => `<div class="it"><small>${l}</small><b>${v}</b></div>`;
     $('readout').innerHTML = `<span class="tag">${nominal ? 'Nominal' : 'Diseño'}</span>` +
       it(pre + 'Mx', fM(mx)) + it(pre + 'My', fM(my)) + it('Resultante', fM(Math.hypot(mx, my))) +
-      it(pre + 'Pn', fF(pz)) + it('Ángulo', D.angles[j].toFixed(0) + '°') + it('c', fL(D.CC[k][j])) +
+      it(pre + 'Pn', fF(pz)) + it('Giro del eje neutro', D.angles[j].toFixed(0) + '°') + it('c', fL(D.CC[k][j])) +
       it('εt', D.ET[k][j].toFixed(5)) + it('φ', D.PHI[k][j].toFixed(3));
   });
   gd.on('plotly_unhover', () => {});
@@ -855,14 +874,14 @@ function meridianNominal(arrX, jA, jB){
 }
 function dirCurve(ux, uy){
   let lo = -Infinity, hi = Infinity;
-  for (let j = 0; j < D.NJ; j++) {
-    lo = Math.max(lo, Math.min(...D.Z.map(r => r[j])));
-    hi = Math.min(hi, Math.max(...D.Z.map(r => r[j])));
+  for (let j = 0; j < DF.NJ; j++) {
+    lo = Math.max(lo, Math.min(...DF.Z.map(r => r[j])));
+    hi = Math.min(hi, Math.max(...DF.Z.map(r => r[j])));
   }
   const pos = [], neg = [], L = 80;
   for (let i = 0; i < L; i++) {
     const Pl = lo + (hi - lo) * i / (L - 1);
-    const sl = sliceAt(D, Pl);
+    const sl = sliceAt(DF, Pl);
     if (!sl.ok) continue;
     const rp = rayCapacity(sl.pts, ux, uy), rn = rayCapacity(sl.pts, -ux, -uy);
     if (rp === null || rn === null) continue;
@@ -889,7 +908,7 @@ function cutSpec(key, big){
   const traces = [], notes = []; let xt, yt, equal = false, rng = null;
 
   if (key === 'pu' || key === 'p0') {
-    const lvl = key === 'pu' ? P.Pu : 0, sl = key === 'pu' ? SL : sliceAt(D, 0);
+    const lvl = key === 'pu' ? P.Pu : 0, sl = key === 'pu' ? SL : sliceAt(DF, 0);
     if (!sl.ok) return { msg: 'No se pudo trazar este corte con los datos actuales.' };
     traces.push(curve(sl.pts.map(q => q[0]), sl.pts.map(q => q[1]), key === 'pu' ? 'φMn a Pu' : 'φMn a P = 0',
       'φMx: %{x:,.' + UO.M.dec + 'f} ' + UO.M.n + '<br>φMy: %{y:,.' + UO.M.dec + 'f} ' + UO.M.n + '<extra>Capacidad</extra>'));
@@ -953,7 +972,8 @@ function cutSpec(key, big){
 
 function plotCut(el, key, big){
   const spec = cutSpec(key, big);
-  if (spec.msg) { Plotly.purge(el); el.innerHTML = '<div style="padding:20px;color:var(--muted);font-size:13px">' + spec.msg + '</div>'; return; }
+  if (spec.msg) { Plotly.purge(el); el.innerHTML = '<div style="padding:20px;color:var(--muted);font-size:13px">' + spec.msg + '</div>'; el.dataset.msg = '1'; return; }
+  if (el.dataset.msg) { el.innerHTML = ''; delete el.dataset.msg; }   // quita el aviso anterior
   if (big) {
     Plotly.purge(el);
     const box = el.parentElement, h = el.clientHeight || box.clientHeight;
@@ -1239,6 +1259,18 @@ $('viewTabs').addEventListener('click', e => { const b = e.target.closest('[data
 (function(){ let v = null; try { v = localStorage.getItem('porticad-biaxial-view'); } catch (e) {} setView(v || 'both', true); })();
 
 // ---------- Resultados ----------
+// Requisitos de la norma que no dependen de la carga: no cambian la resistencia, solo avisan
+function avisosNorma(){
+  const p = P, out = [], n = D.nBars, rho = n * D.As / (p.b * p.h);
+  if (rho < 0.01 - 1e-9 || rho > 0.08 + 1e-9)
+    out.push(`Cuantía ${(rho * 100).toFixed(2)} %: ${rho < 0.01 ? 'menor que el mínimo de 1 %' : 'mayor que el máximo de 8 %'} (ACI 318-19 10.6.1.1; CDCRD 5.10.7.1). ` +
+      (rho < 0.01 ? `Hace falta Ast ≥ ${fA(0.01 * p.b * p.h)}.` : `Ast no debe pasar de ${fA(0.08 * p.b * p.h)}.`));
+  const e = ejeBarra(p), sep = Math.min((p.b - 2 * e) / (p.nH - 1), (p.h - 2 * e) / (p.nV - 1)) - p.d;
+  const min = Math.max(0.040, 1.5 * p.d, 4 / 3 * p.agg);
+  if (sep < min - 1e-9) out.push(`Separación libre entre barras ${fL(sep)}: menor que el mínimo de ${fL(min)} (ACI 318-19 25.2.3; CDCRD 5.4.4.1.3).`);
+  if (p.phiC === 0.75 && n < 6) out.push(`Con espiral hacen falta al menos 6 barras longitudinales y hay ${n} (ACI 318-19 10.7.3.1; CDCRD 5.10.8.3).`);
+  return out;
+}
 function renderResults(){
   const Ag = P.b * P.h, Ast = D.nBars * D.As;
   const st = $('status');
@@ -1258,7 +1290,10 @@ function renderResults(){
       msg = `${dcr <= 1 ? 'CUMPLE' : 'NO CUMPLE'} · demanda/capacidad = ${dcr.toFixed(3)} (φMn = ${fM(Mu * r)} en la dirección de Mu)`;
     }
   }
+  const av = avisosNorma(), ul = $('avisos');
+  if (av.length && cls === 'ok') { cls = 'warn'; msg = msg.replace('CUMPLE', 'RESISTENCIA CUMPLE, con avisos'); }
   $('verbar').className = 'verbar ' + cls; st.textContent = msg;
+  ul.innerHTML = av.map(t => `<li>${t}</li>`).join(''); ul.hidden = !av.length;
 
   const it = (l, v) => `<div class="it"><small>${l}</small><b>${v}</b></div>`;
   $('results').innerHTML =
@@ -1286,7 +1321,7 @@ function syncCap() {
 }
 $('capT').addEventListener('change', () => { syncCap(); schedule(); });
 $('dSel').addEventListener('change', () => { syncDiam(); schedule(); });
-['b','h','rec','angStep','nH','nV','d','fc','fy','capF','Pu','Mux','Muy'].forEach(id => $(id).addEventListener('input', schedule));
+['b','h','rec','angStep','nH','nV','d','agg','fc','fy','capF','Pu','Mux','Muy'].forEach(id => $(id).addEventListener('input', schedule));
 ['vDesign','vNominal','vWire','vSlice','vDemand'].forEach(id => $(id).addEventListener('change', () => { if (D) renderPlot3D(); }));
 $('vArrows').addEventListener('change', () => { if (D) { renderPlot3D(); renderPlot2D(); renderSection(); renderColumn(); } });
 $('btnReset').addEventListener('click', () => { for (const [k, v] of Object.entries(DEFAULTS)) { if (k in FIELD_Q) setField(k, v); else $(k).value = v; } setDiamFromValue(DEFAULTS.d); $('useEst').checked = false; $('rowEst').style.display = 'none'; $('deSel').value = '9.525'; $('capT').value = String(DEFAULTS.capF.toFixed(2)); syncCap(); update(); });

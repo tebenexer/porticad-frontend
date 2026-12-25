@@ -594,8 +594,8 @@ function barGrid(d1,d2,cov,nH,nV,dia,type){
 function phiFromEt(et,fy){
   const ey=fy/Es;
   if(et<=ey) return 0.65;
-  if(et>=0.005) return 0.90;
-  return 0.65+(et-ey)/(0.005-ey)*0.25;
+  if(et>=ey+0.003) return 0.90;   // ACI 318-19, Tabla 21.2.2; CDCRD, Tabla 21
+  return 0.65+(et-ey)/0.003*0.25;
 }
 
 function pmRect(c,b,h,fc,fy,bars){
@@ -807,14 +807,14 @@ function plotChart(){
   const limPt=limD[0]; if(limPt) ctx.lineTo(px(limPt.x),yPnmax);
   ctx.stroke(); ctx.restore();
 
-  // Líneas de regiones (εt = εy y εt = 0.005)
-  const ey=fy/Es;
+  // Líneas de regiones (εt = εy y εt = εy + 0.003)
+  const ey=fy/Es, et0=ey+0.003;
   let bM=0,tM=0;
   for(let i=0;i<des.length-1;i++){
     if(des[i].et<=ey&&des[i+1].et>=ey){const f=(ey-des[i].et)/(des[i+1].et-des[i].et);bM=des[i].x+f*(des[i+1].x-des[i].x);break;}
   }
   for(let i=0;i<des.length-1;i++){
-    if(des[i].et<=0.005&&des[i+1].et>=0.005){const f=(0.005-des[i].et)/(des[i+1].et-des[i].et);tM=des[i].x+f*(des[i+1].x-des[i].x);break;}
+    if(des[i].et<=et0&&des[i+1].et>=et0){const f=(et0-des[i].et)/(des[i+1].et-des[i].et);tM=des[i].x+f*(des[i+1].x-des[i].x);break;}
   }
   ctx.save(); ctx.strokeStyle='#f87171'; ctx.lineWidth=1; ctx.setLineDash([4,3]);
   [bM,tM].forEach(xv=>{

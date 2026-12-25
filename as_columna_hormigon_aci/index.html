@@ -958,8 +958,8 @@ function calcularACI(shape, b, h, D, r, fc, fy, Pu_kN, Mu_kNm, tipo, rhoTarget) 
     const Mn  = Cc*brazoCc + Cs*(brazoS-dp) + Ts*(d-brazoS);
     let phi;
     if (et <= ey)        phi = phi_c;
-    else if (et >= 0.005) phi = 0.90;
-    else                  phi = phi_c + (et-ey)/(0.005-ey)*(0.90-phi_c);
+    else if (et >= ey + 0.003) phi = 0.90;
+    else                  phi = phi_c + (et-ey)/0.003*(0.90-phi_c);
     return { Pn, Mn, phi, et, a };
   }
 
@@ -1244,7 +1244,7 @@ function renderSummary(res, Pu, Mu) {
   document.getElementById('s-Pn-u').textContent = uP;
   document.getElementById('s-Mn-u').textContent = uM;
   document.getElementById('s-phi').textContent  = res.phi.toFixed(3);
-  const zona = res.et>=0.005 ? 'Tensión' : res.et<=res.p?.ey ? 'Compresión' : 'Transición';
+  const zona = res.et>=res.p.ey+0.003 ? 'Tensión' : res.et<=res.p?.ey ? 'Compresión' : 'Transición';
   document.getElementById('s-zona').textContent = zona;
   document.getElementById('s-et').textContent   = (res.et*1000).toFixed(2) + '‰';
 
@@ -1366,8 +1366,8 @@ function calcCapacidadAst(Ast_cm2, p) {
     const Mn  = Cc*brazoCc + Cs*(brazoS-dp) + Ts*(d-brazoS);
     let phi;
     if (et <= ey)          phi = phi_c;
-    else if (et >= 0.005)  phi = 0.90;
-    else                   phi = phi_c + (et-ey)/(0.005-ey)*(0.90-phi_c);
+    else if (et >= ey + 0.003)  phi = 0.90;
+    else                   phi = phi_c + (et-ey)/0.003*(0.90-phi_c);
     return { Pn, Mn, phi, et };
   }
 
@@ -1471,7 +1471,7 @@ function selectCombo(idx) {
     phiMnEl.className   = 'ci-val ' + (cumpleMn?'ok':'err');
   }
   if (phiEl) {
-    const zona = cap.et >= 0.005 ? 'Tensión' : cap.et <= (lastResult.p.fy/200000) ? 'Compresión' : 'Transición';
+    const zona = cap.et >= lastResult.p.fy/200000 + 0.003 ? 'Tensión' : cap.et <= (lastResult.p.fy/200000) ? 'Compresión' : 'Transición';
     phiEl.textContent = `${cap.phi.toFixed(3)} (${zona})`;
     phiEl.className   = 'ci-val';
   }
@@ -1483,7 +1483,7 @@ function selectCombo(idx) {
   // ── Filas del combo en el summary strip ──────────────────────────
   // (nunca tocan los valores requeridos de la fila principal)
   const ey2   = lastResult.p.fy / 200000;
-  const zona2 = cap.et >= 0.005 ? 'Tensión' : cap.et <= ey2 ? 'Compresión' : 'Transición';
+  const zona2 = cap.et >= ey2 + 0.003 ? 'Tensión' : cap.et <= ey2 ? 'Compresión' : 'Transición';
 
   // As provisto vs As requerido
   const provAst = document.getElementById('s-Ast-prov');
@@ -2129,8 +2129,8 @@ function abrirDiagrama() {
             <thead><tr><th>Zona de comportamiento</th><th>Condición &#x3B5;<sub>t</sub></th><th>&#x3C6; Estribos</th><th>&#x3C6; Espiral</th><th>Artículo</th></tr></thead>
             <tbody>
               <tr><td><span class="dot-c"></span><strong>Compresión controlada</strong></td><td><code>&#x3B5;<sub>t</sub> &#x2264; &#x3B5;<sub>y</sub></code></td><td><strong style="color:#cf222e;font-size:15px;">0.65</strong></td><td><strong style="color:#9a6700;font-size:15px;">0.75</strong></td><td style="color:#57606a;">§21.2.1(b)</td></tr>
-              <tr><td><span class="dot-t"></span><strong>Transición</strong></td><td><code>&#x3B5;<sub>y</sub> &lt; &#x3B5;<sub>t</sub> &lt; 0.005</code></td><td colspan="2" style="font-size:11.5px;">&#x3C6; = &#x3C6;<sub>comp</sub> + (&#x3B5;<sub>t</sub> &minus; &#x3B5;<sub>y</sub>) / (0.005 &minus; &#x3B5;<sub>y</sub>) &times; (0.90 &minus; &#x3C6;<sub>comp</sub>)</td><td style="color:#57606a;">§21.2.2</td></tr>
-              <tr><td><span class="dot-s"></span><strong>Tensión controlada</strong></td><td><code>&#x3B5;<sub>t</sub> &#x2265; 0.005</code></td><td><strong style="color:#1a7f37;font-size:15px;">0.90</strong></td><td><strong style="color:#1a7f37;font-size:15px;">0.90</strong></td><td style="color:#57606a;">§21.2.1(a)</td></tr>
+              <tr><td><span class="dot-t"></span><strong>Transición</strong></td><td><code>&#x3B5;<sub>y</sub> &lt; &#x3B5;<sub>t</sub> &lt; &#x3B5;<sub>y</sub> + 0.003</code></td><td colspan="2" style="font-size:11.5px;">&#x3C6; = &#x3C6;<sub>comp</sub> + (&#x3B5;<sub>t</sub> &minus; &#x3B5;<sub>y</sub>) / 0.003 &times; (0.90 &minus; &#x3C6;<sub>comp</sub>)</td><td style="color:#57606a;">§21.2.2</td></tr>
+              <tr><td><span class="dot-s"></span><strong>Tensión controlada</strong></td><td><code>&#x3B5;<sub>t</sub> &#x2265; &#x3B5;<sub>y</sub> + 0.003</code></td><td><strong style="color:#1a7f37;font-size:15px;">0.90</strong></td><td><strong style="color:#1a7f37;font-size:15px;">0.90</strong></td><td style="color:#57606a;">§21.2.1(a)</td></tr>
             </tbody>
           </table>
         </div>
