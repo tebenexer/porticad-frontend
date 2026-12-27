@@ -221,7 +221,8 @@ window.plotlyReady = new Promise(function(resolve, reject){
         <label>Unidad de longitud<select id="uiL" class="usel"></select></label>
         <label><span>b, horizontal (<span data-u="L">cm</span>)</span><input type="number" id="b" value="60" min="10" step="1"></label>
         <label><span>h, vertical (<span data-u="L">cm</span>)</span><input type="number" id="h" value="40" min="10" step="1"></label>
-        <label><span>Recubrimiento libre (<span data-u="L">cm</span>)</span><input type="number" id="rec" value="4" min="0" step="0.5"></label>
+        <label><span>Recubrimiento libre (<span data-u="L">cm</span>)</span><input type="number" id="rec" value="4" min="0" step="0.5" aria-describedby="recNote"></label>
+        <div class="estnote" id="recNote"></div>
         <label>Paso del ángulo
           <select id="angStep"><option value="5">5°</option><option value="10" selected>10°</option><option value="15">15°</option></select>
         </label>
@@ -706,6 +707,9 @@ const f2 = v => v.toLocaleString('es', {minimumFractionDigits: 2, maximumFractio
 function update(){
   const p = readParams();
   $('nTot').value = (isFinite(p.nH) && isFinite(p.nV) && p.nH >= 2 && p.nV >= 2) ? (2 * p.nV + 2 * (p.nH - 2)) : '';
+  $('recNote').textContent = $('useEst').checked
+    ? 'Distancia de la cara de la columna al estribo. No incluyas su diámetro: se suma aparte.'
+    : 'Distancia de la cara de la columna a la barra longitudinal. El estribo no se toma en cuenta.';
   const err = validate(p);
   const el = $('err');
   if (err) { el.textContent = err; el.style.display = 'block'; return; }
