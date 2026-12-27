@@ -7,12 +7,12 @@
 <link rel="icon" href="/favicon.png" type="image/png" />
 <link rel="shortcut icon" href="/favicon.png" />
 <script>
-// Carga de Plotly con CDN alternativos. Si tienes el archivo en tu servidor, pon su ruta primero en la lista.
+// Carga de Plotly (versión gl3d: 3D + líneas 2D, menos de la mitad que la completa) con CDN alternativos. Si tienes el archivo en tu servidor, pon su ruta primero en la lista.
 window.plotlyReady = new Promise(function(resolve, reject){
   var urls = [
-    'https://cdn.jsdelivr.net/npm/plotly.js-dist-min@2.35.2/plotly.min.js',
-    'https://cdnjs.cloudflare.com/ajax/libs/plotly.js/2.35.2/plotly.min.js',
-    'https://unpkg.com/plotly.js-dist-min@2.35.2/plotly.min.js'
+    'https://cdn.jsdelivr.net/npm/plotly.js-gl3d-dist-min@2.35.2/plotly-gl3d.min.js',
+    'https://cdnjs.cloudflare.com/ajax/libs/plotly.js/2.35.2/plotly-gl3d.min.js',
+    'https://unpkg.com/plotly.js-gl3d-dist-min@2.35.2/plotly-gl3d.min.js'
   ], i = 0;
   (function next(){
     if (window.Plotly) return resolve();
@@ -163,6 +163,15 @@ window.plotlyReady = new Promise(function(resolve, reject){
   .views{display:grid;grid-template-columns:minmax(0,1fr)}
   .views.both{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr)}
   .views>[hidden]{display:none}
+  .v3{position:relative;min-width:0}
+  .load3{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:var(--panel);color:var(--text);text-align:center;padding:16px}
+  .load3[hidden]{display:none}
+  .load3 svg{width:104px;height:104px;display:block}
+  .load3 circle{fill:none;stroke-width:8}
+  .load3 .r0{stroke:var(--border)}
+  .load3 .r1{stroke:var(--accent);stroke-linecap:round;transform:rotate(-90deg);transform-origin:50% 50%}
+  .load3 text{fill:var(--text);font-size:22px;font-weight:700;text-anchor:middle;dominant-baseline:central}
+  .load3 b{font-size:15px} .load3 small{color:var(--muted);font-size:12.5px}
   #colBox{min-width:0;display:flex;flex-direction:column}
   #plotCol{width:100%;height:calc(100vh - 345px);min-height:400px;max-height:780px}
   .colcap{font-size:12px;color:var(--muted);line-height:1.5;padding:0 10px 8px}
@@ -345,9 +354,9 @@ window.plotlyReady = new Promise(function(resolve, reject){
       <div class="viewbar"><div class="pills" id="viewTabs" role="group" aria-label="Vista central">
         <button type="button" class="pill" data-view="both">Diagrama y columna</button><button type="button" class="pill" data-view="diag">Solo diagrama</button><button type="button" class="pill" data-view="col">Solo columna</button>
       </div><div class="nav" role="group" aria-label="Navegación"><button type="button" class="navb" data-nav="rot" title="Girar">Girar</button><button type="button" class="navb" data-nav="pan" title="Mano: arrastra para desplazar la gráfica"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 12.5V5.8a1.5 1.5 0 0 1 3 0V11M11 11V4.3a1.5 1.5 0 0 1 3 0V11M14 11V5.8a1.5 1.5 0 0 1 3 0V12.5M17 9.3a1.5 1.5 0 0 1 3 0V15a6.5 6.5 0 0 1-6.5 6.5h-1A6.5 6.5 0 0 1 7 18.6l-3.3-5.2a1.5 1.5 0 0 1 2.5-1.7L8 14"/></svg> Mano</button><button type="button" class="navb" data-nav="home" title="Volver a la vista inicial">Centrar</button></div></div>
-      <div class="views both" id="views">
-        <div id="plot3d"></div>
-        <div id="colBox"><div id="plotCol"></div><div class="colcap" id="colCap"></div></div>
+      <div class="views" id="views">
+        <div class="v3" id="box3d"><div id="plot3d"></div><div class="load3" id="load_plot3d" role="progressbar" aria-label="Cargando vista 3D" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="r0" cx="50" cy="50" r="44"/><circle class="r1" cx="50" cy="50" r="44" pathLength="100" stroke-dasharray="0 100"/><text x="50" y="50">0 %</text></svg><b>Cargando vista 3D…</b><small>Descargando la librería de gráficos</small></div></div>
+        <div id="colBox"><div class="v3"><div id="plotCol"></div><div class="load3" id="load_plotCol" role="progressbar" aria-label="Cargando vista 3D" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="r0" cx="50" cy="50" r="44"/><circle class="r1" cx="50" cy="50" r="44" pathLength="100" stroke-dasharray="0 100"/><text x="50" y="50">0 %</text></svg><b>Cargando vista 3D…</b><small>Descargando la librería de gráficos</small></div></div><div class="colcap" id="colCap"></div></div>
       </div>
     </div>
   </div>
@@ -575,7 +584,7 @@ const DEFAULTS = { b:60, h:40, rec:4, angStep:10, nH:4, nV:3, d:12, agg:19, fc:2
 const $ = id => document.getElementById(id);
 const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 let D = null, DF = null, P = null, SL = null,   // D: superficie dibujada; DF: malla de verificación, con ángulo fino
-     timer = null, plotReady = false;
+     timer = null;
 
 // ---------- Unidades ----------
 // f = cuántas unidades base equivalen a 1 de la unidad. Bases: longitud cm, esfuerzo MPa, fuerza kN, momento kN·m.
@@ -708,13 +717,66 @@ function update(){
   toOutput(DF, { ...p });
   toOutput(D, p);   // desde aquí P y D están en las unidades de resultados
   SL = sliceAt(DF, p.Pu);
-  renderPlot3D();
-  renderPlot2D();
+  renderResults();   // primero los números: no dependen de Plotly
   renderSection();
+  renderPlot2D();
+  renderPlot3D();
   renderColumn();
-  renderResults();
 }
 function schedule(){ clearTimeout(timer); timer = setTimeout(update, 120); }
+
+// ---------- Primer dibujo 3D por etapas ----------
+// Lo lento es que el navegador prepare WebGL, no el cálculo. La primera vez se agregan los trazos por grupos y se
+// cede el paso entre uno y otro: la página responde y el porcentaje avanza con etapas terminadas de verdad.
+const FIRST = {
+  plot3d:  { n: 0, step: 0, next: null, done: false, end: gd => bindHover(gd) },
+  plotCol: { n: 0, step: 0, next: null, done: false }
+};
+const STAGES = 4, PCT = [15, 45, 70, 88];   // % al empezar cada etapa, según lo que tarda cada una
+let pumping = false, no3D = false;
+const nextFrame = f => document.hidden ? setTimeout(f, 0) : requestAnimationFrame(() => setTimeout(f, 0));
+function progress3(id, pct, txt){
+  const el = $('load_' + id), v = Math.round(pct);
+  el.hidden = v >= 100;
+  el.setAttribute('aria-valuenow', v);
+  el.querySelector('.r1').setAttribute('stroke-dasharray', v + ' 100');
+  el.querySelector('text').textContent = v + ' %';
+  if (txt) el.querySelector('small').textContent = txt;
+}
+function draw3(id, shapes, layout, config){
+  if (no3D) return;
+  const J = FIRST[id];
+  if (J.done) { Plotly.react(id, shapes, layout, config).catch(e => fail3(id, e)); return; }
+  J.next = { shapes, layout, config };   // si cambian los datos a medio dibujar, la etapa siguiente usa los nuevos
+  if (!pumping) { pumping = true; stage3(); }
+}
+function fail3(id, e){
+  FIRST[id].done = true; progress3(id, 100);
+  showFatal('Error al dibujar' + (id === 'plotCol' ? ' la columna' : '') + ': ' + (e && e.message || e));
+}
+function stage3(){
+  const id = Object.keys(FIRST).find(k => !FIRST[k].done && FIRST[k].next && $(k).offsetWidth);   // una vista oculta espera a que la pidan
+  if (!id) { pumping = false; return; }
+  const J = FIRST[id];
+  progress3(id, PCT[J.step], 'Dibujando: etapa ' + (J.step + 1) + ' de ' + STAGES);
+  nextFrame(() => {
+    if (!$(id).offsetWidth) { stage3(); return; }
+    const { shapes, layout, config } = J.next, last = J.step >= STAGES - 1;
+    J.n = last ? shapes.length : Math.max(J.n, Math.ceil(shapes.length * CUM[id][J.step]));
+    layout.scene.dragmode = drag3();
+    new Promise(ok => ok(Plotly.react(id, shapes.slice(0, J.n), layout, config))).then(gd => {
+      J.step++;
+      if (last) {
+        J.done = true; J.next = null; progress3(id, 100);
+        if (Math.abs(gd._fullLayout.width - gd.clientWidth) > 1) Plotly.Plots.resize(gd);   // cambió de tamaño mientras se dibujaba
+        if (J.end) J.end(gd);
+      }
+      stage3();
+    }).catch(e => { fail3(id, e); stage3(); });
+  });
+}
+// Fracción de los trazos que lleva cada etapa
+const CUM = { plot3d: [0.05, 0.3, 0.6, 1], plotCol: [0.05, 0.35, 0.7, 1] };
 
 // ---------- 3D ----------
 // Las superficies se dibujan con una de cada tres filas: el cálculo usa todas
@@ -733,7 +795,7 @@ function wireframe(){
 }
 
 function renderPlot3D(){
-  if (view === 'col') return;
+  if (view === 'col' || !window.Plotly) return;
   const o = axRead(), f = o.space / 100;
   let vm = Math.max(...D.NX.flat().map(Math.abs), ...D.NY.flat().map(Math.abs)) * 1.05;
   let zlo = Math.min(...D.NZ.flat(), 0) * 1.05, zhi = Math.max(...D.NZ.flat()) * 1.08;
@@ -811,9 +873,7 @@ function renderPlot3D(){
     }
   };
   const config = { responsive: true, displaylogo: false, modeBarButtonsToRemove: NO_DRAG3, toImageButtonOptions: { filename: 'diagrama_interaccion_biaxial', scale: 2 } };
-  Plotly.react('plot3d', shapes, layout, config).then(gd => {
-    if (!plotReady) { plotReady = true; bindHover(gd); }
-  }).catch(e => showFatal('Error al dibujar: ' + (e && e.message || e)));
+  draw3('plot3d', shapes, layout, config);
 }
 
 function nearestGrid(arrX, arrY, arrZ, x, y, z){
@@ -971,6 +1031,7 @@ function cutSpec(key, big){
 }
 
 function plotCut(el, key, big){
+  if (!window.Plotly) return;
   const spec = cutSpec(key, big);
   if (spec.msg) { Plotly.purge(el); el.innerHTML = '<div style="padding:20px;color:var(--muted);font-size:13px">' + spec.msg + '</div>'; el.dataset.msg = '1'; return; }
   if (el.dataset.msg) { el.innerHTML = ''; delete el.dataset.msg; }   // quita el aviso anterior
@@ -1011,7 +1072,7 @@ function openCut(){
 }
 function closeCut(){
   if (!modalOpen()) return;
-  Plotly.purge($('cutBig')); $('cutModal').hidden = true; document.body.style.overflow = '';
+  if (window.Plotly) Plotly.purge($('cutBig')); $('cutModal').hidden = true; document.body.style.overflow = '';
   $('miniWrap').focus();
 }
 ['cutTabs', 'modalTabs'].forEach(id => $(id).addEventListener('click', e => { const b = e.target.closest('[data-cut]'); if (b) setCut(b.dataset.cut); }));
@@ -1154,7 +1215,7 @@ function steelToScale(L){
   return [bars, ties];
 }
 function renderColumn(){
-  if (!P || view === 'diag') return;
+  if (!P || view === 'diag' || !window.Plotly) return;
   const a = act(), b = P.b, h = P.h, m = Math.max(b, h), L = 2.6 * m, T = [], arrows = $('vArrows').checked;
   const line = (pts, color, width) => T.push({ type: 'scatter3d', mode: 'lines', x: pts.map(p => p && p[0]), y: pts.map(p => p && p[1]), z: pts.map(p => p && p[2]), line: { color, width }, hoverinfo: 'skip', showlegend: false });
   const box = (x, y, z0, z1, color, opacity) => T.push({ type: 'mesh3d', x: [-x,x,x,-x,-x,x,x,-x], y: [-y,-y,y,y,-y,-y,y,y], z: [z0,z0,z0,z0,z1,z1,z1,z1],
@@ -1200,9 +1261,9 @@ function renderColumn(){
   }
   const no = { visible: false, showspikes: false };
   const [shapes, notes3] = splitNotes(T);
-  Plotly.react('plotCol', shapes, { paper_bgcolor: 'rgba(0,0,0,0)', margin: { l: 0, r: 0, t: 0, b: 0 }, uirevision: 'keep', showlegend: false,
+  draw3('plotCol', shapes, { paper_bgcolor: 'rgba(0,0,0,0)', margin: { l: 0, r: 0, t: 0, b: 0 }, uirevision: 'keep', showlegend: false,
     scene: { annotations: notes3, dragmode: drag3(), xaxis: no, yaxis: no, zaxis: no, aspectmode: 'data', camera: camNow('plotCol', CAMCOL) } },
-    { responsive: true, displaylogo: false, modeBarButtonsToRemove: NO_DRAG3, toImageButtonOptions: { filename: 'columna_cargas', scale: 2 } }).catch(e => showFatal('Error al dibujar la columna: ' + (e && e.message || e)));
+    { responsive: true, displaylogo: false, modeBarButtonsToRemove: NO_DRAG3, toImageButtonOptions: { filename: 'columna_cargas', scale: 2 } });
 
   const c = (k, t) => `<b style="color:${AC[k]}">${t}</b>`, sg = v => v >= 0 ? '+' : '−', cap = [];
   if (Math.abs(P.Mux) > 1e-9) cap.push(`${c('Mx', 'Mux')} = ${fM(P.Mux)}: flexiona hacia ${sg(P.Mux)}x, girando alrededor del eje y.`);
@@ -1243,20 +1304,20 @@ document.addEventListener('click', e => {
 });
 setPan(false);
 
-let view = 'both';
+let view = 'diag';   // se abre con una sola vista 3D; la otra se crea al pedirla
 function setView(v, first){
-  view = ['both', 'diag', 'col'].includes(v) ? v : 'both';
+  view = ['both', 'diag', 'col'].includes(v) ? v : 'diag';
   $('views').classList.toggle('both', view === 'both');
-  $('plot3d').hidden = view === 'col'; $('colBox').hidden = view === 'diag';
+  $('box3d').hidden = view === 'col'; $('colBox').hidden = view === 'diag';
   document.querySelectorAll('#viewTabs .pill').forEach(b => { const on = b.dataset.view === view; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
   if (first) return;
   try { localStorage.setItem('porticad-biaxial-view', view); } catch (e) {}
   if (!D) return;
-  if (view !== 'col') { renderPlot3D(); Plotly.Plots.resize('plot3d'); }
-  if (view !== 'diag') { renderColumn(); Plotly.Plots.resize('plotCol'); }
+  if (view !== 'col') { renderPlot3D(); if (FIRST.plot3d.done && drawn('plot3d')) Plotly.Plots.resize('plot3d'); }
+  if (view !== 'diag') { renderColumn(); if (FIRST.plotCol.done && drawn('plotCol')) Plotly.Plots.resize('plotCol'); }
 }
 $('viewTabs').addEventListener('click', e => { const b = e.target.closest('[data-view]'); if (b) setView(b.dataset.view); });
-(function(){ let v = null; try { v = localStorage.getItem('porticad-biaxial-view'); } catch (e) {} setView(v || 'both', true); })();
+(function(){ let v = null; try { v = localStorage.getItem('porticad-biaxial-view'); } catch (e) {} setView(v || 'diag', true); })();
 
 // ---------- Resultados ----------
 // Requisitos de la norma que no dependen de la carga: no cambian la resistencia, solo avisan
@@ -1409,6 +1470,7 @@ $('btnAxReset').addEventListener('click', () => { axWrite(AXDEF); axApply(true);
 })();
 
 function showFatal(msg){
+  ['plot3d', 'plotCol'].forEach(id => progress3(id, 100));
   const el = $('err'); el.style.display = 'block';
   el.innerHTML = '<b>No se pudo mostrar el gráfico.</b> ' + msg;
   $('plot3d').innerHTML = '<div style="padding:24px;color:var(--bad)">' + msg + '</div>';
@@ -1422,12 +1484,17 @@ function hasWebGL(){
     return true;
   } catch (e) { return false; }
 }
+const paint = () => { renderPlot2D(); renderPlot3D(); renderColumn(); };
+try { update(); } catch (e) { showFatal('Error: ' + e.message); }   // los resultados no esperan a Plotly
+['plot3d', 'plotCol'].forEach(id => { if (!FIRST[id].done) progress3(id, 5); });
 window.plotlyReady.then(() => {
   try {
-    update();
-    if (!hasWebGL()) showFatal('Tu navegador no pudo iniciar WebGL (necesario para el 3D). Activa la aceleración por hardware en el navegador.');
+    ['plot3d', 'plotCol'].forEach(id => progress3(id, 15, 'Preparando el dibujo'));
+    no3D = !hasWebGL();
+    if (D) paint();
+    if (no3D) showFatal('Tu navegador no pudo iniciar WebGL (necesario para el 3D). Activa la aceleración por hardware en el navegador.');
   } catch (e) { showFatal('Error: ' + e.message); }
-}).catch(e => showFatal(e.message + '. Revisa tu conexión a internet o descarga plotly.min.js y colócalo junto al HTML.'));
+}).catch(e => showFatal(e.message + '. Revisa tu conexión a internet o descarga plotly-gl3d.min.js y colócalo junto al HTML.'));
 </script>
 </body>
 </html>
