@@ -91,6 +91,34 @@ window.plotlyReady = new Promise(function(resolve, reject){
   .verbar{position:sticky;top:0;z-index:60;display:flex;align-items:center;gap:8px 28px;flex-wrap:wrap;padding:10px 18px;color:#fff;border-bottom:1px solid rgba(0,0,0,.15);transition:background .25s}
   .verbar.ok{background:#1a7f4b}.verbar.bad{background:#c62828}.verbar.warn{background:#b26a00}
   :root[data-theme="dark"] .verbar.ok{background:#166a3f}:root[data-theme="dark"] .verbar.bad{background:#a82323}:root[data-theme="dark"] .verbar.warn{background:#8f5600}
+  /* Guía de datos por pasos */
+  html.con-guia{overflow:hidden;scrollbar-gutter:stable}
+  .guia{position:fixed;inset:0;z-index:90;overflow:auto;background:var(--bg);padding:24px 16px 170px}
+  .guia[hidden],.g-paso[hidden]{display:none}
+  .g-box{max-width:820px;margin:0 auto;background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:18px 22px}
+  .g-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+  .g-top strong{font-size:14px;color:var(--muted)}
+  .g-pasos{display:flex;gap:6px;list-style:none;margin:0 0 18px;padding:0}
+  .g-pasos li{flex:1;border-top:4px solid var(--border);padding-top:6px;font-size:12.5px;font-weight:600;color:var(--muted)}
+  .g-pasos li.hecho{border-color:var(--ok)} .g-pasos li.on{border-color:var(--accent);color:var(--accent)}
+  .guia h2{font-size:20px;margin:0 0 4px;outline:none} .guia h3{font-size:13px;margin:16px 0 8px;color:var(--muted)}
+  .guia p{margin:0 0 14px;color:var(--muted);font-size:13.5px}
+  .g-cuerpo{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:24px;align-items:start}
+  .g-cuerpo.solo{grid-template-columns:minmax(0,1fr)} .g-cuerpo.solo .g-lado{display:none}
+  .g-lado{position:sticky;top:0} .g-lado svg{width:100%;height:auto;max-height:240px;display:block}
+  .g-info{font-size:13px;line-height:1.5;margin-top:8px} .g-info ul{margin:6px 0 0;padding-left:18px;color:var(--warn)}
+  .g-info .nc{color:var(--bad);font-weight:700;animation:ncBlink 1.2s infinite}
+  .g-sis{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+  .g-sis button{flex:1;min-width:170px;text-align:left;padding:10px 12px;border-radius:10px} .g-sis small{display:block;color:var(--muted);font-size:12px}
+  .g-sis button.on{border-color:var(--accent);background:var(--accent-soft)}
+  .g-err{margin-top:12px;color:var(--bad);font-size:13px;min-height:19px}
+  .g-pie{display:flex;align-items:center;gap:10px;margin-top:6px;padding-top:14px;border-top:1px solid var(--border);flex-wrap:wrap}
+  .g-carga{margin-right:auto;font-size:12.5px;color:var(--muted)}
+  .g-pie button{padding:9px 18px;font-weight:600} .g-pie .pri{background:var(--accent);border-color:var(--accent);color:#fff} .g-pie .pri:hover{color:#fff;filter:brightness(1.08)}
+  :root[data-theme="dark"] .g-pie .pri{background:#1f6feb;border-color:#1f6feb}
+  .g-abrir{flex-direction:row;align-items:center;gap:7px;margin-top:12px;cursor:pointer}
+  .btn-guia{width:100%;margin-bottom:10px}
+  @media (max-width:760px){.guia{padding:10px 8px 200px}.g-box{padding:14px}.g-cuerpo{grid-template-columns:minmax(0,1fr);gap:10px}.g-lado{position:static}.g-lado svg{max-height:170px}.g-pasos li{font-size:11px}.g-carga{flex-basis:100%}.g-pie button{flex:1}}
   /* Valor que incumple la norma: rojo y parpadeando */
   @keyframes ncBlink{0%,55%{opacity:1}75%,90%{opacity:.2}100%{opacity:1}}
   @keyframes ncField{0%,55%{color:var(--bad);border-color:var(--bad);box-shadow:0 0 0 2px var(--bad)}75%,90%{color:transparent;border-color:var(--border);box-shadow:none}100%{color:var(--bad);border-color:var(--bad);box-shadow:0 0 0 2px var(--bad)}}
@@ -220,10 +248,50 @@ window.plotlyReady = new Promise(function(resolve, reject){
 </div>
 
 
+<!-- Guía de datos: los campos son los mismos del panel izquierdo, movidos aquí mientras está abierta -->
+<div class="guia" id="guia" role="dialog" aria-modal="true" aria-labelledby="gTit1" hidden>
+  <div class="g-box">
+    <div class="g-top"><strong>Diagrama de interacción biaxial</strong><button type="button" id="gSaltar">Saltar guía</button></div>
+    <ol class="g-pasos" id="gPasos"><li>1. Unidades</li><li>2. Sección</li><li>3. Refuerzo y materiales</li><li>4. Cargas</li></ol>
+    <div class="g-cuerpo" id="gCuerpo">
+      <div>
+        <section class="g-paso">
+          <h2 id="gTit1" tabindex="-1">¿En qué unidades vas a trabajar?</h2>
+          <p>Elige un sistema o ajusta cada unidad. Los resultados saldrán en las mismas; luego puedes cambiarlas.</p>
+          <div class="g-sis" id="gSis"></div>
+          <div class="rows" data-campos="uiL uiS uiF uiM"></div>
+        </section>
+        <section class="g-paso" hidden>
+          <h2 id="gTit2" tabindex="-1">Sección de la columna</h2>
+          <p>Dimensiones exteriores y recubrimiento.</p>
+          <div class="rows" data-campos="b h rec recNote"></div>
+        </section>
+        <section class="g-paso" hidden>
+          <h2 id="gTit3" tabindex="-1">Refuerzo y materiales</h2>
+          <p>Las barras se reparten por igual en las caras opuestas.</p>
+          <h3>Hormigón y acero</h3><div class="rows" data-campos="fc fy agg"></div>
+          <h3>Barras longitudinales</h3><div class="rows" data-campos="nH nV dSel d nTot"></div>
+          <h3>Refuerzo transversal</h3><div class="rows" data-campos="capT capF useEst deSel estNote"></div>
+        </section>
+        <section class="g-paso" hidden>
+          <h2 id="gTit4" tabindex="-1">Cargas últimas</h2>
+          <p>Compresión positiva. Mux flexiona en la dirección horizontal (b) y Muy en la vertical (h). Los momentos deben incluir ya la esbeltez y la excentricidad mínima.</p>
+          <div class="rows" data-campos="Pu Mux Muy"></div>
+        </section>
+      </div>
+      <div class="g-lado"><div id="gSec"></div><div class="g-info" id="gInfo"></div></div>
+    </div>
+    <div class="g-err" id="gErr" role="alert"></div>
+    <div class="g-pie"><span class="g-carga" id="gCarga"></span><button type="button" id="gAtras">Atrás</button><button type="button" class="pri" id="gSig">Siguiente</button></div>
+    <label class="g-abrir"><input type="checkbox" id="gAuto" checked> Mostrar esta guía al abrir la página</label>
+  </div>
+</div>
+
 <div class="app">
   <!-- Panel izquierdo: datos de entrada -->
   <div class="col col-left">
     <div class="card tabcard">
+      <button type="button" class="btn-guia" id="btnGuia">Introducir datos paso a paso</button>
       <div class="tablist" role="tablist" aria-label="Datos de entrada"><button type="button" role="tab" class="tab on" id="tSec-b" aria-controls="tSec" aria-selected="true" tabindex="0">Sección</button><button type="button" role="tab" class="tab" id="tRef-b" aria-controls="tRef" aria-selected="false" tabindex="-1">Refuerzo</button><button type="button" role="tab" class="tab" id="tSol-b" aria-controls="tSol" aria-selected="false" tabindex="-1">Cargas</button><button type="button" role="tab" class="tab" id="tVis-b" aria-controls="tVis" aria-selected="false" tabindex="-1">Vista</button><button type="button" role="tab" class="tab" id="tEje-b" aria-controls="tEje" aria-selected="false" tabindex="-1">Ejes</button></div>
       <div class="tabpanel" role="tabpanel" id="tSec" aria-labelledby="tSec-b">
       <div id="sec"></div>
@@ -596,6 +664,7 @@ const $ = id => document.getElementById(id);
 const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 let D = null, DF = null, P = null, SL = null,   // D: superficie dibujada; DF: malla de verificación, con ángulo fino
      timer = null;
+const GUIA = { abierta: false, paso: 0, tecla: -1e9, sitios: [] };   // tecla: última interacción, para no trabar la escritura
 
 // ---------- Unidades ----------
 // f = cuántas unidades base equivalen a 1 de la unidad. Bases: longitud cm, esfuerzo MPa, fuerza kN, momento kN·m.
@@ -733,9 +802,13 @@ function update(){
   SL = sliceAt(DF, p.Pu);
   renderResults();   // primero los números: no dependen de Plotly
   renderSection();
-  renderPlot2D();
-  renderPlot3D();
-  renderColumn();
+  if (GUIA.abierta) { guiaInfo(); precargar3D(); return; }   // con la guía delante solo se prepara el 3D; al cerrarla se dibuja todo
+  if (GUIA.cerrando) nextFrame(dibujar); else dibujar();   // al salir de la guía, los números se ven antes que las gráficas
+}
+function dibujar(){ renderPlot2D(); renderPlot3D(); renderColumn(); }
+function precargar3D(){
+  if (!FIRST.plot3d.done) renderPlot3D();
+  if (!FIRST.plotCol.done) renderColumn();
 }
 function schedule(){ clearTimeout(timer); timer = setTimeout(update, 120); }
 
@@ -748,6 +821,8 @@ const FIRST = {
 };
 const STAGES = 4, PCT = [15, 45, 70, 88];   // % al empezar cada etapa, según lo que tarda cada una
 let pumping = false, no3D = false;
+// Con la guía abierta, cada etapa (que ocupa el navegador) espera a una pausa de quien escribe
+const enPausa = f => nextFrame(() => GUIA.abierta && performance.now() - GUIA.tecla < 500 ? setTimeout(() => enPausa(f), 100) : f());
 const nextFrame = f => document.hidden ? setTimeout(f, 0) : requestAnimationFrame(() => setTimeout(f, 0));
 function progress3(id, pct, txt){
   const el = $('load_' + id), v = Math.round(pct);
@@ -756,6 +831,7 @@ function progress3(id, pct, txt){
   el.querySelector('.r1').setAttribute('stroke-dasharray', v + ' 100');
   el.querySelector('text').textContent = v + ' %';
   if (txt) el.querySelector('small').textContent = txt;
+  if (id === (view === 'col' ? 'plotCol' : 'plot3d')) $('gCarga').textContent = v >= 100 ? 'Vista 3D lista' : `Preparando la vista 3D… ${v} %`;
 }
 function draw3(id, shapes, layout, config){
   if (no3D) return;
@@ -773,7 +849,7 @@ function stage3(){
   if (!id) { pumping = false; return; }
   const J = FIRST[id];
   progress3(id, PCT[J.step], 'Dibujando: etapa ' + (J.step + 1) + ' de ' + STAGES);
-  nextFrame(() => {
+  enPausa(() => {
     if (!$(id).offsetWidth) { stage3(); return; }
     const { shapes, layout, config } = J.next, last = J.step >= STAGES - 1;
     J.n = last ? shapes.length : Math.max(J.n, Math.ceil(shapes.length * CUM[id][J.step]));
@@ -1134,8 +1210,10 @@ function renderSection(){
   svg += `<text transform="translate(10 ${H / 2}) rotate(-90)" text-anchor="middle" font-size="11" fill="${css('--muted')}">h = ${disp('h')} ${UI.L.n}</text>`;
   svg += `<text x="${ox + w + 4}" y="${oy + h / 2 + 4}" font-size="11" fill="${css('--muted')}">x</text>`;
   svg += `<text x="${W / 2 - 3}" y="${oy - 6}" font-size="11" fill="${css('--muted')}">y</text>`;
+  if (GUIA.abierta && GUIA.paso < 3) $('gSec').innerHTML = svg + '</svg>';   // las cargas aún no se han pedido
   if ($('vArrows').checked) svg += sectionArrows(W / 2, H / 2, w, h, s);
   svg += '</svg>';
+  if (GUIA.abierta && GUIA.paso === 3) $('gSec').innerHTML = svg;
   $('sec').innerHTML = svg; $('sec2').innerHTML = svg;
 }
 
@@ -1343,10 +1421,11 @@ const nc = v => `<span class="nc">${v}</span>`;
 const incumple = (...k) => k.forEach(x => FALLAN.add(x));
 function marcarCampos(){
   const tabs = new Set();
-  document.querySelectorAll('.tabpanel .rows input, .tabpanel .rows select').forEach(e => {
+  document.querySelectorAll('.rows input, .rows select').forEach(e => {
     const on = FALLAN.has(e.id);
     e.classList.toggle('nc', on);
-    if (on) { e.setAttribute('aria-invalid', 'true'); tabs.add(e.closest('.tabpanel').id + '-b'); }
+    const tp = e.closest('.tabpanel');
+    if (on) { e.setAttribute('aria-invalid', 'true'); if (tp) tabs.add(tp.id + '-b'); }
     else e.removeAttribute('aria-invalid');
   });
   document.querySelectorAll('.tab').forEach(t => t.classList.toggle('nc', tabs.has(t.id)));
@@ -1509,8 +1588,108 @@ $('btnAxReset').addEventListener('click', () => { axWrite(AXDEF); axApply(true);
   if (saved > 0 && saved < tabs.length) select(saved);
 })();
 
+// ---------- Guía de datos por pasos ----------
+// Pide los datos en orden mientras el navegador prepara el 3D por detrás, que es lo que tarda
+const SISTEMAS = [
+  ['Internacional (SI)', { uiL:'cm', uiS:'MPa', uiF:'kN', uiM:'kNm' }],
+  ['Métrico técnico', { uiL:'cm', uiS:'kgfcm2', uiF:'ton', uiM:'tonm' }],
+  ['Inglés', { uiL:'in', uiS:'ksi', uiF:'kip', uiM:'kipft' }]
+];
+const guiaPasos = Array.from(document.querySelectorAll('.g-paso'));
+function guiaSistema(){
+  $('gSis').querySelectorAll('button').forEach((b, i) => {
+    const on = Object.entries(SISTEMAS[i][1]).every(([id, k]) => $(id).value === k);
+    b.classList.toggle('on', on); b.setAttribute('aria-pressed', on);
+  });
+}
+// Revisa solo lo que pide cada paso: lo demás todavía no se ha introducido
+function guiaError(n){
+  const p = readParams();
+  if (n === 1) {
+    if (![p.b, p.h, p.rec].every(isFinite)) return 'Escribe b, h y el recubrimiento.';
+    if (p.b <= 0 || p.h <= 0 || p.rec < 0) return 'Las dimensiones deben ser positivas.';
+    if (2 * p.rec >= Math.min(p.b, p.h)) return 'El recubrimiento no cabe en la sección.';
+  }
+  if (n === 2) return validate({ ...p, Pu: 0, Mux: 0, Muy: 0 });
+  if (n === 3) return validate(p);
+  return null;
+}
+function guiaInfo(){
+  let t = '';
+  if (GUIA.paso === 1) t = 'Área bruta Ag = <b>' + fA(P.b * P.h) + '</b>';
+  if (GUIA.paso === 2) {
+    const rho = D.nBars * D.As / (P.b * P.h);
+    t = `Ast = <b>${fA(D.nBars * D.As)}</b> · ρ = ${FALLAN.has('r:rho') ? nc((rho * 100).toFixed(2) + ' %') : '<b>' + (rho * 100).toFixed(2) + ' %</b>'}` +
+      ($('avisos').hidden ? '' : '<ul>' + $('avisos').innerHTML + '</ul>');
+  }
+  $('gInfo').innerHTML = t;
+}
+function guiaPaso(n){
+  GUIA.paso = n;
+  guiaPasos.forEach((e, i) => { e.hidden = i !== n; });
+  Array.from($('gPasos').children).forEach((e, i) => {
+    e.classList.toggle('on', i === n); e.classList.toggle('hecho', i < n);
+    if (i === n) e.setAttribute('aria-current', 'step'); else e.removeAttribute('aria-current');
+  });
+  $('gCuerpo').classList.toggle('solo', n === 0);
+  $('guia').setAttribute('aria-labelledby', 'gTit' + (n + 1));
+  $('gAtras').style.visibility = n ? 'visible' : 'hidden';
+  $('gSig').textContent = n === 3 ? 'Ver diagrama' : 'Siguiente';
+  $('gErr').textContent = '';
+  if (D) { renderSection(); guiaInfo(); }
+  $('guia').scrollTop = 0; $('gTit' + (n + 1)).focus({ preventScroll: true });
+}
+function guiaFondo(on){
+  document.documentElement.classList.toggle('con-guia', on);
+  document.querySelectorAll('body > header, #verbar, .app, #statusbar').forEach(e => { e.inert = on; });
+}
+function abrirGuia(){
+  if (GUIA.abierta) return;
+  GUIA.abierta = true; GUIA.sitios = [];
+  document.querySelectorAll('#guia [data-campos]').forEach(caja => caja.dataset.campos.split(' ').forEach(id => {
+    const e = $(id).closest('label') || $(id), sitio = document.createComment(id);
+    e.replaceWith(sitio); caja.append(e); GUIA.sitios.push([sitio, e]);
+  }));
+  $('guia').hidden = false; guiaFondo(true); guiaSistema(); guiaPaso(0);
+}
+function cerrarGuia(){
+  GUIA.sitios.forEach(([sitio, e]) => sitio.replaceWith(e));
+  GUIA.abierta = false; GUIA.sitios = [];
+  $('guia').hidden = true; guiaFondo(false);
+  clearTimeout(timer); window.scrollTo(0, 0);
+  $('btnGuia').focus({ preventScroll: true });
+  GUIA.cerrando = true; update(); GUIA.cerrando = false;
+}
+function guiaSiguiente(){
+  const e = guiaError(GUIA.paso);
+  if (e) { $('gErr').textContent = e; return; }
+  if (GUIA.paso === 3) cerrarGuia(); else guiaPaso(GUIA.paso + 1);
+}
+$('gSis').innerHTML = SISTEMAS.map(([n, u]) => `<button type="button">${n}<small>${Object.entries(u).map(([id, k]) => pickU(UNIT_SEL[id][1], k).n).join(', ')}</small></button>`).join('');
+$('gSis').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  for (const [id, k] of Object.entries(SISTEMAS[Array.from($('gSis').children).indexOf(b)][1]))
+    if ($(id).value !== k) { $(id).value = k; $(id).dispatchEvent(new Event('change', { bubbles: true })); }
+  guiaSistema();
+});
+['keydown', 'input', 'pointerdown'].forEach(t => $('guia').addEventListener(t, () => { GUIA.tecla = performance.now(); }, true));
+$('guia').addEventListener('input', () => { $('gErr').textContent = ''; });
+$('guia').addEventListener('change', guiaSistema);
+$('guia').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('input[type=number]')) { e.preventDefault(); guiaSiguiente(); } });
+$('gSig').addEventListener('click', guiaSiguiente);
+$('gAtras').addEventListener('click', () => guiaPaso(GUIA.paso - 1));
+$('gSaltar').addEventListener('click', cerrarGuia);
+$('btnGuia').addEventListener('click', abrirGuia);
+$('gAuto').addEventListener('change', e => { try { localStorage.setItem('porticad-biaxial-guia', e.target.checked ? '1' : '0'); } catch (x) {} });
+(function(){
+  let v = null; try { v = localStorage.getItem('porticad-biaxial-guia'); } catch (e) {}
+  $('gAuto').checked = v !== '0';
+  if (v !== '0') abrirGuia();
+})();
+
 function showFatal(msg){
   ['plot3d', 'plotCol'].forEach(id => progress3(id, 100));
+  $('gCarga').textContent = 'La vista 3D no está disponible; los resultados sí.';
   const el = $('err'); el.style.display = 'block';
   el.innerHTML = '<b>No se pudo mostrar el gráfico.</b> ' + msg;
   $('plot3d').innerHTML = '<div style="padding:24px;color:var(--bad)">' + msg + '</div>';
@@ -1524,7 +1703,7 @@ function hasWebGL(){
     return true;
   } catch (e) { return false; }
 }
-const paint = () => { renderPlot2D(); renderPlot3D(); renderColumn(); };
+const paint = () => { if (GUIA.abierta) { precargar3D(); return; } dibujar(); };
 try { update(); } catch (e) { showFatal('Error: ' + e.message); }   // los resultados no esperan a Plotly
 ['plot3d', 'plotCol'].forEach(id => { if (!FIRST[id].done) progress3(id, 5); });
 window.plotlyReady.then(() => {
