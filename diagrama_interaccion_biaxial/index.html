@@ -83,7 +83,7 @@ window.threeReady = ['https://cdn.jsdelivr.net/npm/three@0.128.0/', 'https://unp
   :root{--c1:#3568a8;--c2:#d08322;--c3:#1f9c86;--steel:#a9b7c6;--mesh:#5b6b7e;--cut:#dfe7f0;--ink:#18212d;--vgrid:#d5dbe3;--cont:#ff9f1c;--dem:#e5334b;--nom:#2a9d8f}
   :root[data-theme="dark"]{--c1:#3f86d6;--c2:#cc7a28;--c3:#1fa38a;--steel:#62748a;--mesh:#a3b3c6;--cut:#2b3a4c;--ink:#f2f5f9;--vgrid:#2c3746}
   .vistasel{display:flex;align-items:center;gap:8px;flex-direction:row;font-size:13px}
-  .vistasel select{width:auto;min-width:190px;font-weight:600;padding:5px 8px}
+  .vistasel select{width:auto;min-width:190px;font-weight:600;padding:5px 8px} .vistasel #temaSel{min-width:150px}
   .seg{display:flex} .seg button{border-radius:0;margin-left:-1px;padding:4px 10px;font-size:12px;font-weight:600;color:var(--muted)}
   .seg button:first-child{border-radius:8px 0 0 8px;margin:0} .seg button:last-child{border-radius:0 8px 8px 0}
   .seg button.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);position:relative}
@@ -92,7 +92,13 @@ window.threeReady = ['https://cdn.jsdelivr.net/npm/three@0.128.0/', 'https://unp
   #v3n{position:relative;display:grid;gap:1px;background:var(--border);border:1px solid var(--border);border-radius:8px;overflow:hidden;margin-top:8px;height:calc(100vh - 290px);min-height:520px;max-height:900px}
   #v3n[hidden]{display:none} #v3n.n4{min-height:640px;grid-template:1fr 1fr/1fr 1fr} #v3n.f{min-height:600px;grid-template:1fr 1fr/1.5fr 1fr} #v3n.f .c.p3{grid-row:1/3}
   #v3n.n2{grid-template:1fr/minmax(0,1.45fr) minmax(0,1fr)} #v3n .bar{position:absolute;right:6px;top:50%;transform:translateY(-50%);z-index:4;pointer-events:none} #v3n .bar svg{width:66px;height:auto} #v3n .bar text{font-size:10.5px;fill:var(--muted)} #v3n .bar text.t{fill:var(--text);font-weight:600} #v3n .X .v,#v3n.chico .X .v{right:76px}
-  #v3n .c{position:relative;background:var(--panel);overflow:hidden;min-width:0;min-height:0} #v3n .c[hidden]{display:none}
+  /* Temas de la vista clásica: F elementos finitos, N nube de puntos, P estilo Plotly */
+  #v3n .tF{--f2:#a9bdd6;--vgrid:#8fa2b8;--muted:#33475e;--cont:#000;--dem:#111;--nom:#5d6f84} :root[data-theme="dark"] #v3n .tF{--f2:#33475f;--vgrid:#4b6079;--muted:#c3d0de;--nom:#a9bdd6}
+  #v3n .tN{--panel:#0c1118;--text:#e4ebf3;--muted:#a3b1c1;--border:#2f3b4b;--vgrid:#222d3a;--cont:#fff;--dem:#ff4d6d;--ink:#fff;--nom:#7f93aa;color:var(--text)} #v3n .tN .x{background:var(--panel);color:var(--text);border-color:var(--border)}
+  #v3n .tP{--vgrid:#cfd6e0} :root[data-theme="dark"] #v3n .tP{--vgrid:#2f3b4b}
+  #v3n .tF{background:linear-gradient(var(--panel),var(--f2))}
+  #v3n .tP .l{font-family:"Open Sans",Verdana,Arial,sans-serif;font-size:10px} #v3n .tP .l.t{font-size:13px;font-weight:400} #v3n .tP .l.k{font-size:13px;font-weight:700;color:var(--k);border:0!important;opacity:.92;padding:0 1px} #v3n.chico .tP .l.k{font-size:11px;background:none} #v3n.chico .tP .l.t{font-size:11px}
+  #v3n .c{position:relative;background-color:var(--panel);overflow:hidden;min-width:0;min-height:0} #v3n .c[hidden]{display:none}
   #v3n .v{position:absolute;inset:0;cursor:grab;touch-action:none} #v3n .v:active{cursor:grabbing} body.pan #v3n .v{cursor:move}
   #v3n canvas,#v3n svg{display:block;width:100%;height:100%}
   #v3n .h{position:absolute;left:12px;top:8px;right:84px;z-index:4;pointer-events:none} #v3n .h b{font-size:13.5px;font-weight:650} #v3n .h span{display:block;color:var(--muted);font-size:12px;line-height:1.3}
@@ -482,7 +488,7 @@ window.threeReady = ['https://cdn.jsdelivr.net/npm/three@0.128.0/', 'https://unp
   <!-- Panel central: gráfica -->
   <div class="col col-center">
     <div class="card" id="cardVis" style="padding:8px">
-      <div class="viewbar" id="vistaBar"><label class="vistasel">Vista<select id="vistaSel"><optgroup label="Una vista"><option value="D">Sección abierta</option><option value="A">Sólido por zonas</option><option value="B">Corte a nivel Pu</option><option value="C">Láminas por nivel</option><option value="K">Columna y cargas</option></optgroup><optgroup label="Pantalla partida"><option value="4">4 vistas 3D</option><option value="F">Ficha técnica (3D + cortes)</option></optgroup><optgroup label="Clásica"><option value="X">Vista clásica</option></optgroup></select></label><div class="seg" id="oriSel" role="group" aria-label="Orientación"><button type="button" data-o="iso">Isométrica</button><button type="button" data-o="mx">Frente Mx</button><button type="button" data-o="my">Lado My</button><button type="button" data-o="top">Planta</button></div><div class="v3res" id="v3res"></div><div class="nav" role="group" aria-label="Navegación"><button type="button" class="navb" data-nav="rot" title="Girar">Girar</button><button type="button" class="navb" data-nav="pan" title="Mano: arrastra para desplazar la gráfica"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 12.5V5.8a1.5 1.5 0 0 1 3 0V11M11 11V4.3a1.5 1.5 0 0 1 3 0V11M14 11V5.8a1.5 1.5 0 0 1 3 0V12.5M17 9.3a1.5 1.5 0 0 1 3 0V15a6.5 6.5 0 0 1-6.5 6.5h-1A6.5 6.5 0 0 1 7 18.6l-3.3-5.2a1.5 1.5 0 0 1 2.5-1.7L8 14"/></svg> Mano</button><button type="button" class="navb" data-nav="home" title="Volver a la vista inicial">Centrar</button></div><button type="button" class="navb" id="btnImg" title="Guardar la vista como imagen PNG">Guardar imagen</button><button type="button" class="navb" id="btnFull">Pantalla completa</button></div>
+      <div class="viewbar" id="vistaBar"><label class="vistasel">Vista<select id="vistaSel"><optgroup label="Una vista"><option value="D">Sección abierta</option><option value="A">Sólido por zonas</option><option value="B">Corte a nivel Pu</option><option value="C">Láminas por nivel</option><option value="K">Columna y cargas</option></optgroup><optgroup label="Pantalla partida"><option value="4">4 vistas 3D</option><option value="F">Ficha técnica (3D + cortes)</option></optgroup><optgroup label="Clásica"><option value="X">Vista clásica</option></optgroup></select></label><label class="vistasel" id="temaBox">Tema<select id="temaSel"><option value="C">Clásico</option><option value="P">Estilo Plotly</option><option value="F">Elementos finitos</option><option value="N">Nube de puntos</option></select></label><div class="seg" id="oriSel" role="group" aria-label="Orientación"><button type="button" data-o="iso">Isométrica</button><button type="button" data-o="mx">Frente Mx</button><button type="button" data-o="my">Lado My</button><button type="button" data-o="top">Planta</button></div><div class="v3res" id="v3res"></div><div class="nav" role="group" aria-label="Navegación"><button type="button" class="navb" data-nav="rot" title="Girar">Girar</button><button type="button" class="navb" data-nav="pan" title="Mano: arrastra para desplazar la gráfica"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 12.5V5.8a1.5 1.5 0 0 1 3 0V11M11 11V4.3a1.5 1.5 0 0 1 3 0V11M14 11V5.8a1.5 1.5 0 0 1 3 0V12.5M17 9.3a1.5 1.5 0 0 1 3 0V15a6.5 6.5 0 0 1-6.5 6.5h-1A6.5 6.5 0 0 1 7 18.6l-3.3-5.2a1.5 1.5 0 0 1 2.5-1.7L8 14"/></svg> Mano</button><button type="button" class="navb" data-nav="home" title="Volver a la vista inicial">Centrar</button></div><button type="button" class="navb" id="btnImg" title="Guardar la vista como imagen PNG">Guardar imagen</button><button type="button" class="navb" id="btnFull">Pantalla completa</button></div>
       <div class="viewbar" id="viewRow"><div class="pills" id="viewTabs" role="group" aria-label="Vista central">
         <button type="button" class="pill" data-view="both">Diagrama y columna</button><button type="button" class="pill" data-view="diag">Solo diagrama</button><button type="button" class="pill" data-view="col">Solo columna</button>
       </div></div>
@@ -938,16 +944,23 @@ const nextFrame = f => document.hidden ? setTimeout(f, 0) : requestAnimationFram
 // ---------- Vistas 3D técnicas (three.js) ----------
 // vista: D sección abierta, A zonas, B corte a Pu, C láminas, K columna, 4 pantalla partida, F ficha técnica, X clásica
 const VISTAS = ['D', 'A', 'B', 'C', 'K', '4', 'F', 'X'];
-let vista = 'D', RES = { bad: false, dcr: null };
-try { const v = localStorage.getItem('porticad-biaxial-vista'); if (VISTAS.includes(v)) vista = v; } catch (e) {}
+let vista = 'X', RES = { bad: false, dcr: null };
+try { const v = localStorage.getItem('porticad-biaxial-vista2'); if (VISTAS.includes(v)) vista = v; } catch (e) {}
+// Tema de la vista clásica: C clásico, P estilo Plotly, F elementos finitos, N nube de puntos
+const TEMAS = { C: 'Superficie de diseño coloreada por φPn, dentro de la nominal', P: 'Superficie de diseño y nominal, en perspectiva', F: 'Franjas de φPn sobre la superficie de diseño', N: 'Puntos de la superficie de diseño, coloreados por φPn' };
+let tema = 'C';
+try { const v = localStorage.getItem('porticad-biaxial-tema'); if (TEMAS[v]) tema = v; } catch (e) {}
 const V3N = (() => {
+  let AM = null; const css = n => getComputedStyle(AM || document.documentElement).getPropertyValue(n).trim();   // AM: panel que se arma; su tema puede cambiar los colores
   const NA = 144, HH = 2, box = $('v3n');   // NA: direcciones por anillo; HH: alto de la caja en unidades de escena
   let T3 = null, R = null, PR = 1, hecho = false, fallo = false, ori = 'iso', ver = 0;
   let D = null, N = null, RD = [], RN = null, UL = null, cap = 0, E = null, Q = null, O = null, PICK = null;   // D: malla fina (DF) en unidades de resultados
   let LM = 1, dM = 1, dP = 1, P0 = 0, P1 = 1, GM = [], GP = [], decM = 0, decP = 0, CL = null;
   const panes = {}, cortes = {};
-  const ESC = [[0, '#2b3a8c'], [0.35, '#2a9d8f'], [0.7, '#e9c46a'], [1, '#e76f51']];   // colores de φPn en la vista clásica
-  const escala = t => { t = Math.max(0, Math.min(1, t)); const i = Math.max(1, ESC.findIndex(e => e[0] >= t)), [a, p] = ESC[i - 1], [b, q] = ESC[i]; return '#' + new T3.Color(p).lerp(new T3.Color(q), (t - a) / (b - a)).getHexString(); };
+  // Colores de φPn en la vista clásica, según el tema
+  const E0 = [[0, '#2b3a8c'], [0.35, '#2a9d8f'], [0.7, '#e9c46a'], [1, '#e76f51']], EF = ['#1a1aff', '#0090ff', '#00d9ff', '#00f0a0', '#50e000', '#c8f000', '#ffd800', '#ff8800', '#ff1e00'];
+  const ESCALAS = { C: E0, P: E0, F: EF.flatMap((c, i) => [[i / 9, c], [(i + 1) / 9, c]]), N: ['#4361ee', '#4cc9f0', '#80ffdb', '#ffd166', '#ff7b54'].map((c, i) => [i / 4, c]) };
+  const escala = t => { const S = ESCALAS[tema]; t = Math.max(0, Math.min(1, t)); const i = Math.max(1, S.findIndex(e => e[0] >= t)), [a, p] = S[i - 1], [b, q] = S[i]; return '#' + new T3.Color(p).lerp(new T3.Color(q), (t - a) / ((b - a) || 1)).getHexString(); };
   const V = (x, y, z) => new T3.Vector3(x, y, z), K = c => new T3.Color(c).convertSRGBToLinear();
   const paso = v => { const e = 10 ** Math.floor(Math.log10(v)); return [1, 2, 2.5, 5, 10].map(x => x * e).find(x => x >= v * (1 - 1e-9)); };
   const mult = (a, b, s) => { const o = []; for (let i = Math.ceil(a / s - 1e-9); i * s <= b + s * 1e-6; i++) o.push(i * s); return o; };
@@ -997,10 +1010,10 @@ const V3N = (() => {
       E = { r, n: anillo(N, Q.Pu), f, mn: f === null ? null : Mu * f, Mu };
     }
     E.ok = !RES.bad;
-    const cl = vista === 'X', M = Math.max(...(cl ? [...RD, ...nominal()] : RD).flatMap(q => q.r.map(v => Math.hypot(v[0], v[1])))), Mt = Math.max(M * 1.01, Math.min(2 * M, Math.max(Math.abs(Q.Mux), Math.abs(Q.Muy)) * 1.05));
+    const cl = vista === 'X', cn = cl && (on('vNominal') || tema === 'C' || tema === 'P'), M = Math.max(...(cn ? [...RD, ...nominal()] : RD).flatMap(q => q.r.map(v => Math.hypot(v[0], v[1])))), Mt = Math.max(M * 1.01, Math.min(2 * M, Math.max(Math.abs(Q.Mux), Math.abs(Q.Muy)) * 1.05));
     const k = O.space / 100; let lo = D.Pmin, hi = cap;
     if (cl) {   // la nominal, más sitio arriba para la flecha de Pu y abajo para los momentos
-      lo = Math.min(...N.U.flat()); hi = Math.max(...N.U.flat()); CL = { ap: hi, hz: hi - lo };
+      if (cn) { lo = Math.min(...N.U.flat()); hi = Math.max(...N.U.flat()); } CL = { ap: hi, hz: hi - lo };
       if (on('vArrows')) { lo -= CL.hz * 0.14; hi += CL.hz * 0.24; }
     }
     lo = Math.min(lo, Q.Pu); hi = Math.max(hi, Q.Pu);
@@ -1080,14 +1093,14 @@ const V3N = (() => {
       this.cv = document.createElement('canvas'); this.cv.setAttribute('role', 'img'); this.cv.setAttribute('aria-label', DEF[id][0] + ': ' + DEF[id][1]);
       this.pt = document.createElement('div'); this.pt.className = 'pt'; this.pt.hidden = true; this.el.append(this.cv, this.pt);
       c.querySelector('.x').addEventListener('click', () => vista === 'X' ? setView(id === 'K' ? 'col' : 'diag') : setVista(id));
-      this.cam = new T3.OrthographicCamera(-1, 1, 1, -1, -20, 40);
-      const o = this.o = new T3.OrbitControls(this.cam, this.el); o.target.set(0, HH / 2, 0); o.minZoom = 0.2; o.maxZoom = 20; o.screenSpacePanning = true;
+      this.cam = this.co = new T3.OrthographicCamera(-1, 1, 1, -1, -20, 40); if (id === 'X') this.cp = new T3.PerspectiveCamera(45, 1, 0.05, 80);   // cp: la del tema Plotly
+      const o = this.o = new T3.OrbitControls(this.cam, this.el); o.minDistance = 1.9; o.maxDistance = 25; o.target.set(0, HH / 2, 0); o.minZoom = 0.2; o.maxZoom = 20; o.screenSpacePanning = true;
       this.mano();
       o.addEventListener('start', () => { this.pt.hidden = true; if (!panOn) marcaOri(null); });
       o.addEventListener('change', () => {
         if (this.q) return;
         for (const v of visibles()) if (v !== this) {   // los paneles giran y se acercan juntos
-          v.q = true; v.cam.position.copy(this.cam.position); v.o.target.copy(this.o.target); v.cam.zoom = v.z0 * this.cam.zoom / this.z0; v.cam.updateProjectionMatrix(); v.o.update(); v.q = false; v.pide();
+          v.q = true; v.o.target.copy(this.o.target); v.acerca(this.cerca(), this.cam.position.clone().sub(this.o.target).normalize()); v.o.update(); v.q = false; v.pide();
         }
         this.pide();
       });
@@ -1095,20 +1108,26 @@ const V3N = (() => {
       this.el.addEventListener('pointerleave', () => { this.pt.hidden = true; });
       new ResizeObserver(() => this.ajusta()).observe(this.el);
     }
+    // Acercamiento respecto al encuadre inicial: la cámara ortográfica cambia el zoom; la de perspectiva, la distancia
+    lejos(){ return this.cam === this.cp ? 4.91 : 8; }
+    cerca(){ return this.cam === this.cp ? 4.91 / this.cam.position.distanceTo(this.o.target) : this.cam.zoom / this.z0; }
+    acerca(k, d){ const p = this.cam === this.cp; this.cam.position.copy(d).multiplyScalar(this.lejos() / (p ? k : 1)).add(this.o.target); this.cam.zoom = this.z0 * (p ? 1 : k); this.cam.updateProjectionMatrix(); }
     mano(){ const a = panOn ? T3.MOUSE.PAN : T3.MOUSE.ROTATE; this.o.mouseButtons = { LEFT: a, MIDDLE: T3.MOUSE.DOLLY, RIGHT: T3.MOUSE.PAN }; this.o.touches = { ONE: panOn ? T3.TOUCH.PAN : T3.TOUCH.ROTATE, TWO: T3.TOUCH.DOLLY_PAN }; }
     dir(){   // desde el lado de la demanda, para que el corte quede a la vista; la clásica, siempre desde el mismo lado
       const cl = vista === 'X', sx = !cl && Q.Mux < 0 ? -1 : 1, sz = cl || Q.Muy < 0 ? 1 : -1, d = { iso: cl ? [1.55, 0.95, 1.65] : [sx * 1.25, 0.72, sz * 0.72], mx: [0, 1e-4, sz], my: [sx, 1e-4, 0], top: [0, 1, 1e-4] }[ori];
-      this.q = true; this.o.target.set(0, HH / 2, 0); this.cam.position.copy(V(...d).normalize().multiplyScalar(8)).add(this.o.target); this.o.update(); this.q = false;
+      this.q = true; this.o.target.set(0, HH / 2, 0); this.cam.position.copy(V(...d).normalize().multiplyScalar(this.lejos())).add(this.o.target); this.o.update(); this.q = false;
       this.cam.zoom = this.z0; this.ajusta();
     }
     ajusta(){
       const w = this.el.clientWidth, h = this.el.clientHeight; if (!w || !h) return;
-      const c = this.cam, rel = c.zoom / this.z0, k = this.id === 'K' ? 0.6 : 1;   // la columna ocupa menos ancho que la caja del diagrama
-      c.left = -w / 200; c.right = w / 200; c.top = h / 200; c.bottom = -h / 200;
-      const g = c.clone(); g.zoom = 1; g.updateProjectionMatrix(); g.position.copy(c.position).sub(this.o.target).add(V(0, HH / 2, 0)); g.updateMatrixWorld();
-      let ax = 0, ay = 0;
-      for (const x of [-k, k]) for (const y of [0, HH]) for (const z of [-k, k]) { const q = V(x, y, z).project(g); ax = Math.max(ax, Math.abs(q.x) * w / 2); ay = Math.max(ay, Math.abs(q.y) * h / 2); }
+      const c = this.cam, pe = c === this.cp, rel = pe ? 1 : this.cerca(), k = this.id === 'K' ? 0.6 : 1;   // la columna ocupa menos ancho que la caja del diagrama
+      if (pe) c.aspect = w / h; else { c.left = -w / 200; c.right = w / 200; c.top = h / 200; c.bottom = -h / 200; }
+      const g = c.clone(); g.zoom = 1; if (pe) g.clearViewOffset(); g.updateProjectionMatrix(); g.position.copy(c.position).sub(this.o.target).setLength(this.lejos()).add(V(0, HH / 2, 0)); g.updateMatrixWorld();
+      let ax = 0, ay = 0, y0 = 1e9, y1 = -1e9;
+      for (const x of [-k, k]) for (const y of [0, HH]) for (const z of [-k, k]) { const q = V(x, y, z).project(g); ax = Math.max(ax, Math.abs(q.x) * w / 2); ay = Math.max(ay, Math.abs(q.y) * h / 2); y0 = Math.min(y0, q.y * h / 2); y1 = Math.max(y1, q.y * h / 2); }
+      if (pe) ay = (y1 - y0) / 2;   // en perspectiva el frente de la caja baja más de lo que sube el fondo: se recentra al final
       this.z0 = Math.max(0.05, Math.min((w / 2 - Math.min(64, w * 0.15)) / ax, (h / 2 - (ori === 'iso' ? 52 : ori === 'top' ? 74 : 86)) / ay));
+      if (pe) c.setViewOffset(w, h, 0, -(y0 + y1) / 2 * this.z0, w, h);
       c.zoom = this.z0 * rel; c.updateProjectionMatrix(); this.pide();
     }
     pide(){   // un dibujo por cuadro; el temporizador cubre las pestañas en segundo plano, donde no hay cuadros
@@ -1125,9 +1144,13 @@ const V3N = (() => {
       lecturaEn(h.point.x * LM, -h.point.z * LM, h.point.y / HH * (P1 - P0) + P0, nom);
     }
     lab(t, cls = ''){ const e = document.createElement('div'); e.className = 'l ' + cls; e.textContent = t; this.el.append(e); return { e }; }
-    nota(t, q, dy = 27, color){ const L = this.lab(t, 'k'); if (color) L.e.style.borderLeft = '4px solid ' + color; this.K.push([L, q, dy]); }
+    nota(t, q, dy = 27, color){ const L = this.lab(t, 'k'); if (color) { L.e.style.borderLeft = '4px solid ' + color; L.e.style.setProperty('--k', color); } this.K.push([L, q, dy]); }
     armar(){
-      this.ver = ver;
+      this.ver = ver; AM = this.c;
+      if (this.id === 'X') {
+        for (const t in TEMAS) this.c.classList.toggle('t' + t, t === tema); this.c.querySelector('.h span').textContent = TEMAS[tema];
+        const c = tema === 'P' ? this.cp : this.co; if (c !== this.cam) { c.position.copy(this.cam.position); this.cam = this.o.object = c; }
+      }
       this.el.querySelectorAll('.l').forEach(e => e.remove());
       if (this.s) this.s.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
       const s = this.s = new T3.Scene(); this.K = []; this.par = []; this.vn = null;
@@ -1135,18 +1158,21 @@ const V3N = (() => {
       this.c.querySelector('.ley').innerHTML = DEF[this.id][2]();
       if (this.id !== 'K') this.caja(s);
       if (this.id === 'X') this.barra();
-      this['v' + this.id](s); this.pide();
+      this['v' + this.id](s); AM = null; this.pide();
     }
     caja(s){
-      const G = css('--vgrid'), cero = css('--muted'), seg = (a, b, L) => L.flatMap(q => [a(q), b(q)]), gm = GM.map(m => m / LM), z = O.zero;
+      const G = css('--vgrid'), cero = css('--muted'), seg = (a, b, L) => L.flatMap(q => [a(q), b(q)]), pl = this.id === 'X' && tema === 'P', z = O.zero;
+      const gm = (pl ? GM.slice(1, -1) : GM).map(m => m / LM), gp = pl ? GP.slice(1, -1) : GP, raya = (a, b) => tubo([a, b], css('--text'), 0.0045);   // Plotly: sin marco y con los ejes gruesos
       const fondo = (w, h) => { const m = new T3.Mesh(new T3.PlaneGeometry(w, h), velo(G, 0.4)); m.renderOrder = -1; return m; };
       s.add(lin([...seg(q => V(q, 0, -1), q => V(q, 0, 1), gm), ...seg(q => V(-1, 0, q), q => V(1, 0, q), gm)], G, 1, true));
-      if (z) s.add(lin([V(-1, 0.002, 0), V(1, 0.002, 0), V(0, 0.002, -1), V(0, 0.002, 1)], cero, 1, true));
+      if (z && pl) s.add(raya(V(-1, 0.002, 0), V(1, 0.002, 0)), raya(V(0, 0.002, -1), V(0, 0.002, 1)));
+      else if (z) s.add(lin([V(-1, 0.002, 0), V(1, 0.002, 0), V(0, 0.002, -1), V(0, 0.002, 1)], cero, 1, true));
       if (O.bg) { const m = fondo(2, 2); m.rotation.x = -Math.PI / 2; m.position.y = -0.004; s.add(m); }
       for (const sg of [-1, 1]) for (const e of ['x', 'z']) {   // cuatro paredes: solo se ven las del fondo
         const p = (u, y) => e === 'x' ? V(sg, y, u) : V(u, y, sg), g = new T3.Group();
-        g.add(lin([...seg(q => p(q, 0), q => p(q, HH), gm), ...seg(q => p(-1, yP(q)), q => p(1, yP(q)), GP)], G, 1, true));
-        if (z) g.add(lin([p(0, 0), p(0, HH), ...(P0 < 0 && P1 > 0 ? [p(-1, yP(0)), p(1, yP(0))] : [])], cero, 0.7, true));
+        g.add(lin([...seg(q => p(q, 0), q => p(q, HH), gm), ...seg(q => p(-1, yP(q)), q => p(1, yP(q)), gp)], G, 1, true));
+        if (z && pl) { g.add(raya(p(0, 0), p(0, HH))); if (P0 < 0 && P1 > 0) g.add(raya(p(-1, yP(0)), p(1, yP(0)))); }
+        else if (z) g.add(lin([p(0, 0), p(0, HH), ...(P0 < 0 && P1 > 0 ? [p(-1, yP(0)), p(1, yP(0))] : [])], cero, 0.7, true));
         if (O.bg) { const m = fondo(2, HH); if (e === 'x') m.rotation.y = Math.PI / 2; m.position.copy(p(0, HH / 2)); m.position[e] += sg * 0.004; g.add(m); }
         s.add(g); this.par.push([g, e, sg]);
       }
@@ -1242,12 +1268,19 @@ const V3N = (() => {
     // Vista clásica: diseño coloreado por φPn, nominal translúcida, contorno a Pu, demanda y flechas de carga
     vX(s){
       const ap = CL.ap, hz = CL.hz;
-      if (on('vDesign')) {
+      if (tema === 'P') this.plotly(s);
+      else if (on('vDesign') && tema === 'N') this.puntos(s);
+      else if (on('vDesign') && tema === 'F') {   // nueve franjas de color liso con su malla
+        const o = c => mate({ color: K(c), roughness: 0.9 }), n = 9, a = RD[0].P, h = (cap - a) / n;
+        for (let i = 0; i < n; i++) { const S = []; for (let k = 0; k <= 8; k++) { const P = Math.min(cap, a + h * (i + k / 8)); S.push({ P, r: entre(P) }); } s.add(piel(() => '#fff', o(EF[i]), null, S)); }
+        s.add(tapa(UL.r, UL.P, o(EF[n - 1])), lazo(curva(UL.r, cap, 1.003), '#000'));
+        if (on('vWire')) { for (let i = 1; i < 2 * n; i++) { const P = a + h * i / 2; s.add(lazo(curva(entre(P), P, 1.003), '#000', 0.55)); } for (let i = 0; i < NA; i += 4) s.add(lin(RD.map(q => W(q.r[i][0] * 1.003, q.r[i][1] * 1.003, q.P)), '#000', 0.55)); }
+      } else if (on('vDesign')) {
         s.add(piel((f, P) => escala((P - D.Pmin) / (cap - D.Pmin)), mate({ vertexColors: true, roughness: 0.55 })), tapa(UL.r, UL.P, mate({ color: K(escala(1)), roughness: 0.55 })));
         const c = css('--wirec'), op = css('--wirea') * 1.2; this.niveles(s, D.Pmin, cap, c, op); s.add(lazo(curva(UL.r, cap, 1.003), c, Math.min(1, op * 1.6)));
         if (on('vWire')) for (let i = 0; i < NA; i += 6) s.add(lin(RD.map(q => W(q.r[i][0] * 1.003, q.r[i][1] * 1.003, q.P)), c, op));
       }
-      if (on('vNominal')) {   // más opaca hacia el borde, como un cristal: se lee la forma sin tapar el diseño
+      if (on('vNominal') && tema !== 'P') {   // más opaca hacia el borde, como un cristal: se lee la forma sin tapar el diseño
         const m = new T3.ShaderMaterial({ transparent: true, depthWrite: false, side: 2, uniforms: { c: { value: new T3.Color(css('--nom')) } },
           vertexShader: 'varying vec3 n;void main(){n=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
           fragmentShader: 'uniform vec3 c;varying vec3 n;void main(){gl_FragColor=vec4(c,.07+.3*pow(1.-abs(normalize(n).z),2.2));}' });
@@ -1272,9 +1305,44 @@ const V3N = (() => {
       }
       if (Math.abs(Q.Pu) > 1e-9) { const A = W(0, 0, ap + hz * 0.2), B = W(0, 0, ap + hz * 0.02); s.add(flecha(Q.Pu > 0 ? [A, B] : [B, A], AC.P, 0.013)); this.nota('Pu = ' + fF(Q.Pu) + (Q.Pu > 0 ? '' : ' (tracción)'), A, -14, AC.P); }
     }
+    // Como el gráfico original de Plotly: malla por profundidad y ángulo del eje neutro, misma luz y nominal como un velo liso
+    plotly(s){
+      const ks = [...Array(D.NC).keys()].filter(k => k % 3 === 0 || k === D.NC - 1), J = D.NJ;
+      const sup = (X, Y, Z, mat, col) => {
+        const pos = [], cl = [], ix = [];
+        ks.forEach((k, a) => { for (let j = 0; j < J; j++) { const w = W(X[k][j], Y[k][j], Z[k][j]); pos.push(w.x, w.y, w.z); if (col) { const c = new T3.Color(col(Z[k][j])); cl.push(c.r, c.g, c.b); } if (a && j) { const q = a * J + j; ix.push(q - J - 1, q - J, q - 1, q - J, q, q - 1); } } });
+        return new T3.Mesh(geo(pos, col ? cl : null, ix), mat);
+      };
+      if (on('vDesign')) {
+        s.add(sup(D.X, D.Y, D.Z, new T3.ShaderMaterial({ side: 2, ...DESP,
+          vertexShader: 'attribute vec3 color;varying vec3 c,n,v;void main(){c=color;n=normal;v=cameraPosition-position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+          fragmentShader: 'varying vec3 c,n,v;void main(){vec3 N=normalize(n);if(dot(N,v)<0.)N=-N;gl_FragColor=vec4(c*min(1.,.65+.85*max(dot(N,vec3(0.,0.,-1.)),0.)),1.);}' }), z => escala((z - D.Pmin) / (cap - D.Pmin))));
+        if (on('vWire')) {
+          const c = css('--wirec'), op = css('--wirea') * 1.4, p = (k, j) => W(D.X[k][j] * 1.002, D.Y[k][j] * 1.002, D.Z[k][j]);
+          const pj = Math.max(1, Math.round((J - 1) / 36)), pk = Math.max(1, Math.round(ks.length / 18));   // tantas líneas como tenía el original
+          for (let j = 0; j < J; j += pj) s.add(lin(D.X.map((_, k) => p(k, j)), c, op));
+          for (const k of ks.filter((_, i) => i % pk === 0)) s.add(lin(D.X[k].map((_, j) => p(k, j)), c, op));
+        }
+      }
+      if (on('vNominal')) {   // primero solo la profundidad: así se pinta una capa y el tono queda parejo
+        const a = sup(D.NX, D.NY, D.NZ, new T3.MeshBasicMaterial({ side: 2, colorWrite: false, transparent: true })), b = new T3.Mesh(a.geometry, new T3.MeshBasicMaterial({ color: K(css('--nom')), side: 2, transparent: true, opacity: 0.26, depthWrite: false }));
+        a.renderOrder = 5; b.renderOrder = 6; this.vn = b; s.add(a, b);
+      }
+    }
+    puntos(s){
+      const pos = [], cl = [], n = 58, m = 96;
+      for (let j = 0; j <= n; j++) {
+        const P = RD[0].P + (cap - RD[0].P) * j / n, r = entre(P), c = new T3.Color(escala(j / n));
+        for (let i = 0; i < m; i++) { const u = (i + (j % 2) / 2) * NA / m, a = Math.floor(u), t = u - a, p = r[a % NA], q = r[(a + 1) % NA], w = W(p[0] + t * (q[0] - p[0]), p[1] + t * (q[1] - p[1]), P); pos.push(w.x, w.y, w.z); cl.push(c.r, c.g, c.b); }
+      }
+      const g = new T3.BufferGeometry(); g.setAttribute('position', new T3.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new T3.Float32BufferAttribute(cl, 3));
+      s.add(new T3.Points(g, new T3.ShaderMaterial({ uniforms: { t: { value: 2.3 * PR } },   // los de atrás, más apagados
+        vertexShader: 'attribute vec3 color;uniform float t;varying vec3 c;void main(){vec4 q=modelViewMatrix*vec4(position,1.);c=color*clamp(1.+(q.z+7.6)*.55,.22,1.);gl_Position=projectionMatrix*q;gl_PointSize=t;}',
+        fragmentShader: 'varying vec3 c;void main(){if(length(gl_PointCoord-.5)>.5)discard;gl_FragColor=vec4(c,1.);}' })));
+    }
     barra(){   // escala de colores de φPn
-      const H = 200, st = paso((cap - D.Pmin) / 6), y = P => 24 + (cap - P) / (cap - D.Pmin) * H, n = ESC.length;
-      this.c.querySelector('.bar').innerHTML = !on('vDesign') ? '' : `<svg width="66" height="${H + 34}" viewBox="0 0 66 ${H + 34}" aria-hidden="true"><defs><linearGradient id="escP" x1="0" y1="1" x2="0" y2="0">${ESC.map(([t, c]) => `<stop offset="${t}" stop-color="${c}"/>`).join('')}</linearGradient></defs><text class="t" x="0" y="11">φPn (${UO.F.n})</text><rect x="0" y="24" width="11" height="${H}" fill="url(#escP)"/>${mult(D.Pmin, cap, st).map(P => `<line x1="11" x2="15" y1="${y(P)}" y2="${y(P)}" stroke="var(--muted)"/><text x="18" y="${y(P) + 4}">${num(P, dec(st))}</text>`).join('')}</svg>`;
+      const H = 200, st = paso((cap - D.Pmin) / 6), y = P => 24 + (cap - P) / (cap - D.Pmin) * H, S = ESCALAS[tema];
+      this.c.querySelector('.bar').innerHTML = !on('vDesign') ? '' : `<svg width="66" height="${H + 34}" viewBox="0 0 66 ${H + 34}" aria-hidden="true"><defs><linearGradient id="escP" x1="0" y1="1" x2="0" y2="0">${S.map(([t, c]) => `<stop offset="${t}" stop-color="${c}"/>`).join('')}</linearGradient></defs><text class="t" x="0" y="11">φPn (${UO.F.n})</text><rect x="0" y="24" width="11" height="${H}" fill="url(#escP)"/>${mult(D.Pmin, cap, st).map(P => `<line x1="11" x2="15" y1="${y(P)}" y2="${y(P)}" stroke="var(--muted)"/><text x="18" y="${y(P) + 4}">${num(P, dec(st))}</text>`).join('')}</svg>`;
     }
     // Columna de ejemplo con sus cargas, a escala de la sección. +Mux lleva la parte superior hacia +x; +Muy, hacia +y
     vK(s){
@@ -1314,21 +1382,23 @@ const V3N = (() => {
       const px = v => { const q = v.clone().project(c); return [(q.x + 1) / 2 * w, (1 - q.y) / 2 * h]; }, d = c.position.clone().sub(this.o.target).normalize();
       const rt = V(1, 0, 0).applyQuaternion(c.quaternion), up = V(0, 1, 0).applyQuaternion(c.quaternion);
       this.luz.position.copy(d).multiplyScalar(5).addScaledVector(rt, -2.5).addScaledVector(up, 3).add(this.luz.target.position);
-      const pon = (L, x, y, v = true) => { L.e.style.visibility = v ? 'visible' : 'hidden'; L.e.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%)`; }, dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+      const pon = (L, x, y, v = true, a = 0) => { L.e.style.visibility = v ? 'visible' : 'hidden'; L.e.dataset.a = a; L.e.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%)${a ? ` rotate(${a}rad)` : ''}`; }, gira = this.id === 'X' && tema === 'P', dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
       if (this.par.length) {
         this.par.forEach(([o, e, s]) => { o.visible = d[e] * s < -0.02; });
         let bs = null; for (const x of [-1, 1]) for (const z of [-1, 1]) { const q = px(V(x, 0, z)); if (!bs || q[0] < bs[0] - 0.5) bs = [q[0], x, z]; }   // eje vertical en la arista de la izquierda
         const top = px(V(bs[1], HH, bs[2])), ha = dist(px(V(bs[1], 0, bs[2])), top), cada = Math.max(1, Math.ceil(18 * this.pl.length / Math.max(ha, 1)));
+        const alto = ha > 90 && !(gira && d.y > 0.97);   // en planta el eje vertical se ve de punta
         const iv = this.pl.findIndex(([, y]) => Math.abs(y - yP(0)) < 1e-6);
-        this.pl.forEach(([L, y], i) => { const q = px(V(bs[1], y, bs[2])); pon(L, q[0] - L.e.offsetWidth / 2 - 6, q[1], ha > 90 && (i - Math.max(iv, 0)) % cada === 0); });
-        pon(this.tp, Math.max(this.tp.e.offsetWidth / 2 + 4, top[0]), top[1] - 18, ha > 90);
+        this.pl.forEach(([L, y], i) => { const q = px(V(bs[1], y, bs[2])); pon(L, q[0] - L.e.offsetWidth / 2 - 6, q[1], alto && (i - Math.max(iv, 0)) % cada === 0); });
+        pon(this.tp, Math.max(this.tp.e.offsetWidth / 2 + 4, top[0]), top[1] - 18, alto);
         const ya = [];   // números ya puestos: en la esquina común no se enciman
         const eje = (arr, tit, p) => {
           const A = px(p(-1, 1)), B = px(p(1, 1)), L = dist(A, B), i = px(p(0, 0.8)), m = px(p(0, 1)), n = Math.max(L, 1), s = (B[1] - A[1]) * (m[0] - i[0]) - (B[0] - A[0]) * (m[1] - i[1]), g = Math.abs(s) < n ? (B[0] > A[0] ? -1 : 1) : Math.sign(s);
           const ox = g * (B[1] - A[1]) / n, oy = -g * (B[0] - A[0]) / n;   // perpendicular a la arista, hacia fuera
+          const rot = gira ? Math.atan((B[1] - A[1]) / ((B[0] - A[0]) || 1e-9)) : 0;
           const an = Math.max(0, ...arr.map(([l]) => l.e.offsetWidth)), cd = Math.max(1, Math.ceil((an + 14) * arr.length / Math.max(L, 1))), c0 = (arr.length - 1) / 2;
           arr.forEach(([l, q], j) => { const k = px(p(q, 1)), x = k[0] + ox * (6 + an / 2), y = k[1] + oy * 13, v = L > 45 && (j - c0) % cd === 0 && !ya.some(e => Math.abs(e[0] - x) < an + 4 && Math.abs(e[1] - y) < 13); pon(l, x, y, v); if (v) ya.push([x, y]); });
-          const t = tit.e.offsetWidth / 2; pon(tit, Math.max(t + 4, Math.min(w - t - 4, m[0] + ox * (14 + an + t))), m[1] + oy * 34, L > 45);
+          const t = tit.e.offsetWidth / 2; pon(tit, Math.max(t + 4, Math.min(w - t - 4, m[0] + ox * (14 + an + t))), m[1] + oy * (34 + Math.abs(Math.sin(rot)) * 14), L > 45, rot);
         };
         const zc = d.z >= 0 ? 1 : -1, xc = d.x >= -0.001 ? 1 : -1; eje(this.tx, this.nx, (u, k) => V(u, 0, zc * k)); eje(this.ty, this.ny, (u, k) => V(xc * k, 0, u));
       }
@@ -1415,12 +1485,23 @@ const V3N = (() => {
     falla(t){ fallo = true; aviso(t); $('gCarga').textContent = 'La vista 3D no está disponible; los resultados sí.'; }
   };
 })();
+// La nominal se recuerda por tema: Elementos finitos y Nube de puntos empiezan sin ella, para que la figura se vea más grande
+const NOMI = {}, claveNom = () => vista === 'X' ? tema : 'otras';
+function ponNominal(){ const k = claveNom(); $('vNominal').checked = k in NOMI ? NOMI[k] : k !== 'F' && k !== 'N'; $('vWire').disabled = k === 'N'; $('temaSel').value = tema; }
+$('vNominal').addEventListener('change', e => { NOMI[claveNom()] = e.target.checked; });
+function setTema(t){
+  tema = TEMAS[t] ? t : 'C'; ponNominal();
+  try { localStorage.setItem('porticad-biaxial-tema', tema); } catch (e) {}
+  if (D) V3N.dibuja(true);
+}
+$('temaSel').addEventListener('change', e => setTema(e.target.value));
 function setVista(v, first){
-  vista = VISTAS.includes(v) ? v : 'D';
+  vista = VISTAS.includes(v) ? v : 'X';
   const x = vista === 'X';
+  $('temaBox').hidden = !x; ponNominal();
   $('vistaSel').value = vista; $('btnFull').hidden = !document.fullscreenEnabled; $('viewRow').hidden = !x;
   if (first) return;
-  try { localStorage.setItem('porticad-biaxial-vista', vista); } catch (e) {}
+  try { localStorage.setItem('porticad-biaxial-vista2', vista); } catch (e) {}
   if (D) V3N.dibuja(true);
 }
 $('vistaSel').addEventListener('change', e => setVista(e.target.value));
@@ -1435,19 +1516,26 @@ async function guardarImagen(root, nombre){
   const R = root.getBoundingClientRect(), k = 2, cv = document.createElement('canvas'), x = cv.getContext('2d');
   cv.width = Math.round(R.width * k); cv.height = Math.round(R.height * k); x.scale(k, k); x.fillStyle = css('--panel'); x.fillRect(0, 0, R.width, R.height);
   const en = e => { const b = e.getBoundingClientRect(); return [b.left - R.left, b.top - R.top, b.width, b.height]; }, ve = e => e.offsetWidth !== 0 && getComputedStyle(e).visibility !== 'hidden';
+  root.querySelectorAll('.c').forEach(c => {   // fondo de cada panel: depende del tema
+    if (!ve(c)) return; const b = en(c), q = getComputedStyle(c); x.fillStyle = q.backgroundColor;
+    if (c.classList.contains('tF')) { x.fillStyle = x.createLinearGradient(0, b[1], 0, b[1] + b[3]); x.fillStyle.addColorStop(0, q.getPropertyValue('--panel').trim()); x.fillStyle.addColorStop(1, q.getPropertyValue('--f2').trim()); }
+    x.fillRect(...b);
+  });
   root.querySelectorAll('canvas').forEach(c => { if (ve(c) && c.width) x.drawImage(c, ...en(c)); });
   for (const s of root.querySelectorAll('svg')) {
     const b = en(s); if (!b[2]) continue;
     const c = s.cloneNode(true), o = s.querySelectorAll('text'); c.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); c.setAttribute('width', b[2] * k); c.setAttribute('height', b[3] * k);
     c.querySelectorAll('text').forEach((t, i) => { const q = getComputedStyle(o[i]); t.setAttribute('style', `font:${q.fontWeight} ${q.fontSize} system-ui,"Segoe UI",sans-serif;fill:${q.fill}`); });
-    const im = new Image(); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(c).replace(/var\((--[\w-]+)\)/g, (_, v) => css(v)));
+    const im = new Image(); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(c).replace(/var\((--[\w-]+)\)/g, (_, v) => getComputedStyle(s).getPropertyValue(v).trim()));
     try { await im.decode(); x.drawImage(im, ...b); } catch (e) {}
   }
   root.querySelectorAll('.h b,.h span,.ley span,.l').forEach(e => {
     if (!ve(e)) return; const q = getComputedStyle(e), b = en(e), i = e.querySelector('i'); let l = b[0] + parseFloat(q.paddingLeft) + parseFloat(q.borderLeftWidth);
-    if (e.classList.contains('k')) { x.fillStyle = q.backgroundColor; x.fillRect(...b); x.strokeStyle = css('--border'); x.strokeRect(...b); const w = parseFloat(q.borderLeftWidth); if (w > 1) { x.fillStyle = q.borderLeftColor; x.fillRect(b[0], b[1], w, b[3]); } }
+    if (e.classList.contains('k')) { x.fillStyle = q.backgroundColor; x.fillRect(...b); if (parseFloat(q.borderTopWidth)) { x.strokeStyle = q.borderTopColor; x.strokeRect(...b); } const w = parseFloat(q.borderLeftWidth); if (w > 1) { x.fillStyle = q.borderLeftColor; x.fillRect(b[0], b[1], w, b[3]); } }
     if (i) { const c = en(i), s = getComputedStyle(i); if (i.classList.contains('da')) { x.strokeStyle = s.borderTopColor; x.lineWidth = 2; x.setLineDash([5, 3]); x.beginPath(); x.moveTo(c[0], c[1] + 1); x.lineTo(c[0] + c[2], c[1] + 1); x.stroke(); x.setLineDash([]); x.lineWidth = 1; } else { x.fillStyle = s.backgroundColor; x.fillRect(...c); } l = c[0] + c[2] + 6; }
-    x.font = `${q.fontWeight} ${q.fontSize} system-ui,"Segoe UI",sans-serif`; x.fillStyle = q.color; x.textBaseline = 'middle'; x.fillText(e.textContent, l, b[1] + b[3] / 2, R.width - l);
+    x.font = `${q.fontWeight} ${q.fontSize} ${q.fontFamily}`; x.fillStyle = q.color; x.textBaseline = 'middle';
+    if (+e.dataset.a) { x.save(); x.translate(b[0] + b[2] / 2, b[1] + b[3] / 2); x.rotate(+e.dataset.a); x.textAlign = 'center'; x.fillText(e.textContent, 0, 0); x.restore(); return; }
+    x.fillText(e.textContent, l, b[1] + b[3] / 2, R.width - l);
   });
   const u = await new Promise(ok => cv.toBlob(ok, 'image/png')), a = document.createElement('a'); if (!u) return;
   a.href = URL.createObjectURL(u); a.download = nombre + '.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
