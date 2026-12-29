@@ -218,6 +218,12 @@ window.threeReady = ['https://cdn.jsdelivr.net/npm/three@0.128.0/', 'https://unp
   .avisos{flex-basis:100%;margin:0;padding:6px 0 0 18px;border-top:1px solid rgba(255,255,255,.3);font-size:12.5px;line-height:1.5}
   .avisos[hidden]{display:none}
   @media (max-width:700px){.verbar{position:static}}
+  .esb{margin-top:12px;padding-top:10px;border-top:1px solid var(--border)} .rows .selw{width:178px;text-align:left}
+  .esb-dir{margin-top:12px;padding-top:8px;border-top:1px dashed var(--border)} .esb-dir h3{font-size:13px;margin:0 0 8px;color:var(--text)}
+  #esbSi>.rows{margin-top:10px} .esb [hidden]{display:none!important} .btn-pan{margin-top:8px;font-size:12px;padding:5px 10px}
+  .esbt{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums} .esbt th{font-weight:600;color:var(--muted);text-align:right;padding:3px 0 5px 8px} .esbt th:first-child,.esbt td:first-child{text-align:left;white-space:normal;padding-left:0;color:var(--muted)}
+  .esbt td{text-align:right;white-space:nowrap;padding:3px 0 3px 8px;border-top:1px solid var(--border)} .esbt .nc,.esbp .nc{color:var(--bad);font-weight:700;animation:ncBlink 1.2s infinite}
+  .esbp{margin-top:10px;font-size:12.5px;line-height:1.55} .esbp summary{cursor:pointer;font-weight:600;color:var(--accent)} .esbp h4{margin:10px 0 2px;font-size:12.5px} .esbp div{overflow-wrap:anywhere} .esbp small{color:var(--muted)}
   .estnote{color:var(--muted);font-size:12px;line-height:1.4} .estnote b{color:var(--warn)}
   .colcap{font-size:12px;color:var(--muted);line-height:1.5;padding:0 10px 8px}
   .colcap b{font-weight:650}
@@ -281,8 +287,8 @@ window.threeReady = ['https://cdn.jsdelivr.net/npm/three@0.128.0/', 'https://unp
         </section>
         <section class="g-paso" hidden>
           <h2 id="gTit4" tabindex="-1">Cargas últimas</h2>
-          <p>Compresión positiva. Mux flexiona en la dirección horizontal (b) y Muy en la vertical (h). Los momentos deben incluir ya la esbeltez y la excentricidad mínima.</p>
-          <div class="rows" data-campos="Pu Mux Muy"></div>
+          <p>Compresión positiva. Mux flexiona en la dirección horizontal (b) y Muy en la vertical (h). Activa la esbeltez si quieres que la herramienta amplifique los momentos.</p>
+          <div class="rows" data-campos="Pu Mux Muy esbBox"></div>
         </section>
       </div>
       <div class="g-lado"><div id="gSec"></div><div class="g-info" id="gInfo"></div></div>
@@ -388,7 +394,47 @@ window.threeReady = ['https://cdn.jsdelivr.net/npm/three@0.128.0/', 'https://unp
         <label><span>Mux (<span data-u="M">kN·m</span>)</span><input type="number" id="Mux" value="100" step="5"></label>
         <label><span>Muy (<span data-u="M">kN·m</span>)</span><input type="number" id="Muy" value="50" step="5"></label>
       </div>
-      <div class="note"><b>Esbeltez no incluida.</b> Se revisa solo la sección: Mux y Muy deben entrar ya amplificados por segundo orden y con la excentricidad mínima (ACI 318-19, 6.2.5 y 6.6.4).</div>
+      <div class="esb" id="esbBox">
+        <div class="rows"><label class="sw"><span><b>Considerar esbeltez</b></span><input type="checkbox" id="esbOn" role="switch"><span class="track"></span></label></div>
+        <div class="note" id="esbNo"><b>Esbeltez no incluida.</b> Se revisa solo la sección: Mux y Muy deben entrar ya amplificados por segundo orden y con la excentricidad mínima (ACI 318-19, 6.2.5 y 6.6.4).</div>
+        <div id="esbSi" hidden>
+        <div class="note">Escribe Mux y Muy de primer orden, los mayores de los dos extremos (M2). La herramienta los amplifica (ACI 318-19, 6.6.4).</div>
+        <div class="rows">
+          <label title="Desplazamiento lateral del piso. Se considera sin desplazamiento si Q ≤ 0.05 (6.6.4.3).">Pórtico<select id="esbTipo" class="selw"><option value="n">Sin desplazamiento</option><option value="s">Con desplazamiento</option></select></label>
+          <label class="esb-sway esb-swayq">Efecto lateral<select id="dsM" class="selw"><option value="Q">Calcular δs con Q</option><option value="d">Escribir δs</option></select></label>
+          <label>Rigidez (EI)ef<select id="esbEI" class="selw"><option value="b">Con las barras reales</option><option value="a">Simplificada, 0.4 Ec·Ig</option></select></label>
+          <label title="Carga axial última sostenida entre carga axial última total de la misma combinación (6.6.4.4.4)."><span>βdns, carga sostenida</span><input type="number" id="bd" value="0.6" min="0" max="1" step="0.05"></label>
+        </div>
+        <div class="esb-dir" id="esbDx">
+          <h3>Dirección b (Mux)</h3>
+          <div class="rows">
+            <label><span>Longitud libre lu (<span data-u="L">cm</span>)</span><input type="number" id="lux" value="300" min="0"></label>
+            <label title="Factor de longitud efectiva. Sin desplazamiento lateral se permite 1.0 (6.6.4.4.3)."><span>Factor k</span><input type="number" id="kx" value="1" min="0" step="0.05"></label>
+            <label title="Mux es el momento mayor de los dos extremos (M2). Vacío: M1 = M2."><span>M1, extremo menor (<span data-u="M">kN·m</span>)</span><input type="number" id="M1x" min="0" placeholder="= Mux"></label>
+            <label>Curvatura<select id="cvx" class="selw"><option value="S">Simple (C)</option><option value="D">Doble (S)</option><option value="T">Con carga transversal</option></select></label>
+            <label class="esb-sway"><span>δs</span><input type="number" id="dsx" min="1" step="0.05"></label>
+            <label class="esb-swayq"><span>Índice Q del piso</span><input type="number" id="Qx" min="0" max="0.99" step="0.01"></label>
+            <label class="esb-sway esb-swayq" title="Parte de Mux que producen las cargas laterales (M2s). Vacío: todo Mux."><span>Parte lateral de Mux (<span data-u="M">kN·m</span>)</span><input type="number" id="Msx" min="0" placeholder="todo"></label>
+          </div>
+          <button type="button" class="btn-pan" data-pan="x">Obtener k en Pandeo ↗</button>
+          <div class="note" id="notaPanx" hidden></div>
+        </div>
+        <div class="esb-dir" id="esbDy">
+          <h3>Dirección h (Muy)</h3>
+          <div class="rows">
+            <label><span>Longitud libre lu (<span data-u="L">cm</span>)</span><input type="number" id="luy" value="300" min="0"></label>
+            <label title="Factor de longitud efectiva. Sin desplazamiento lateral se permite 1.0 (6.6.4.4.3)."><span>Factor k</span><input type="number" id="ky" value="1" min="0" step="0.05"></label>
+            <label title="Muy es el momento mayor de los dos extremos (M2). Vacío: M1 = M2."><span>M1, extremo menor (<span data-u="M">kN·m</span>)</span><input type="number" id="M1y" min="0" placeholder="= Muy"></label>
+            <label>Curvatura<select id="cvy" class="selw"><option value="S">Simple (C)</option><option value="D">Doble (S)</option><option value="T">Con carga transversal</option></select></label>
+            <label class="esb-sway"><span>δs</span><input type="number" id="dsy" min="1" step="0.05"></label>
+            <label class="esb-swayq"><span>Índice Q del piso</span><input type="number" id="Qy" min="0" max="0.99" step="0.01"></label>
+            <label class="esb-sway esb-swayq" title="Parte de Muy que producen las cargas laterales (M2s). Vacío: todo Muy."><span>Parte lateral de Muy (<span data-u="M">kN·m</span>)</span><input type="number" id="Msy" min="0" placeholder="todo"></label>
+          </div>
+          <button type="button" class="btn-pan" data-pan="y">Obtener k en Pandeo ↗</button>
+          <div class="note" id="notaPany" hidden></div>
+        </div>
+        </div>
+      </div>
       <div class="note">Mx = momento por excentricidad en la dirección horizontal (b); My = en la vertical (h). Al cambiar la unidad, los valores escritos se convierten.</div>
       </div>
       <div class="tabpanel" role="tabpanel" id="tVis" aria-labelledby="tVis-b" hidden>
@@ -455,6 +501,10 @@ window.threeReady = ['https://cdn.jsdelivr.net/npm/three@0.128.0/', 'https://unp
         <label>Longitud y área<select id="uoL" class="usel"></select></label>
       </div>
       <div class="note">Se aplican a la verificación, las gráficas, los cortes y el CSV. Al cambiar la unidad de los datos cambian también estas; aquí puedes elegir otra distinta. ton = tonelada métrica (1000 kgf).</div>
+    </div>
+    <div class="card" id="cardEsb" hidden>
+      <h2>Esbeltez</h2>
+      <div id="esbRes"></div>
     </div>
     <div class="card">
       <h2>Cortes del diagrama</h2>
@@ -662,10 +712,37 @@ function rayCapacity(pts, mx, my){
   }
   return rBest;   // factor sobre (mx,my)
 }
+// ----- Esbeltez: magnificación de momentos (ACI 318-19, 6.2.5 y 6.6.4) -----
+// p en unidades base (m, kN, kN·m, MPa). e: { sway, ei: 'a' | 'b', bd, x, y }; cada dirección: { lu, k, M1, cv, ds, Ms }
+// cv: curvatura S simple, D doble, T con carga transversal. M1 y Ms sin dato (NaN): iguales al momento mayor.
+// Dirección x: canto b, momento Mux. Dirección y: canto h, momento Muy.
+function esbeltez(p, e){
+  const Ec = 4700 * Math.sqrt(p.fc) * 1000, As = Math.PI * p.d * p.d / 4, bars = barLayout(p);   // Ec en kN/m²
+  const eje = (o, d, w, M, i) => {
+    const M2 = Math.abs(M), Pu = p.Pu, r = 0.3 * d, k = e.sway ? Math.max(1, o.k) : o.k;
+    const M1 = isFinite(o.M1) ? Math.abs(o.M1) : M2, rel = o.cv === 'T' || M2 < 1e-9 ? -1 : (o.cv === 'D' ? 1 : -1) * M1 / M2;   // negativa en curvatura simple
+    const lam = k * o.lu / r, lim = e.sway ? 22 : Math.min(40, 34 + 12 * rel), aplica = Pu > 0 && lam > lim;
+    const Ig = w * d ** 3 / 12, Ise = bars.reduce((s, q) => s + As * q[i] * q[i], 0);
+    const EI = (e.ei === 'a' ? 0.4 * Ec * Ig : 0.2 * Ec * Ig + 2e8 * Ise) / (1 + e.bd);
+    // Con desplazamiento lateral, la amplificación a lo largo usa k = 1 (6.6.4.6.4 y 6.6.4.4.3): el lateral ya está en δs
+    const kl = e.sway ? 1 : k, Pc = Math.PI ** 2 * EI / (kl * o.lu) ** 2, Pe = Math.PI ** 2 * Ec * Ig / (k * o.lu) ** 2;
+    const Cm = o.cv === 'T' ? 1 : 0.6 - 0.4 * rel, Mmin = Math.max(0, Pu) * (0.015 + 0.03 * d), q = 1 - Pu / (0.75 * Pc);
+    const Ms = isFinite(o.Ms) ? Math.abs(o.Ms) : M2, ds = e.sway ? Math.max(1, o.ds) : 1, inest = aplica && q <= 1e-9;
+    const Mb = aplica ? M2 + (ds - 1) * Ms : M2, dl = aplica && !inest ? Math.max(1, Cm / q) : 1, dm = aplica && !inest ? Math.max(1, 1 / q) : 1;
+    const A = dl * Mb, rige = aplica && !inest && Mb < Mmin, B = rige ? dm * Mmin : A;   // B: con el momento mínimo (y entonces Cm = 1)
+    const ref = Math.max(M2, aplica ? Mmin : 0);
+    return { d, M2, M1, rel, r, k, kl, lu: o.lu, lam, lim, aplica, Ig, Ise, EI, Pc, Pe, Cm, Mmin, ds, Ms, Mb, dl: rige ? dm : dl, A, B, rige, inest, rel2: ref > 1e-9 ? B / ref : 1, sg: M < 0 ? -1 : 1 };
+  };
+  const x = eje(e.x, p.b, p.h, p.Mux, 0), y = eje(e.y, p.h, p.b, p.Muy, 1);
+  // El momento mínimo se revisa en un eje cada vez, no en los dos a la vez (R6.6.4.5.4)
+  const casos = [[x.B, y.A], [x.A, y.B]].map(c => [c[0] * x.sg, c[1] * y.sg]);
+  return { Ec, x, y, casos, inest: x.inest || y.inest, aplica: x.aplica || y.aplica };
+}
 // ENGINE END
 
 // ===================== INTERFAZ =====================
-const DEFAULTS = { b:60, h:40, rec:4, angStep:10, nH:4, nV:3, d:12, agg:19, fc:21, fy:500, capF:0.80, Pu:1000, Mux:100, Muy:50 };
+const DEFAULTS = { b:60, h:40, rec:4, angStep:10, nH:4, nV:3, d:12, agg:19, fc:21, fy:500, capF:0.80, Pu:1000, Mux:100, Muy:50,
+  esbTipo:'n', dsM:'Q', esbEI:'b', bd:0.6, lux:300, luy:300, kx:1, ky:1, M1x:NaN, M1y:NaN, cvx:'S', cvy:'S', dsx:'', dsy:'', Qx:'', Qy:'', Msx:NaN, Msy:NaN };
 const $ = id => document.getElementById(id);
 const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 let D = null, DF = null, P = null, SL = null,   // D: superficie dibujada; DF: malla de verificación, con ángulo fino
@@ -687,7 +764,7 @@ const UNITS = {
 const pickU = (q, k) => UNITS[q].find(u => u.k === k) || null;
 const UI = { L: pickU('L','cm'), S: pickU('S','MPa'), F: pickU('F','kN'), M: pickU('M','kNm') };   // datos
 const UO = { F: pickU('F','kN'), M: pickU('M','kNm'), L: pickU('L','cm') };                        // resultados
-const FIELD_Q = { b:'L', h:'L', rec:'L', d:'D', agg:'D', fc:'S', fy:'S', Pu:'F', Mux:'M', Muy:'M' };
+const FIELD_Q = { b:'L', h:'L', rec:'L', d:'D', agg:'D', fc:'S', fy:'S', Pu:'F', Mux:'M', Muy:'M', lux:'L', luy:'L', M1x:'M', M1y:'M', Msx:'M', Msy:'M' };
 const BASE = {};   // valor exacto de cada campo en su unidad base (d en mm): cambiar de unidad no acumula redondeos
 const unitF = q => q === 'D' ? (UI.L.k === 'in' ? 25.4 : 1) : UI[q].f;
 const disp = id => +(BASE[id] / unitF(FIELD_Q[id])).toPrecision(6);
@@ -729,7 +806,7 @@ function unitLabels(){
   const big = { kN: 10, ton: 1, kgf: 1000, kip: 1, lbf: 1000 }[UI.F.k];
   const mom = { kNm: 5, tonm: 0.5, kgfm: 500, kgfcm: 50000, kipft: 5, kipin: 50, lbfft: 5000 }[UI.M.k];
   const st = { b: stp, h: stp, rec: inch ? 0.25 : stp / 2, d: inch ? 0.125 : 0.1,
-    fc: { MPa: 0.5, kgfcm2: 10, psi: 500, ksi: 0.5 }[UI.S.k], fy: { MPa: 10, kgfcm2: 100, psi: 1000, ksi: 1 }[UI.S.k], Pu: big, Mux: mom, Muy: mom };
+    fc: { MPa: 0.5, kgfcm2: 10, psi: 500, ksi: 0.5 }[UI.S.k], fy: { MPa: 10, kgfcm2: 100, psi: 1000, ksi: 1 }[UI.S.k], Pu: big, Mux: mom, Muy: mom, M1x: mom, M1y: mom, Msx: mom, Msy: mom, lux: stp * 5, luy: stp * 5 };
   for (const [id, v] of Object.entries(st)) { $(id).step = v; $(id).min = (id === 'Pu' || id === 'Mux' || id === 'Muy') ? '' : 0; }
 }
 const UNIT_SEL = { uiL: [UI,'L'], uiS: [UI,'S'], uiF: [UI,'F'], uiM: [UI,'M'], uoF: [UO,'F'], uoM: [UO,'M'], uoL: [UO,'L'] };
@@ -773,6 +850,32 @@ function readParams(){
     Pu: g('Pu'), Mux: g('Mux'), Muy: g('Muy')
   };
 }
+let ESB = null;   // resultado de la esbeltez, o null si está apagada
+// Datos de esbeltez en m, kN y kN·m, o null si está apagada
+function readEsb(){
+  if (!$('esbOn').checked) return null;
+  const n = id => parseFloat($(id).value), sway = $('esbTipo').value === 's', conQ = $('dsM').value === 'Q';
+  const eje = i => ({ lu: BASE['lu' + i] / 100, k: n('k' + i), M1: BASE['M1' + i], cv: $('cv' + i).value, Q: n('Q' + i), ds: !sway ? 1 : conQ ? 1 / (1 - n('Q' + i)) : n('ds' + i), Ms: sway ? BASE['Ms' + i] : NaN });
+  return { sway, conQ, ei: $('esbEI').value, bd: n('bd'), x: eje('x'), y: eje('y') };
+}
+function errEsb(p, e){
+  if (!(e.bd >= 0 && e.bd <= 1)) return 'Esbeltez: βdns debe estar entre 0 y 1.';
+  for (const [i, t] of [['x', 'b'], ['y', 'h']]) {
+    const o = e[i], en = ` en la dirección ${t}.`, M = Math.abs(p['Mu' + i]);
+    if (!(o.lu > 0)) return 'Esbeltez: escribe la longitud libre lu' + en;
+    if (!(o.k > 0)) return 'Esbeltez: el factor k debe ser mayor que cero' + en;
+    if (Math.abs(o.M1) > M * (1 + 1e-9)) return `Esbeltez: M1 no puede ser mayor que Mu${i}, que es el momento del extremo mayor` + en;
+    if (e.sway && e.conQ && !(o.Q >= 0 && o.Q < 1)) return 'Esbeltez: escribe el índice Q del piso, entre 0 y 1' + en;
+    if (e.sway && !e.conQ && !(o.ds >= 1)) return 'Esbeltez: escribe δs, de 1 en adelante' + en;
+  }
+  return null;
+}
+function esbCampos(){
+  const on = $('esbOn').checked, sway = $('esbTipo').value === 's', q = $('dsM').value === 'Q';
+  $('esbSi').hidden = !on; $('esbNo').hidden = on;
+  document.querySelectorAll('.esb-sway,.esb-swayq').forEach(l => { l.hidden = !(sway && (q ? l.classList.contains('esb-swayq') : l.classList.contains('esb-sway'))); });
+}
+
 function validate(p){
   for (const [k, v] of Object.entries(p)) if (!isFinite(v)) return 'Completa todos los campos con valores numéricos.';
   if (p.nH < 2 || p.nV < 2) return 'Se necesitan al menos 2 barras en cada dirección (nH y nV ≥ 2).';
@@ -795,21 +898,34 @@ function update(){
   $('recNote').textContent = $('useEst').checked
     ? 'Distancia de la cara de la columna al estribo. No incluyas su diámetro: se suma aparte.'
     : 'Distancia de la cara de la columna a la barra longitudinal. El estribo no se toma en cuenta.';
-  const err = validate(p);
+  esbCampos();
+  const eb = readEsb(), err = validate(p) || (eb && errEsb(p, eb));
   const el = $('err');
-  if (err) { el.textContent = err; el.style.display = 'block'; return; }
+  if (err) { el.textContent = err; el.style.display = 'block'; $('verbar').className = 'verbar warn'; $('status').textContent = 'Sin verificar: revisa los datos'; return; }
   el.style.display = 'none';
   P = p;
   estNote();
   D = computeDiagram(p);
   DF = computeDiagram({ ...p, angStep: 2.5 });
+  ESB = eb && { ...eb, ...esbeltez(p, eb), eb };   // en m, kN y kN·m
   toOutput(DF, { ...p });
   toOutput(D, p);   // desde aquí P y D están en las unidades de resultados
   SL = sliceAt(DF, p.Pu);
+  aplicaEsb();
   renderResults();   // primero los números: no dependen del 3D
   renderSection();
   if (GUIA.abierta) { guiaInfo(); precargar3D(); return; }   // con la guía delante solo se prepara el 3D; al cerrarla se dibuja todo
   if (GUIA.cerrando) nextFrame(dibujar); else dibujar();   // al salir de la guía, los números se ven antes que las gráficas
+}
+// Cambia la demanda por la amplificada: de los dos casos de momento mínimo, el que más exige. P.M0 guarda la de primer orden
+function aplicaEsb(){
+  P.M0 = null;
+  if (!ESB || !ESB.aplica || ESB.inest) return;
+  const cs = ESB.casos.map(c => c.map(v => v / UO.M.f)), exige = c => { const m = Math.hypot(...c), r = SL.ok && m > 1e-9 ? rayCapacity(SL.pts, ...c) : null; return r ? 1 / r : m * 1e-9; };
+  const g = exige(cs[1]) > exige(cs[0]) ? 1 : 0, M0 = [P.Mux, P.Muy];
+  ESB.caso = g; ESB.dif = ESB.x.rige || ESB.y.rige;
+  [P.Mux, P.Muy] = cs[g];
+  if (Math.hypot(P.Mux - M0[0], P.Muy - M0[1]) > 1e-6 * (1 + Math.hypot(...M0))) P.M0 = M0;
 }
 function dibujar(){ renderPlot2D(); V3N.dibuja(); }
 function precargar3D(){ if (!V3N.hecho) V3N.dibuja(); }
@@ -1040,9 +1156,16 @@ const V3N = (() => {
       this.tx = ms.map(m => [this.lab(num(m, decM)), m / LM]); this.ty = ms.map(m => [this.lab(num(m, decM)), -m / LM]);
       this.nx = this.lab('φMx (' + UO.M.n + ')', 't'); this.ny = this.lab('φMy (' + UO.M.n + ')', 't');
     }
+    // Demanda de primer orden y lo que añade la esbeltez
+    dem0(s){
+      if (!Q.M0 || !on('vDemand')) return;
+      const a = W(...Q.M0, Q.Pu), t = lin([a, W(Q.Mux, Q.Muy, Q.Pu)], css('--dem'), 1), m = esfera(a, 0.02, css('--muted'));
+      for (const o of [t, m]) { o.material.depthTest = false; o.material.transparent = true; o.renderOrder = 9; }   // se ve aunque quede dentro
+      s.add(t, m); this.nota('Sin esbeltez', a, 14);
+    }
     // Demanda; res: añade lo que falta hasta la capacidad
     dem(s, res){
-      if (!on('vDemand')) return;
+      if (!on('vDemand')) return; this.dem0(s);
       const d = W(Q.Mux, Q.Muy, Q.Pu); s.add(tubo([W(0, 0, Q.Pu), d], css('--ink'), 0.009), esfera(d, 0.032, css(E.ok ? '--ok' : '--bad')));
       if (res && E.f !== null) {
         const x = W(Q.Mux * E.f, Q.Muy * E.f, Q.Pu); if (E.f > 1) s.add(tubo([d, x], css('--muted'), 0.005));
@@ -1087,7 +1210,7 @@ const V3N = (() => {
       this.contorno(s, css('--ink'), 0.006);
       if (on('vDemand')) {
         const d = W(Q.Mux, Q.Muy, Q.Pu), m = esfera(d, 0.032, css(E.ok ? '--ok' : '--bad')); m.material.depthTest = false; m.material.transparent = true; m.renderOrder = 9;   // se ve aunque quede dentro
-        s.add(m); this.nota(E.ok ? 'Demanda (dentro)' : 'Demanda (fuera)', d);
+        this.dem0(s); s.add(m); this.nota(E.ok ? 'Demanda (dentro)' : 'Demanda (fuera)', d);
       }
     }
     vB(s){
@@ -1136,7 +1259,7 @@ const V3N = (() => {
         const v = tubo([a, d], c, 0.008), f = lin([a, d], c, 0.75), m = new T3.Mesh(g, new T3.MeshBasicMaterial({ color: K(c) })), e = new T3.Mesh(g, new T3.MeshBasicMaterial({ color: '#fff' }));
         for (const o of [m, e]) o.position.copy(d); e.scale.setScalar(1.35);   // borde blanco
         [f, e, m].forEach((o, i) => { o.material.depthTest = false; o.material.transparent = true; o.renderOrder = 7 + i; });   // se ve aunque quede dentro
-        s.add(v, f, e, m);
+        this.dem0(s); s.add(v, f, e, m);
       }
       if (!on('vArrows')) return;
       // Orientación de Mu y sus componentes en el piso de la caja (longitud relativa, no a la escala del eje)
@@ -1249,7 +1372,7 @@ const V3N = (() => {
       g += `<text class="t" x="${(l + w - 14) / 2}" y="${h - 4}" text-anchor="middle">${tx}</text><text class="t" x="2" y="10">${ty}</text>`;
       if (nom) g += `<path d="${pa(n)}" fill="none" stroke="var(--muted)" stroke-width="1.3" stroke-dasharray="5 4"/>`;
       g += `<path d="${pa(d)}" fill="var(--c1)" fill-opacity=".12" stroke="var(--c1)" stroke-width="2"/>`;
-      if (dem) g += ln(X(o[0]), Y(o[1]), X(px[0]), Y(px[1]), 'var(--ink)', 'stroke-width="2"') + (c2 ? `<circle cx="${X(c2[0])}" cy="${Y(c2[1])}" r="3.5" fill="var(--c1)"/>` : '') + `<circle cx="${X(px[0])}" cy="${Y(px[1])}" r="5" fill="var(${E.ok ? '--ok' : '--bad'})" stroke="var(--panel)" stroke-width="2"/>`;
+      if (dem) g += ln(X(o[0]), Y(o[1]), X(px[0]), Y(px[1]), 'var(--ink)', 'stroke-width="2"') + (Q.M0 && this.id === 'M' ? `<circle cx="${X(Q.M0[0])}" cy="${Y(Q.M0[1])}" r="4" fill="var(--panel)" stroke="var(--muted)" stroke-width="2"/>` : '') + (c2 ? `<circle cx="${X(c2[0])}" cy="${Y(c2[1])}" r="3.5" fill="var(--c1)"/>` : '') + `<circle cx="${X(px[0])}" cy="${Y(px[1])}" r="5" fill="var(${E.ok ? '--ok' : '--bad'})" stroke="var(--panel)" stroke-width="2"/>`;
       this.el.innerHTML = `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${ty} contra ${tx}">${g}</svg>`;
     }
   }
@@ -1410,6 +1533,7 @@ function pairRanges(){
   return { x: [-m, m], y: [pmin - pad, pmax + pad] };
 }
 // Datos del corte: L curvas, M puntos, A flechas (con su texto); nx, ny: nombre de cada eje en la lectura
+const nDem = () => P.M0 ? 'Demanda con esbeltez' : 'Demanda';
 function cutSpec(key){
   const mu = Math.hypot(P.Mux, P.Muy), L = [], M = [], A = [], zip = c => c.x.map((x, i) => [x, c.z[i]]);
   if (key === 'pu' || key === 'p0') {
@@ -1429,7 +1553,8 @@ function cutSpec(key){
         if (y) A.push({ q: [0, P.Muy], c: AC.My, s: 'Muy', at: [0, P.Muy / 2], d: [P.Mux >= 0 ? -16 : 16, 4] });
         if (x && y) A.push({ q: [P.Mux, P.Muy], c: AC.Mu, s: 'Mu', at: [P.Mux, P.Muy], d: [0, P.Muy >= 0 ? -13 : 22], big: true });
       }
-      M.push({ q: [P.Mux, P.Muy], t: 'dem', n: 'Demanda', nx: 'Mux', ny: 'Muy' });
+      if (P.M0) { L.push({ p: [P.M0, [P.Mux, P.Muy]], t: 'guia' }); M.push({ q: P.M0, t: 'dem0', n: 'Sin esbeltez', nx: 'Mux', ny: 'Muy' }); }
+      M.push({ q: [P.Mux, P.Muy], t: 'dem', n: nDem(), nx: 'Mux', ny: 'Muy' });
     }
     return { L, M, A, ...mm, xt: 'φMx (' + UO.M.n + ')', yt: 'φMy (' + UO.M.n + ')', equal: true };
   }
@@ -1440,13 +1565,15 @@ function cutSpec(key){
     L.push({ p: zip(c), t: 'cap', n: 'Capacidad' });
     const r = SL.ok && mu > 1e-9 ? rayCapacity(SL.pts, ux, uy) : null;
     if (r !== null) M.push({ q: [r, P.Pu], t: 'cap', n: 'Capacidad a Pu', ny: 'Pu' });
-    M.push({ q: [mu, P.Pu], t: 'dem', n: 'Demanda', nx: 'Mu', ny: 'Pu' });
+    if (P.M0) M.push({ q: [P.M0[0] * ux + P.M0[1] * uy, P.Pu], t: 'dem0', n: 'Sin esbeltez (proyección)', nx: 'Mu', ny: 'Pu' });
+    M.push({ q: [mu, P.Pu], t: 'dem', n: nDem(), nx: 'Mu', ny: 'Pu' });
     const mx = Math.max(...c.x.map(Math.abs), mu) * 1.12, y0 = Math.min(...c.z, 0, P.Pu), y1 = Math.max(...c.z, P.Pu), pp = (y1 - y0) * 0.06;
     return { ...o, nx: 'φM', xt: 'φM en dirección θ = ' + (mu > 1e-9 ? Math.atan2(P.Muy, P.Mux) * 180 / Math.PI : 0).toFixed(1) + '° (' + UO.M.n + ')', r: [-mx, mx, y0 - pp, y1 + pp] };
   }
   const st = D.angles[1] - D.angles[0], isX = key === 'mxp', nm = isX ? 'Mx' : 'My', jA = Math.round((isX ? 0 : 90) / st), jB = Math.round((isX ? 180 : 270) / st), d = isX ? P.Mux : P.Muy;
   L.push({ p: zip(meridianNominal(isX ? D.NX : D.NY, jA, jB)), t: 'nom', n: 'Nominal', nx: isX ? 'Mnx' : 'Mny', ny: 'Pn' }, { p: zip(meridianCurve(isX ? D.X : D.Y, jA, jB)), t: 'cap', n: 'Diseño' });
-  M.push({ q: [d, P.Pu], t: 'dem', n: 'Demanda (proyección)', nx: nm + 'u', ny: 'Pu' });
+  if (P.M0) M.push({ q: [P.M0[isX ? 0 : 1], P.Pu], t: 'dem0', n: 'Sin esbeltez (proyección)', nx: nm + 'u', ny: 'Pu' });
+  M.push({ q: [d, P.Pu], t: 'dem', n: nDem() + ' (proyección)', nx: nm + 'u', ny: 'Pu' });
   const q = pairRanges(), mx = Math.max(q.x[1], Math.abs(d) * 1.08);
   return { ...o, nx: 'φ' + nm, xt: 'φ' + nm + ' (' + UO.M.n + ')', r: [-mx, mx, Math.min(q.y[0], P.Pu), Math.max(q.y[1], P.Pu)] };
 }
@@ -1480,7 +1607,7 @@ function svgCorte(el, S, big, v){
   }
   for (const m of S.M) {
     const x = X(m.q[0]), y = Y(m.q[1]), z = 5.5 * k;
-    c += m.t === 'dem' ? `<path d="M${n(x)} ${n(y - z)}L${n(x + z)} ${n(y)}L${n(x)} ${n(y + z)}L${n(x - z)} ${n(y)}Z" fill="var(--dem)" stroke="#fff"/>` : `<circle cx="${n(x)}" cy="${n(y)}" r="${3.8 * k}" fill="var(--cont)" stroke="#fff"/>`;
+    c += m.t === 'dem' ? `<path d="M${n(x)} ${n(y - z)}L${n(x + z)} ${n(y)}L${n(x)} ${n(y + z)}L${n(x - z)} ${n(y)}Z" fill="var(--dem)" stroke="#fff"/>` : m.t === 'dem0' ? `<circle cx="${n(x)}" cy="${n(y)}" r="${4 * k}" fill="var(--panel)" stroke="var(--dem)" stroke-width="2"/>` : `<circle cx="${n(x)}" cy="${n(y)}" r="${3.8 * k}" fill="var(--cont)" stroke="#fff"/>`;
   }
   const id = 'clip_' + el.id;
   el.innerHTML = `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="${S.yt} contra ${S.xt}"><clipPath id="${id}"><rect x="${l}" y="${t}" width="${W}" height="${H}"/></clipPath>${g}<g clip-path="url(#${id})">${c}</g></svg>`;
@@ -1540,7 +1667,7 @@ const BIG = (() => {
       S = s; E = null; tip.hidden = rb.hidden = true;
       if (s.msg) { $('cutLey').innerHTML = ''; el.innerHTML = `<div class="hint" style="padding:20px">${s.msg}</div>`; return; }
       $('cutLey').innerHTML = [...s.L.filter(c => c.n).map(c => c.t === 'cap' ? `<span><i style="background:var(--accent)"></i>${c.n}</span>` : `<span><i class="da" style="border-color:${TRAZO[c.t][0]}"></i>${c.n}</span>`),
-        ...s.M.map(m => `<span><i style="background:var(${m.t === 'dem' ? '--dem' : '--cont'})"></i>${m.n}</span>`)].join('');
+        ...s.M.map(m => `<span><i style="${m.t === 'dem0' ? 'border:2px solid var(--dem);border-radius:50%;box-sizing:border-box' : `background:var(${m.t === 'dem' ? '--dem' : '--cont'})`}"></i>${m.n}</span>`)].join('');
       box.style.maxWidth = s.equal ? '' : Math.round(Math.max(420, box.clientHeight * 1.15)) + 'px';
       E = svgCorte(el, s, true); if (E) E.v0 = E.v;
     }
@@ -1639,7 +1766,7 @@ const AC = { P: '#9b5de5', Mx: '#1f7ae0', My: '#2e9e4f', Mu: '#e5334b' };
 function act(){
   const Mu = Math.hypot(P.Mux, P.Muy), ok = Math.abs(BASE.Pu) > 1e-9;
   return { Mu, ux: Mu > 1e-9 ? P.Mux / Mu : 0, uy: Mu > 1e-9 ? P.Muy / Mu : 0, th: Math.atan2(P.Muy, P.Mux) * 180 / Math.PI,
-    ex: ok ? BASE.Mux / BASE.Pu + 0 : null, ey: ok ? BASE.Muy / BASE.Pu + 0 : null };   // excentricidad en m
+    ex: ok ? P.Mux * UO.M.f / BASE.Pu + 0 : null, ey: ok ? P.Muy * UO.M.f / BASE.Pu + 0 : null };   // excentricidad en m
 }
 function sectionArrows(cx, cy, w, h, s){
   const a = act(), out = [], muted = css('--muted');
@@ -1679,6 +1806,7 @@ function textoColumna(){
   if (a.ex !== null && a.Mu <= 1e-9) cap.push(`${c('P', 'Pu')} = ${fF(P.Pu)}, centrada: sin momentos, la sección trabaja a ${P.Pu > 0 ? 'compresión' : 'tracción'} uniforme.`);
   else if (a.ex !== null) cap.push(`${c('P', 'Pu')} = ${fF(P.Pu)}, aplicada en ex = ${fL(a.ex)}, ey = ${fL(a.ey)}${far ? ' (dibujada más cerca de lo real)' : ''}. Esa excentricidad es la que produce Mux y Muy: no se suman a ella.`);
   else cap.push(a.Mu > 1e-9 ? 'Sin carga axial: solo actúan los momentos.' : 'Sin cargas aplicadas.');
+  if (P.M0) cap.push(`Mux y Muy incluyen la esbeltez. De primer orden eran ${fM(P.M0[0])} y ${fM(P.M0[1])}.`);
   return cap.join('<br>');
 }
 // ---------- Mano (desplazar) / girar / centrar ----------
@@ -1742,7 +1870,55 @@ function avisosNorma(){
   if (p.phiC === 0.75 && n < 6) incumple('r:barras', 'nTot');
   if (estBajo(p)) incumple('r:estribo', 'deSel');
   if (p.phiC === 0.75 && n < 6) out.push(`Con espiral hacen falta al menos 6 barras longitudinales y hay ${nc(n)} (ACI 318-19 10.7.3.1; CDCRD 5.10.8.3).`);
+  return out.concat(avisosEsb());
+}
+function avisosEsb(){
+  const out = []; if (!ESB) return out;
+  for (const [i, t] of [['x', 'b'], ['y', 'h']]) {
+    const o = ESB[i], e = ESB.eb[i];
+    if (!ESB.sway && o.k > 1.0005) { incumple('k' + i); out.push(`k = ${nc(+o.k.toFixed(3))} en la dirección ${t}: un factor mayor que 1 corresponde a una columna que se desplaza lateralmente. Elige el pórtico «Con desplazamiento» (ACI 318-19 6.6.4.4.3).`); }
+    if (ESB.sway && e.k < 1) out.push(`k = ${+e.k.toFixed(3)} en la dirección ${t}: con desplazamiento lateral k no baja de 1, así que se usa 1 (ACI 318-19 6.6.4.4.3).`);
+    if (ESB.sway && ESB.conQ && e.ds > 1.5) { incumple('Q' + i); out.push(`δs = ${nc(e.ds.toFixed(2))} en la dirección ${t}: por encima de 1.5 no vale calcularlo con Q; hace falta ΣPu/ΣPc o un análisis de segundo orden (ACI 318-19 6.6.4.6.2).`); }
+  }
   return out;
+}
+// Tabla y procedimiento de la esbeltez
+function renderEsb(){
+  $('cardEsb').hidden = !ESB; if (!ESB) return;
+  const E = ESB, kf = 1 / UO.F.f, km = 1 / UO.M.f, F = v => fF(v * kf), M = v => fM(v * km), ds = [['x', 'b', 'Mux'], ['y', 'h', 'Muy']], n = (v, d = 2) => fmtN(v, d);
+  const EI = v => n(v * kf, v * kf < 1000 ? 1 : 0) + ' ' + UO.F.n + '·m²', caso = E.caso || 0;
+  const fin = i => E.inest ? null : Math.abs(E.casos[caso][i === 'x' ? 0 : 1]), fila = (l, f) => `<tr><td>${l}</td>${ds.map(d => `<td>${f(E[d[0]], d[0])}</td>`).join('')}</tr>`;
+  const si = f => (o, i) => o.aplica ? f(o, i) : '—';
+  let h = `<table class="esbt"><tr><th></th>${ds.map(d => `<th>Dirección ${d[1]}</th>`).join('')}</tr>` +
+    fila('k·lu/r', o => n(o.lam, 1)) + fila('Límite', o => n(o.lim, 1)) + fila('¿Se considera?', o => o.aplica ? '<b>Sí</b>' : 'No hace falta') +
+    fila('Pc', si(o => o.inest ? nc(F(o.Pc)) : F(o.Pc))) + (E.sway ? fila('δs', si(o => n(o.ds, 3))) : '') + fila('δ', si(o => o.inest ? nc('inestable') : n(o.dl, 3))) +
+    fila('Momento original', o => M(o.M2)) + fila('<b>Momento de diseño</b>', (o, i) => fin(i) === null ? '—' : `<b>${M(fin(i))}</b>`) +
+    fila('2.º / 1.er orden (≤ 1,4)', si(o => o.inest ? '—' : o.rel2 > 1.4 + 1e-9 ? nc(n(o.rel2)) : n(o.rel2))) + '</table>';
+  if (E.dif && !E.inest) h += `<div class="note">El momento mínimo se revisa en un eje cada vez. Gobierna el caso con el mínimo en la dirección ${(caso === 0 ? E.x.rige : !E.y.rige) ? 'b' : 'h'}.</div>`;
+  const paso = ([i, t, m]) => {
+    const o = E[i], L = [];
+    L.push(`r = 0,3 × ${fL(o.d)} = ${fL(o.r)} <small>(6.2.5.2)</small>`);
+    L.push(`k·lu/r = ${n(o.k, 3)} × ${fL(o.lu)} / ${fL(o.r)} = <b>${n(o.lam, 1)}</b>`);
+    L.push(E.sway ? 'Límite con desplazamiento lateral = 22 <small>(6.2.5.1a)</small>' : `Límite = 34 + 12 (M1/M2) = 34 + 12 (${n(o.rel)}) = ${n(34 + 12 * o.rel, 1)}, sin pasar de 40 <small>(6.2.5.1b)</small>`);
+    if (!o.aplica) { L.push(p0 <= 0 ? 'Sin compresión no hay efecto de esbeltez.' : `${n(o.lam, 1)} ≤ ${n(o.lim, 1)}: la esbeltez se puede ignorar y el momento queda igual.`); return `<h4>Dirección ${t} (${m})</h4>` + L.map(x => `<div>${x}</div>`).join(''); }
+    L.push(`Ec = 4700 √f'c = ${n(E.Ec / 1000, 0)} MPa · Ig = ${n(o.Ig * 1e8, 0)} cm⁴` + (E.ei === 'b' ? ` · Ise = ${n(o.Ise * 1e8, 0)} cm⁴` : ''));
+    L.push(`(EI)ef = ${E.ei === 'b' ? '(0,2 Ec Ig + Es Ise)' : '0,4 Ec Ig'} / (1 + ${n(E.bd)}) = ${EI(o.EI)} <small>(6.6.4.4.4${E.ei === 'b' ? 'b' : 'a'})</small>`);
+    L.push(`Pc = π² (EI)ef / (k·lu)² = <b>${F(o.Pc)}</b>${E.sway ? ', con k = 1 a lo largo de la columna' : ''} <small>(6.6.4.4.2)</small>`);
+    L.push(`<small>Carga de Euler con la sección bruta, como en Pandeo: ${F(o.Pe)}. Pc es menor porque descuenta fisuración y carga sostenida.</small>`);
+    if (E.sway) L.push(`${E.conQ ? `δs = 1 / (1 − Q) = 1 / (1 − ${n(E.eb[i].Q, 3)})` : 'δs (dato)'} = ${n(o.ds, 3)} <small>(6.6.4.6.2)</small>; M2 = ${M(o.M2)} + (δs − 1) × ${M(o.Ms)} = ${M(o.Mb)} <small>(6.6.4.6.1; M1 crece en la misma proporción)</small>`);
+    L.push(`M2,mín = Pu (15 mm + 0,03 × ${fL(o.d)}) = ${M(o.Mmin)} <small>(6.6.4.5.4)</small>${o.rige ? ': es mayor que el momento, se revisa con él y Cm = 1' : ''}`);
+    if (!o.rige) L.push(o.Cm === 1 && E.eb[i].cv === 'T' ? 'Cm = 1, por la carga transversal <small>(6.6.4.5.3b)</small>' : `Cm = 0,6 − 0,4 (M1/M2) = ${n(o.Cm, 3)} <small>(6.6.4.5.3a)</small>`);
+    if (o.inest) L.push(`Pu = ${F(p0)} ≥ 0,75 Pc = ${nc(F(0.75 * o.Pc))}: la columna es inestable. Aumenta la sección o reduce lu o k.`);
+    else {
+      L.push(`δ = Cm / (1 − Pu / 0,75 Pc) = ${n((o.rige ? 1 : o.Cm) / (1 - p0 / (0.75 * o.Pc)), 3)}, no menor que 1: <b>${n(o.dl, 3)}</b> <small>(6.6.4.5.2)</small>`);
+      L.push(`Mc = ${n(o.dl, 3)} × ${M(o.rige ? o.Mmin : o.Mb)} = <b>${M(o.B)}</b> <small>(6.6.4.5.1)</small>`);
+      if (o.rige) L.push(`Sin el mínimo, en el otro caso: ${M(o.A)}`);
+      L.push(`Mc / primer orden = ${o.rel2 > 1.4 + 1e-9 ? nc(n(o.rel2)) : n(o.rel2)}, máximo 1,4 <small>(6.2.5.3)</small>`);
+    }
+    return `<h4>Dirección ${t} (${m})</h4>` + L.map(x => `<div>${x}</div>`).join('');
+  };
+  const p0 = P.Pu * UO.F.f, abierto = $('esbRes').querySelector('details')?.open;
+  $('esbRes').innerHTML = h + `<details class="esbp"${abierto ? ' open' : ''}><summary>Ver procedimiento</summary>${ds.map(paso).join('')}<div class="note">Artículos del ACI 318-19. El CDCRD no trae un procedimiento propio de esbeltez para columnas.</div></details>`;
 }
 function renderResults(){
   const Ag = P.b * P.h, Ast = D.nBars * D.As;
@@ -1766,6 +1942,16 @@ function renderResults(){
       msg = `${dcr <= 1 ? 'CUMPLE' : 'NO CUMPLE'} · demanda/capacidad = ${dcr <= 1 ? dcr.toFixed(3) : nc(dcr.toFixed(3))} (φMn = ${fM(Mu * r)} en la dirección de Mu)`;
     }
   }
+  // La esbeltez puede hacer que no cumpla aunque la sección resista
+  if (ESB && P.Pu <= D.capMax + 1e-9) {
+    const f = [['x', 'b'], ['y', 'h']].filter(([i]) => ESB[i].inest || ESB[i].rel2 > 1.4 + 1e-9);
+    if (f.length) {
+      cls = 'bad'; f.forEach(([i]) => incumple('lu' + i, 'e:' + i));
+      const t = f.map(([i, t]) => ESB[i].inest ? `pandeo en la dirección ${t}, Pu ≥ 0.75 Pc = ${nc(fF(0.75 * ESB[i].Pc / UO.F.f))}` : `segundo orden/primer orden = ${nc(ESB[i].rel2.toFixed(2))} en la dirección ${t}, máximo 1.4`).join('; ');
+      msg = `NO CUMPLE · esbeltez: ${t}` + (dc !== null && !ESB.inest ? ` · demanda/capacidad = ${dc <= 1 ? dc.toFixed(3) : nc(dc.toFixed(3))}` : '');
+      if (ESB.inest) dc = null;
+    }
+  }
   RES = { bad: cls === 'bad', dcr: dc };
   const av = avisosNorma(), ul = $('avisos');
   if (av.length && cls === 'ok') { cls = 'warn'; msg = msg.replace('CUMPLE', 'RESISTENCIA CUMPLE, con avisos'); }
@@ -1773,6 +1959,7 @@ function renderResults(){
   ul.innerHTML = av.map(t => `<li>${t}</li>`).join(''); ul.hidden = !av.length;
 
   marcarCampos();
+  renderEsb();
 
   const it = (l, v, k) => `<div class="it"><small>${l}</small><b${FALLAN.has('r:' + k) ? ' class="nc"' : ''}>${v}</b></div>`;
   $('results').innerHTML =
@@ -1802,8 +1989,10 @@ $('capT').addEventListener('change', () => { syncCap(); schedule(); });
 $('dSel').addEventListener('change', () => { syncDiam(); schedule(); });
 ['b','h','rec','angStep','nH','nV','d','agg','fc','fy','capF','Pu','Mux','Muy'].forEach(id => $(id).addEventListener('input', schedule));
 ['vDesign','vNominal','vWire','vSlice','vDemand'].forEach(id => $(id).addEventListener('change', () => { if (D) V3N.dibuja(); }));
+document.querySelectorAll('#esbBox input, #esbBox select').forEach(e => e.addEventListener(e.type === 'number' ? 'input' : 'change', schedule));
+$('esbOn').addEventListener('change', esbCampos);
 $('vArrows').addEventListener('change', () => { if (D) { dibujar(); renderSection(); } });
-$('btnReset').addEventListener('click', () => { for (const [k, v] of Object.entries(DEFAULTS)) { if (k in FIELD_Q) setField(k, v); else $(k).value = v; } setDiamFromValue(DEFAULTS.d); $('useEst').checked = false; $('rowEst').style.display = 'none'; $('deSel').value = '9.525'; $('capT').value = String(DEFAULTS.capF.toFixed(2)); syncCap(); update(); });
+$('btnReset').addEventListener('click', () => { for (const [k, v] of Object.entries(DEFAULTS)) { if (k in FIELD_Q) setField(k, v); else $(k).value = v; } setDiamFromValue(DEFAULTS.d); $('esbOn').checked = false; ['x', 'y'].forEach(i => { $('notaPan' + i).hidden = true; }); $('useEst').checked = false; $('rowEst').style.display = 'none'; $('deSel').value = '9.525'; $('capT').value = String(DEFAULTS.capF.toFixed(2)); syncCap(); update(); });
 $('btnCam').addEventListener('click', centerViews);
 $('btnCsv').addEventListener('click', () => {
   if (!D) return;
@@ -1887,6 +2076,56 @@ $('btnAxReset').addEventListener('click', () => { axWrite(AXDEF); axApply(true);
   if (saved > 0 && saved < tabs.length) select(saved);
 })();
 
+// ---------- Enlace con la herramienta de Pandeo ----------
+// Se abre en otra pestaña con la sección, la longitud y Ec; al volver, deja aquí k y lu por localStorage
+const PAN = { id: Math.random().toString(36).slice(2, 10), clave: 'porticad-pandeo-k', visto: 0, vuelta: false,
+  campos: [...Object.keys(DEFAULTS), 'dSel', 'capT', 'useEst', 'deSel', 'esbOn'] };
+document.querySelectorAll('[data-pan]').forEach(b => b.addEventListener('click', () => {
+  const i = b.dataset.pan, p = readParams(), L = BASE['lu' + i] / 100;
+  if (!(p.b > 0 && p.h > 0 && p.fc > 0 && L > 0)) { $('notaPan' + i).hidden = false; $('notaPan' + i).textContent = 'Completa antes la sección, f\'c y la longitud libre.'; return; }
+  const q = new URLSearchParams({ biaxial: PAN.id, dir: i, b: i === 'x' ? p.h : p.b, h: i === 'x' ? p.b : p.h, L, E: Math.round(4700 * Math.sqrt(p.fc) * 1000) });
+  // Copia de los datos, por si el navegador abre Pandeo en esta misma pestaña o la descarta
+  const c = {}; for (const id of PAN.campos) c[id] = id in FIELD_Q ? BASE[id] : $(id).type === 'checkbox' ? $(id).checked : $(id).value;
+  try { localStorage.setItem('porticad-biaxial-datos', JSON.stringify({ id: PAN.id, c })); } catch (e) {}
+  window.open('/pandeo_columnas/#' + q, '_blank');
+}));
+function recibeK(){
+  let o = null; try { o = JSON.parse(localStorage.getItem(PAN.clave)); } catch (e) {}
+  if (!o || o.id !== PAN.id || !(o.t > PAN.visto) || !['x', 'y'].includes(o.dir) || !(o.K > 0 && o.K < 100) || !(o.L > 0)) return;
+  PAN.visto = o.t; try { localStorage.removeItem(PAN.clave); } catch (e) {}
+  ponK(o); update();
+}
+function ponK(o){
+  $('k' + o.dir).value = +o.K.toFixed(4); setField('lu' + o.dir, o.L * 100);
+  const n = $('notaPan' + o.dir); n.hidden = false;
+  n.textContent = `Recibido de Pandeo: k = ${+o.K.toFixed(4)}.` + (o.K < 0.9995 ? ' Supone apoyos ideales; los nudos reales giran algo. Sin desplazamiento lateral, k = 1 es lo conservador (ACI 318-19 6.6.4.4.3).' : '');
+}
+window.addEventListener('storage', e => { if (e.key === PAN.clave) recibeK(); });
+window.addEventListener('focus', recibeK);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) recibeK(); });
+// Vuelta desde Pandeo en una pestaña nueva: se restauran los datos guardados al salir
+(function(){
+  if (!location.hash.startsWith('#vuelta=')) return;
+  const q = new URLSearchParams(location.hash.slice(1)), o = { dir: q.get('dir'), K: parseFloat(q.get('K')), L: parseFloat(q.get('L')) };
+  history.replaceState(null, '', location.pathname + location.search);
+  let d = null; try { d = JSON.parse(localStorage.getItem('porticad-biaxial-datos')); } catch (e) {}
+  if (!d || !d.c || d.id !== q.get('vuelta') || !['x', 'y'].includes(o.dir) || !(o.K > 0 && o.K < 100) || !(o.L > 0 && o.L < 1000)) return;
+  for (const id of PAN.campos) if (id in d.c) { const v = d.c[id]; if (id in FIELD_Q) setField(id, v === null ? NaN : v); else if ($(id).type === 'checkbox') $(id).checked = v; else $(id).value = v; }
+  $('rowDcustom').style.display = $('dSel').value === 'custom' ? 'flex' : 'none'; $('rowEst').style.display = $('useEst').checked ? 'flex' : 'none'; syncCap();
+  PAN.id = d.id; PAN.vuelta = true; ponK(o);
+  $('tSol-b').click();
+})();
+// Llegada desde Pandeo con una columna rectangular: el canto h de allí es la dirección h de aquí
+(function(){
+  if (!location.hash.startsWith('#pandeo')) return;
+  const q = new URLSearchParams(location.hash.slice(1)), v = k => parseFloat(q.get(k));
+  history.replaceState(null, '', location.pathname + location.search);
+  if (![v('b'), v('h'), v('L'), v('K')].every(x => x > 0 && x < 1000)) return;
+  setField('b', v('b') * 100); setField('h', v('h') * 100); setField('lux', v('L') * 100); setField('luy', v('L') * 100);
+  $('ky').value = +v('K').toFixed(4); $('esbOn').checked = true; $('notaPany').hidden = false;
+  $('notaPany').textContent = `Sección, longitud y k = ${+v('K').toFixed(4)} recibidos de Pandeo. Revisa el refuerzo, las cargas y el k de la dirección b.`;
+})();
+
 // ---------- Guía de datos por pasos ----------
 // Pide los datos en orden mientras el navegador prepara el 3D por detrás, que es lo que tarda
 const SISTEMAS = [
@@ -1910,7 +2149,7 @@ function guiaError(n){
     if (2 * p.rec >= Math.min(p.b, p.h)) return 'El recubrimiento no cabe en la sección.';
   }
   if (n === 2) return validate({ ...p, Pu: 0, Mux: 0, Muy: 0 });
-  if (n === 3) return validate(p);
+  if (n === 3) { const e = readEsb(); return validate(p) || (e && errEsb(p, e)); }
   return null;
 }
 function guiaInfo(){
@@ -1983,7 +2222,7 @@ $('gAuto').addEventListener('change', e => { try { localStorage.setItem('portica
 (function(){
   let v = null; try { v = localStorage.getItem('porticad-biaxial-guia'); } catch (e) {}
   $('gAuto').checked = v !== '0';
-  if (v !== '0') abrirGuia();
+  if (v !== '0' && !PAN.vuelta) abrirGuia();
 })();
 
 function showFatal(msg){ const el = $('err'); el.style.display = 'block'; el.innerHTML = '<b>No se pudieron calcular los resultados.</b> ' + msg; }

@@ -234,6 +234,10 @@
     #sec { max-width: 340px; margin: 0 auto; }
     .plotbox { flex: none; width: 100%; }
   }
+  .puente { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px 16px; border-color: var(--accent); padding: 12px 16px; margin-bottom: 14px; }
+  .puente[hidden] { display: none; } .puente a { color: var(--accent); font-weight: 600; } .puente p { margin: 0; flex: 1 1 320px; line-height: 1.5; }
+  .puente button, .enlace { font: inherit; font-weight: 600; padding: 9px 14px; border-radius: 8px; border: 1px solid var(--accent); background: none; color: inherit; cursor: pointer; }
+  .puente button:disabled { opacity: .5; cursor: default; }
   @media (prefers-reduced-motion: no-preference) {
     .inp, .tab { transition: border-color 0.15s, background-color 0.15s; }
   }
@@ -270,6 +274,10 @@
     <button type="button" id="tema" class="tema" role="switch" aria-checked="false"><span>Modo oscuro</span><span class="pista" aria-hidden="true"></span></button>
   </header>
 
+  <section class="panel puente" id="puente" hidden>
+    <p id="puenteTxt"></p>
+    <button type="button" id="puenteBtn">Usar este K en el diagrama</button>
+  </section>
 
   <main class="layout">
     <form class="panel side" id="datos" autocomplete="off" onsubmit="return false">
@@ -399,6 +407,7 @@
       <div><dt>Esfuerzo crítico σcr</dt><dd id="sSig">—</dd></div>
     </dl>
     <p class="msg" id="msg" role="alert"></p>
+    <p id="aBiaxial" hidden><button type="button" class="enlace" id="aBiaxialBtn">Revisarla como columna de hormigón armado ↗</button></p>
     <p class="note">Pcr elástico lineal (Euler). Compruebe que σcr quede por debajo del límite de proporcionalidad del material; si no, la columna pandea en rango inelástico y Pcr real es menor.</p>
   </section>
 </div>
@@ -948,9 +957,45 @@ if (typeof module !== 'undefined') module.exports = { evaluarMatematica, pandeo,
       if (uni.S !== 'MPa') htmlSig += `<br><small>= ${Number(sigMPa.toPrecision(4)).toLocaleString('en-US')} MPa</small>`;
       $('sSig').innerHTML = htmlSig;
     }
+    pintarPuente(error, g);
     document.body.classList.toggle('obsoleto', !!error && !!estado.res);
     renderTabs();
     dibujar();
+  }
+
+  /* ---------- Enlace con el diagrama de interacción biaxial ----------
+     Si se llega desde allí (#biaxial=…), la barra superior devuelve K y L a esa pestaña por localStorage. */
+  let BIAX = null;
+  function pintarPuente(error, g) {
+    estado.error = error; estado.g = g;
+    $('aBiaxial').hidden = !!BIAX || !!error || g.tipo !== 'rect' || $('hr').checked;
+    if (!BIAX || BIAX.enviado) return;
+    $('puente').hidden = false; $('puenteBtn').disabled = !!error;
+    const K = error ? null : estado.res.modos[0].K;
+    $('puenteTxt').innerHTML = `Vienes del diagrama biaxial, dirección ${BIAX.dir === 'x' ? 'b' : 'h'}. Elige los apoyos en ese plano.` + (K === null ? '' : ` K = <b>${K.toFixed(3)}</b>.`);
+  }
+  $('puenteBtn').addEventListener('click', () => {
+    if (estado.error || !estado.res) return;
+    const K = estado.res.modos[0].K, L = evaluarMatematica($('L').value) * uni.lm;
+    try { localStorage.setItem('porticad-pandeo-k', JSON.stringify({ id: BIAX.id, dir: BIAX.dir, K, L, t: Date.now() })); }
+    catch (e) { $('puenteTxt').textContent = `El navegador no permite pasar el dato. Escribe K = ${K.toFixed(3)} en el diagrama.`; return; }
+    BIAX.enviado = true;
+    $('puenteTxt').innerHTML = `K = <b>${K.toFixed(3)}</b> enviado. Vuelve a la pestaña del diagrama biaxial o <a id="puenteVuelta">ábrelo aquí</a>.`; $('puenteBtn').hidden = true;
+    $('puenteVuelta').href = '/diagrama_interaccion_biaxial/#' + new URLSearchParams({ vuelta: BIAX.id, dir: BIAX.dir, K, L });
+    if (window.opener && !window.opener.closed) window.close();   // solo si el diagrama sigue abierto detrás
+  });
+  $('aBiaxialBtn').addEventListener('click', () => {
+    const v = estado.g.v, q = new URLSearchParams({ b: v.b * uni.lm, h: v.h * uni.lm, L: evaluarMatematica($('L').value) * uni.lm, K: estado.res.modos[0].K });
+    window.open('/diagrama_interaccion_biaxial/#pandeo&' + q, '_blank');
+  });
+  function llegadaBiaxial() {
+    const q = new URLSearchParams(location.hash.slice(1)), v = k => parseFloat(q.get(k));
+    if (!/^[a-z0-9]{1,12}$/.test(q.get('biaxial') || '') || !['x', 'y'].includes(q.get('dir')) || !['b', 'h', 'L', 'E'].every(k => v(k) > 0 && v(k) < 1e9)) return;
+    BIAX = { id: q.get('biaxial'), dir: q.get('dir') };
+    $('tipo').value = 'rect'; $('hr').checked = false;
+    ['b', 'h', 'L'].forEach(k => { $(k).value = fmtNum(v(k) / uni.lm); });
+    $('E').value = fmtNum(eUsuario(v('E')), 7); sincronizarMaterial();
+    cambiarSeccion(); habilitarHuecos(); recalcular();
   }
 
   /* ---------- Selector de modo ---------- */
@@ -1068,7 +1113,7 @@ if (typeof module !== 'undefined') module.exports = { evaluarMatematica, pandeo,
     const ejeSvg = eje ? `<line class="eje" x1="${f1(eje[0])}" y1="${cy}" x2="${f1(eje[1])}" y2="${cy}"/>` : '';
     const leyenda = eje ? `<line class="eje" x1="10" y1="226" x2="38" y2="226"/>${tx(44, 230, 'Eje de flexión (I)', 'start', ' class="lg"')}` : '';
     // La textura de hormigón solo se aplica si el material seleccionado es Concreto
-    const mat = $('mat').value, mader = mat === '1e7' && tipo !== 'perfil', concreto = mat === '2.5e7' && tipo !== 'perfil';
+    const mat = $('mat').value, mader = mat === '1e7' && tipo !== 'perfil', concreto = (mat === '2.5e7' || BIAX) && tipo !== 'perfil';
     forma = forma.replace(/ horm/g, mader ? ' mader' : concreto ? ' horm' : '');
     $('sec').innerHTML = (concreto ? PATRON_HORM : mader ? PATRON_MAD : '') + forma + ejeSvg + cotas + leyenda;
   }
@@ -1239,6 +1284,7 @@ if (typeof module !== 'undefined') module.exports = { evaluarMatematica, pandeo,
   try { guardada = localStorage.getItem('pandeo-unidades'); } catch (e) { /* sin almacenamiento */ }
   if (guardada && UNIDADES[guardada] && guardada !== 'si-m-kn') { $('unidades').value = guardada; cambiarUnidades(guardada); }
   else recalcular();
+  llegadaBiaxial();
 })();
 </script>
 </body>
