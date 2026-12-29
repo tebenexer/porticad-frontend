@@ -91,6 +91,16 @@ window.plotlyReady = new Promise(function(resolve, reject){
   .verbar{position:sticky;top:0;z-index:60;display:flex;align-items:center;gap:8px 28px;flex-wrap:wrap;padding:10px 18px;color:#fff;border-bottom:1px solid rgba(0,0,0,.15);transition:background .25s}
   .verbar.ok{background:#1a7f4b}.verbar.bad{background:#c62828}.verbar.warn{background:#b26a00}
   :root[data-theme="dark"] .verbar.ok{background:#166a3f}:root[data-theme="dark"] .verbar.bad{background:#a82323}:root[data-theme="dark"] .verbar.warn{background:#8f5600}
+  /* Valor que incumple la norma: rojo y parpadeando */
+  @keyframes ncBlink{0%,55%{opacity:1}75%,90%{opacity:.2}100%{opacity:1}}
+  @keyframes ncField{0%,55%{color:var(--bad);border-color:var(--bad);box-shadow:0 0 0 2px var(--bad)}75%,90%{color:transparent;border-color:var(--border);box-shadow:none}100%{color:var(--bad);border-color:var(--bad);box-shadow:0 0 0 2px var(--bad)}}
+  .verbar .nc{display:inline-block;padding:0 6px;border-radius:5px;background:#fff;color:#c62828;font-weight:700;animation:ncBlink 1.2s infinite}
+  .vb-items .it .nc{align-self:flex-start}
+  .estnote b.nc{color:var(--bad);animation:ncBlink 1.2s infinite}
+  .rows input.nc,.rows select.nc{color:var(--bad);border-color:var(--bad);font-weight:700;opacity:1;animation:ncField 1.2s infinite}
+  .rows select.nc option,.rows select.nc optgroup{color:var(--text);font-weight:400}
+  .rows input.nc:focus,.rows select.nc:focus{animation:none}
+  .tab.nc::after{content:"";display:inline-block;width:8px;height:8px;margin-left:5px;border-radius:50%;background:var(--bad);animation:ncBlink 1.2s infinite}
   .vb-main{display:flex;flex-direction:column;line-height:1.2;min-width:260px;max-width:520px}
   .vb-label{font-size:11px;letter-spacing:.07em;text-transform:uppercase;opacity:.8;font-weight:650}
   #status{font-size:16px;font-weight:700}
@@ -1091,12 +1101,14 @@ window.addEventListener('resize', () => { if (modalOpen()) { clearTimeout(rzT); 
 // ---------- Estribo ----------
 const STEEL = '#b5651d';
 const estName = () => $('deSel').selectedOptions[0].textContent.split(' (')[0];
+const estMin = p => p.d * 1000 <= 32.4 ? 9.5 : 12.7;   // mm; CDCRD 5.4.4.13.2 y ACI 318-19, 25.7.2.2
+const estBajo = p => p.de > 0 && p.de * 1000 < estMin(p) - 0.05;
 function estNote(){
   const p = P, eje = fL(ejeBarra(p));
   if (!p.de) { $('estNote').textContent = `Sin estribo: eje de barra a ${eje} de la cara (recubrimiento + Ø/2).`; return; }
-  const min = p.d * 1000 <= 32.4 ? 9.5 : 12.7;   // CDCRD 5.4.4.13.2 y ACI 318-19, 25.7.2.2
+  const min = estMin(p);
   $('estNote').innerHTML = `Con estribo: eje de barra a ${eje} de la cara (recubrimiento + Ø estribo + Ø/2).` +
-    (p.de * 1000 < min - 0.05 ? ` <b>Menor que el mínimo para columnas con esta varilla longitudinal: ${min === 9.5 ? '3/8" (#3)' : '1/2" (#4)'}, CDCRD 5.4.4.13.2.</b>` : '');
+    (estBajo(p) ? ` <b class="nc">Menor que el mínimo para columnas con esta varilla longitudinal: ${min === 9.5 ? '3/8" (#3)' : '1/2" (#4)'}, CDCRD 5.4.4.13.2.</b>` : '');
 }
 $('useEst').addEventListener('change', () => { $('rowEst').style.display = $('useEst').checked ? 'flex' : 'none'; update(); });
 $('deSel').addEventListener('change', () => update());
@@ -1325,15 +1337,35 @@ $('viewTabs').addEventListener('click', e => { const b = e.target.closest('[data
 
 // ---------- Resultados ----------
 // Requisitos de la norma que no dependen de la carga: no cambian la resistencia, solo avisan
+// FALLAN reúne lo que incumple: ids de los campos de entrada y claves 'r:…' de la barra de resultados
+let FALLAN = new Set();
+const nc = v => `<span class="nc">${v}</span>`;
+const incumple = (...k) => k.forEach(x => FALLAN.add(x));
+function marcarCampos(){
+  const tabs = new Set();
+  document.querySelectorAll('.tabpanel .rows input, .tabpanel .rows select').forEach(e => {
+    const on = FALLAN.has(e.id);
+    e.classList.toggle('nc', on);
+    if (on) { e.setAttribute('aria-invalid', 'true'); tabs.add(e.closest('.tabpanel').id + '-b'); }
+    else e.removeAttribute('aria-invalid');
+  });
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('nc', tabs.has(t.id)));
+}
 function avisosNorma(){
   const p = P, out = [], n = D.nBars, rho = n * D.As / (p.b * p.h);
-  if (rho < 0.01 - 1e-9 || rho > 0.08 + 1e-9)
-    out.push(`Cuantía ${(rho * 100).toFixed(2)} %: ${rho < 0.01 ? 'menor que el mínimo de 1 %' : 'mayor que el máximo de 8 %'} (ACI 318-19 10.6.1.1; CDCRD 5.10.7.1). ` +
+  if (rho < 0.01 - 1e-9 || rho > 0.08 + 1e-9) {
+    incumple('r:rho', 'nTot', 'dSel', 'd');
+    out.push(`Cuantía ${nc((rho * 100).toFixed(2) + ' %')}: ${rho < 0.01 ? 'menor que el mínimo de 1 %' : 'mayor que el máximo de 8 %'} (ACI 318-19 10.6.1.1; CDCRD 5.10.7.1). ` +
       (rho < 0.01 ? `Hace falta Ast ≥ ${fA(0.01 * p.b * p.h)}.` : `Ast no debe pasar de ${fA(0.08 * p.b * p.h)}.`));
-  const e = ejeBarra(p), sep = Math.min((p.b - 2 * e) / (p.nH - 1), (p.h - 2 * e) / (p.nV - 1)) - p.d;
+  }
+  const e = ejeBarra(p), sX = (p.b - 2 * e) / (p.nH - 1) - p.d, sY = (p.h - 2 * e) / (p.nV - 1) - p.d, sep = Math.min(sX, sY);
   const min = Math.max(0.040, 1.5 * p.d, 4 / 3 * p.agg);
-  if (sep < min - 1e-9) out.push(`Separación libre entre barras ${fL(sep)}: menor que el mínimo de ${fL(min)} (ACI 318-19 25.2.3; CDCRD 5.4.4.1.3).`);
-  if (p.phiC === 0.75 && n < 6) out.push(`Con espiral hacen falta al menos 6 barras longitudinales y hay ${n} (ACI 318-19 10.7.3.1; CDCRD 5.10.8.3).`);
+  if (sX < min - 1e-9) incumple('nH');
+  if (sY < min - 1e-9) incumple('nV');
+  if (sep < min - 1e-9) out.push(`Separación libre entre barras ${nc(fL(sep))}: menor que el mínimo de ${fL(min)} (ACI 318-19 25.2.3; CDCRD 5.4.4.1.3).`);
+  if (p.phiC === 0.75 && n < 6) incumple('r:barras', 'nTot');
+  if (estBajo(p)) incumple('r:estribo', 'deSel');
+  if (p.phiC === 0.75 && n < 6) out.push(`Con espiral hacen falta al menos 6 barras longitudinales y hay ${nc(n)} (ACI 318-19 10.7.3.1; CDCRD 5.10.8.3).`);
   return out;
 }
 function renderResults(){
@@ -1341,9 +1373,10 @@ function renderResults(){
   const st = $('status');
   let cls, msg;
   const Mu = Math.hypot(P.Mux, P.Muy);
+  FALLAN = new Set();
 
-  if (P.Pu > D.capMax + 1e-9) { cls = 'bad'; msg = `NO CUMPLE · Pu excede φPn,máx = ${fF(D.capMax)}`; }
-  else if (P.Pu < D.Pmin - 1e-9) { cls = 'bad'; msg = `NO CUMPLE · tracción mayor que la capacidad (${fF(D.Pmin)})`; }
+  if (P.Pu > D.capMax + 1e-9) { cls = 'bad'; incumple('Pu', 'r:cap'); msg = `NO CUMPLE · ${nc('Pu')} excede φPn,máx = ${fF(D.capMax)}`; }
+  else if (P.Pu < D.Pmin - 1e-9) { cls = 'bad'; incumple('Pu', 'r:trac'); msg = `NO CUMPLE · ${nc('tracción')} mayor que la capacidad (${fF(D.Pmin)})`; }
   else if (!SL.ok) { cls = 'warn'; msg = 'No se pudo trazar el contorno a este nivel de Pu'; }
   else if (Mu < 1e-9) { cls = 'ok'; msg = `CUMPLE · carga axial pura (Pu ≤ ${fF(D.capMax)})`; }
   else {
@@ -1352,19 +1385,22 @@ function renderResults(){
     else {
       const dcr = 1 / r;
       cls = dcr <= 1 ? 'ok' : 'bad';
-      msg = `${dcr <= 1 ? 'CUMPLE' : 'NO CUMPLE'} · demanda/capacidad = ${dcr.toFixed(3)} (φMn = ${fM(Mu * r)} en la dirección de Mu)`;
+      if (dcr > 1) { if (P.Mux) incumple('Mux'); if (P.Muy) incumple('Muy'); }
+      msg = `${dcr <= 1 ? 'CUMPLE' : 'NO CUMPLE'} · demanda/capacidad = ${dcr <= 1 ? dcr.toFixed(3) : nc(dcr.toFixed(3))} (φMn = ${fM(Mu * r)} en la dirección de Mu)`;
     }
   }
   const av = avisosNorma(), ul = $('avisos');
   if (av.length && cls === 'ok') { cls = 'warn'; msg = msg.replace('CUMPLE', 'RESISTENCIA CUMPLE, con avisos'); }
-  $('verbar').className = 'verbar ' + cls; st.textContent = msg;
+  $('verbar').className = 'verbar ' + cls; st.innerHTML = msg;
   ul.innerHTML = av.map(t => `<li>${t}</li>`).join(''); ul.hidden = !av.length;
 
-  const it = (l, v) => `<div class="it"><small>${l}</small><b>${v}</b></div>`;
+  marcarCampos();
+
+  const it = (l, v, k) => `<div class="it"><small>${l}</small><b${FALLAN.has('r:' + k) ? ' class="nc"' : ''}>${v}</b></div>`;
   $('results').innerHTML =
-    it('Barras', `${D.nBars} Ø${UO.L.k === 'in' ? +(P.d / 0.0254).toFixed(3) + ' in' : +(P.d * 1000).toFixed(2) + ' mm'}`) + (P.de ? it('Estribo', estName()) : '') + it('Eje de barra', fL(ejeBarra(P))) + it('Ast', fA(Ast)) +
-    it('ρ = Ast/Ag', (Ast / Ag * 100).toFixed(2) + ' %') + it('β₁', D.b1.toFixed(3)) + it('εy', D.ety.toFixed(5)) +
-    it('Po', fF(D.Po)) + it('φPn,máx', fF(D.capMax)) + it('Tracción máx. φPn', fF(D.Pmin));
+    it('Barras', `${D.nBars} Ø${UO.L.k === 'in' ? +(P.d / 0.0254).toFixed(3) + ' in' : +(P.d * 1000).toFixed(2) + ' mm'}`, 'barras') + (P.de ? it('Estribo', estName(), 'estribo') : '') + it('Eje de barra', fL(ejeBarra(P))) + it('Ast', fA(Ast)) +
+    it('ρ = Ast/Ag', (Ast / Ag * 100).toFixed(2) + ' %', 'rho') + it('β₁', D.b1.toFixed(3)) + it('εy', D.ety.toFixed(5)) +
+    it('Po', fF(D.Po)) + it('φPn,máx', fF(D.capMax), 'cap') + it('Tracción máx. φPn', fF(D.Pmin), 'trac');
 }
 
 // ---------- Eventos ----------
