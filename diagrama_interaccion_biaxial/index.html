@@ -7,24 +7,7 @@
 <link rel="icon" href="/favicon.png" type="image/png" />
 <link rel="shortcut icon" href="/favicon.png" />
 <script>
-// Carga de Plotly (versión gl3d: 3D + líneas 2D, menos de la mitad que la completa) con CDN alternativos. Si tienes el archivo en tu servidor, pon su ruta primero en la lista.
-window.plotlyReady = new Promise(function(resolve, reject){
-  var urls = [
-    'https://cdn.jsdelivr.net/npm/plotly.js-gl3d-dist-min@2.35.2/plotly-gl3d.min.js',
-    'https://cdnjs.cloudflare.com/ajax/libs/plotly.js/2.35.2/plotly-gl3d.min.js',
-    'https://unpkg.com/plotly.js-gl3d-dist-min@2.35.2/plotly-gl3d.min.js'
-  ], i = 0;
-  (function next(){
-    if (window.Plotly) return resolve();
-    if (i >= urls.length) return reject(new Error('No se pudo cargar Plotly desde ningún CDN'));
-    var s = document.createElement('script');
-    s.src = urls[i++];
-    s.onload = function(){ window.Plotly ? resolve() : next(); };
-    s.onerror = function(){ s.remove(); next(); };
-    document.head.appendChild(s);
-  })();
-});
-// three.js para las vistas técnicas: la librería y su control de cámara, en orden
+// three.js para las vistas 3D: la librería y su control de cámara, en orden
 window.threeReady = ['https://cdn.jsdelivr.net/npm/three@0.128.0/', 'https://unpkg.com/three@0.128.0/'].reduce(function(p, base){
   var carga = function(u){ return new Promise(function(ok, no){ var s = document.createElement('script'); s.src = base + u; s.onload = ok; s.onerror = function(){ s.remove(); no(new Error('No se pudo cargar three.js')); }; document.head.appendChild(s); }); };
   return p.catch(function(){ return (window.THREE ? Promise.resolve() : carga('build/three.min.js')).then(function(){ return carga('examples/js/controls/OrbitControls.js'); }); });
@@ -97,17 +80,18 @@ window.threeReady = ['https://cdn.jsdelivr.net/npm/three@0.128.0/', 'https://unp
   .verbar.ok{background:#1a7f4b}.verbar.bad{background:#c62828}.verbar.warn{background:#b26a00}
   :root[data-theme="dark"] .verbar.ok{background:#166a3f}:root[data-theme="dark"] .verbar.bad{background:#a82323}:root[data-theme="dark"] .verbar.warn{background:#8f5600}
   /* Vistas 3D técnicas (three.js) */
-  :root{--c1:#3568a8;--c2:#d08322;--c3:#1f9c86;--steel:#a9b7c6;--mesh:#5b6b7e;--cut:#dfe7f0;--ink:#18212d;--vgrid:#d5dbe3}
+  :root{--c1:#3568a8;--c2:#d08322;--c3:#1f9c86;--steel:#a9b7c6;--mesh:#5b6b7e;--cut:#dfe7f0;--ink:#18212d;--vgrid:#d5dbe3;--cont:#ff9f1c;--dem:#e5334b;--nom:#2a9d8f}
   :root[data-theme="dark"]{--c1:#3f86d6;--c2:#cc7a28;--c3:#1fa38a;--steel:#62748a;--mesh:#a3b3c6;--cut:#2b3a4c;--ink:#f2f5f9;--vgrid:#2c3746}
   .vistasel{display:flex;align-items:center;gap:8px;flex-direction:row;font-size:13px}
   .vistasel select{width:auto;min-width:190px;font-weight:600;padding:5px 8px}
   .seg{display:flex} .seg button{border-radius:0;margin-left:-1px;padding:4px 10px;font-size:12px;font-weight:600;color:var(--muted)}
   .seg button:first-child{border-radius:8px 0 0 8px;margin:0} .seg button:last-child{border-radius:0 8px 8px 0}
   .seg button.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);position:relative}
-  .viewbar [hidden]{display:none}
+  .viewbar [hidden],.viewbar[hidden]{display:none}
   .viewbar .pills{margin:0}
   #v3n{position:relative;display:grid;gap:1px;background:var(--border);border:1px solid var(--border);border-radius:8px;overflow:hidden;margin-top:8px;height:calc(100vh - 290px);min-height:520px;max-height:900px}
   #v3n[hidden]{display:none} #v3n.n4{min-height:640px;grid-template:1fr 1fr/1fr 1fr} #v3n.f{min-height:600px;grid-template:1fr 1fr/1.5fr 1fr} #v3n.f .c.p3{grid-row:1/3}
+  #v3n.n2{grid-template:1fr/minmax(0,1.45fr) minmax(0,1fr)} #v3n .bar{position:absolute;right:6px;top:50%;transform:translateY(-50%);z-index:4;pointer-events:none} #v3n .bar svg{width:66px;height:auto} #v3n .bar text{font-size:10.5px;fill:var(--muted)} #v3n .bar text.t{fill:var(--text);font-weight:600} #v3n .X .v,#v3n.chico .X .v{right:76px}
   #v3n .c{position:relative;background:var(--panel);overflow:hidden;min-width:0;min-height:0} #v3n .c[hidden]{display:none}
   #v3n .v{position:absolute;inset:0;cursor:grab;touch-action:none} #v3n .v:active{cursor:grabbing} body.pan #v3n .v{cursor:move}
   #v3n canvas,#v3n svg{display:block;width:100%;height:100%}
@@ -121,7 +105,7 @@ window.threeReady = ['https://cdn.jsdelivr.net/npm/three@0.128.0/', 'https://unp
   #v3n .s{position:absolute;inset:54px 8px 30px} #v3n .s text{font-size:11px;fill:var(--muted)} #v3n .s text.t{font-weight:650;fill:var(--text);font-size:12px}
   #v3n .aviso{position:absolute;inset:0;z-index:6;display:flex;align-items:center;justify-content:center;background:var(--panel);color:var(--muted);padding:20px;text-align:center}
   #v3n .aviso[hidden]{display:none}
-  #v3n.chico.n4,#v3n.chico.f{grid-template:none;height:auto;max-height:none} #v3n.chico.n4 .c,#v3n.chico.f .c,#v3n.chico.f .c.p3{height:370px;grid-row:auto}
+  #v3n.chico.n4,#v3n.chico.n2,#v3n.chico.f{grid-template:none;height:auto;max-height:none} #v3n.chico.n4 .c,#v3n.chico.n2 .c,#v3n.chico.f .c,#v3n.chico.f .c.p3{height:370px;grid-row:auto}
   #v3n.chico .v{right:28px}   /* franja libre para desplazar la página con el dedo */
   .v3res{display:none;align-items:center;gap:8px;font-size:13px;color:var(--muted)} .v3res b{font-size:17px;color:var(--text)} .v3res strong{color:#fff;background:#1a7f4b;border-radius:4px;padding:2px 9px;font-size:12px} .v3res.bad strong{background:#c62828}
   #cardVis:fullscreen{background:var(--panel);overflow:auto;border-radius:0} #cardVis:fullscreen #v3n:not(.chico){height:calc(100vh - 70px);max-height:none} #cardVis:fullscreen .v3res{display:flex}
@@ -189,7 +173,6 @@ window.threeReady = ['https://cdn.jsdelivr.net/npm/three@0.128.0/', 'https://unp
   button{font:inherit;font-size:13px;padding:7px 12px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--text);cursor:pointer}
   button:hover{border-color:var(--accent);color:var(--accent)}
   .err{display:none;margin-top:10px;padding:8px 10px;border-radius:8px;background:rgba(198,40,40,.12);color:var(--bad);font-size:13px}
-  #plot3d{width:100%;height:calc(100vh - 275px);min-height:520px;max-height:900px}
   .below{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;margin-top:14px}
   #plot2d{width:100%;height:240px}
   .pills{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px}
@@ -210,7 +193,13 @@ window.threeReady = ['https://cdn.jsdelivr.net/npm/three@0.128.0/', 'https://unp
   .modal-head .pills{margin-bottom:6px}
   @media (max-width:700px){.modal-head{flex-wrap:wrap}.modal-head .pills{order:3;flex-basis:100%}.modal-head .nav{margin-left:0}}
   .modal-title{font-size:17px;font-weight:650;margin:2px 0}
-  #cutBig{flex:1;min-height:0;margin-top:6px}
+  #cutBig{flex:1;min-height:0;width:100%;margin:6px auto 0;display:flex;flex-direction:column;gap:4px}
+  #cutBig .ley{display:flex;flex-wrap:wrap;gap:2px 16px;font-size:12.5px} #cutBig .ley span{display:flex;align-items:center;gap:6px} #cutBig .ley i{width:11px;height:11px;border-radius:2px} #cutBig .ley i.da{height:0;width:18px;border-top:2px dashed;border-radius:0}
+  .cutsvg{position:relative;flex:1;min-height:0} #cutSvg{position:absolute;inset:0;touch-action:none;cursor:crosshair} body.pan #cutSvg{cursor:grab} body.pan #cutSvg:active{cursor:grabbing}
+  #cutSvg svg,#plot2d svg{display:block} #cutSvg text{font-size:12.5px;fill:var(--muted)} #plot2d text{font-size:10px;fill:var(--muted)} #cutSvg text.t{font-size:13.5px;fill:var(--text)} #plot2d text.t{font-size:11px;fill:var(--text)}
+  #cutSvg text.f{font-size:13px;font-weight:650} #plot2d text.f{font-size:10.5px;font-weight:650} text.f{stroke:var(--panel);stroke-width:3px;paint-order:stroke}
+  #cutTip{position:absolute;left:0;top:0;z-index:3;pointer-events:none;background:var(--panel);border:1px solid var(--border);border-radius:6px;padding:5px 9px;font-size:12.5px;line-height:1.45;white-space:nowrap;box-shadow:0 3px 12px rgba(0,0,0,.18)} #cutTip b{display:block} #cutTip[hidden],#cutRb[hidden]{display:none}
+  #cutRb{position:absolute;pointer-events:none;border:1px solid var(--accent);background:rgba(31,111,235,.12)}
   .modal-box{overflow:hidden}
   .viewbar{display:flex;align-items:center;gap:8px;padding:4px 6px 0} .viewbar .pills{margin:0}
   .viewbar{flex-wrap:wrap}
@@ -218,8 +207,6 @@ window.threeReady = ['https://cdn.jsdelivr.net/npm/three@0.128.0/', 'https://unp
   .navb{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;font-size:12px;font-weight:600;color:var(--muted)}
   .navb.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
   .navb:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-  body.pan #plot3d canvas,body.pan #plotCol canvas,body.pan #cutBig .nsewdrag{cursor:grab !important}
-  body.pan #plot3d:active canvas,body.pan #plotCol:active canvas,body.pan #cutBig:active .nsewdrag{cursor:grabbing !important}
   .rows label.sw{cursor:pointer;user-select:none}
   .sw input{position:absolute;opacity:0;pointer-events:none}
   .sw .track{width:42px;height:24px;border-radius:999px;background:var(--border);position:relative;transition:background .2s;flex:none}
@@ -232,23 +219,8 @@ window.threeReady = ['https://cdn.jsdelivr.net/npm/three@0.128.0/', 'https://unp
   .avisos[hidden]{display:none}
   @media (max-width:700px){.verbar{position:static}}
   .estnote{color:var(--muted);font-size:12px;line-height:1.4} .estnote b{color:var(--warn)}
-  .views{display:grid;grid-template-columns:minmax(0,1fr)}
-  .views.both{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr)}
-  .views>[hidden]{display:none}
-  .v3{position:relative;min-width:0}
-  .load3{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:var(--panel);color:var(--text);text-align:center;padding:16px}
-  .load3[hidden]{display:none}
-  .load3 svg{width:104px;height:104px;display:block}
-  .load3 circle{fill:none;stroke-width:8}
-  .load3 .r0{stroke:var(--border)}
-  .load3 .r1{stroke:var(--accent);stroke-linecap:round;transform:rotate(-90deg);transform-origin:50% 50%}
-  .load3 text{fill:var(--text);font-size:22px;font-weight:700;text-anchor:middle;dominant-baseline:central}
-  .load3 b{font-size:15px} .load3 small{color:var(--muted);font-size:12.5px}
-  #colBox{min-width:0;display:flex;flex-direction:column}
-  #plotCol{width:100%;height:calc(100vh - 345px);min-height:400px;max-height:780px}
   .colcap{font-size:12px;color:var(--muted);line-height:1.5;padding:0 10px 8px}
   .colcap b{font-weight:650}
-  @media (max-width:900px){.views.both{grid-template-columns:1fr}}
   #sec,#sec2{margin-bottom:10px} #sec svg,#sec2 svg{width:100%;height:auto;max-height:230px;display:block}
   .kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:13px}
   .kv dt{color:var(--muted)} .kv dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
@@ -464,16 +436,12 @@ window.threeReady = ['https://cdn.jsdelivr.net/npm/three@0.128.0/', 'https://unp
   <!-- Panel central: gráfica -->
   <div class="col col-center">
     <div class="card" id="cardVis" style="padding:8px">
-      <div class="viewbar" id="vistaBar"><label class="vistasel">Vista<select id="vistaSel"><optgroup label="Una vista"><option value="D">Sección abierta</option><option value="A">Sólido por zonas</option><option value="B">Corte a nivel Pu</option><option value="C">Láminas por nivel</option><option value="K">Columna y cargas</option></optgroup><optgroup label="Pantalla partida"><option value="4">4 vistas 3D</option><option value="F">Ficha técnica (3D + cortes)</option></optgroup><optgroup label="Anterior"><option value="X">Vista clásica</option></optgroup></select></label><div class="seg" id="oriSel" role="group" aria-label="Orientación"><button type="button" data-o="iso">Isométrica</button><button type="button" data-o="mx">Frente Mx</button><button type="button" data-o="my">Lado My</button><button type="button" data-o="top">Planta</button></div><div class="v3res" id="v3res"></div><div class="nav" role="group" aria-label="Navegación"><button type="button" class="navb" data-nav="rot" title="Girar">Girar</button><button type="button" class="navb" data-nav="pan" title="Mano: arrastra para desplazar la gráfica"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 12.5V5.8a1.5 1.5 0 0 1 3 0V11M11 11V4.3a1.5 1.5 0 0 1 3 0V11M14 11V5.8a1.5 1.5 0 0 1 3 0V12.5M17 9.3a1.5 1.5 0 0 1 3 0V15a6.5 6.5 0 0 1-6.5 6.5h-1A6.5 6.5 0 0 1 7 18.6l-3.3-5.2a1.5 1.5 0 0 1 2.5-1.7L8 14"/></svg> Mano</button><button type="button" class="navb" data-nav="home" title="Volver a la vista inicial">Centrar</button></div><button type="button" class="navb" id="btnFull">Pantalla completa</button></div>
-      <div class="viewbar"><div class="pills" id="viewTabs" role="group" aria-label="Vista central">
+      <div class="viewbar" id="vistaBar"><label class="vistasel">Vista<select id="vistaSel"><optgroup label="Una vista"><option value="D">Sección abierta</option><option value="A">Sólido por zonas</option><option value="B">Corte a nivel Pu</option><option value="C">Láminas por nivel</option><option value="K">Columna y cargas</option></optgroup><optgroup label="Pantalla partida"><option value="4">4 vistas 3D</option><option value="F">Ficha técnica (3D + cortes)</option></optgroup><optgroup label="Clásica"><option value="X">Vista clásica</option></optgroup></select></label><div class="seg" id="oriSel" role="group" aria-label="Orientación"><button type="button" data-o="iso">Isométrica</button><button type="button" data-o="mx">Frente Mx</button><button type="button" data-o="my">Lado My</button><button type="button" data-o="top">Planta</button></div><div class="v3res" id="v3res"></div><div class="nav" role="group" aria-label="Navegación"><button type="button" class="navb" data-nav="rot" title="Girar">Girar</button><button type="button" class="navb" data-nav="pan" title="Mano: arrastra para desplazar la gráfica"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 12.5V5.8a1.5 1.5 0 0 1 3 0V11M11 11V4.3a1.5 1.5 0 0 1 3 0V11M14 11V5.8a1.5 1.5 0 0 1 3 0V12.5M17 9.3a1.5 1.5 0 0 1 3 0V15a6.5 6.5 0 0 1-6.5 6.5h-1A6.5 6.5 0 0 1 7 18.6l-3.3-5.2a1.5 1.5 0 0 1 2.5-1.7L8 14"/></svg> Mano</button><button type="button" class="navb" data-nav="home" title="Volver a la vista inicial">Centrar</button></div><button type="button" class="navb" id="btnImg" title="Guardar la vista como imagen PNG">Guardar imagen</button><button type="button" class="navb" id="btnFull">Pantalla completa</button></div>
+      <div class="viewbar" id="viewRow"><div class="pills" id="viewTabs" role="group" aria-label="Vista central">
         <button type="button" class="pill" data-view="both">Diagrama y columna</button><button type="button" class="pill" data-view="diag">Solo diagrama</button><button type="button" class="pill" data-view="col">Solo columna</button>
       </div></div>
       <div id="v3n"><div class="aviso" id="v3aviso">Cargando vista 3D…</div></div>
       <div class="colcap" id="v3cap" hidden style="padding-top:8px"></div>
-      <div class="views" id="views">
-        <div class="v3" id="box3d"><div id="plot3d"></div><div class="load3" id="load_plot3d" role="progressbar" aria-label="Cargando vista 3D" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="r0" cx="50" cy="50" r="44"/><circle class="r1" cx="50" cy="50" r="44" pathLength="100" stroke-dasharray="0 100"/><text x="50" y="50">0 %</text></svg><b>Cargando vista 3D…</b><small>Descargando la librería de gráficos</small></div></div>
-        <div id="colBox"><div class="v3"><div id="plotCol"></div><div class="load3" id="load_plotCol" role="progressbar" aria-label="Cargando vista 3D" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="r0" cx="50" cy="50" r="44"/><circle class="r1" cx="50" cy="50" r="44" pathLength="100" stroke-dasharray="0 100"/><text x="50" y="50">0 %</text></svg><b>Cargando vista 3D…</b><small>Descargando la librería de gráficos</small></div></div><div class="colcap" id="colCap"></div></div>
-      </div>
     </div>
   </div>
 
@@ -505,11 +473,12 @@ window.threeReady = ['https://cdn.jsdelivr.net/npm/three@0.128.0/', 'https://unp
     <div class="modal-head">
       <div class="pills" id="modalTabs" role="tablist" aria-label="Cortes"></div>
       <div class="nav" role="group" aria-label="Navegación"><button type="button" class="navb" data-nav="rot" title="Zoom">Zoom</button><button type="button" class="navb" data-nav="pan" title="Mano: arrastra para desplazar la gráfica"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 12.5V5.8a1.5 1.5 0 0 1 3 0V11M11 11V4.3a1.5 1.5 0 0 1 3 0V11M14 11V5.8a1.5 1.5 0 0 1 3 0V12.5M17 9.3a1.5 1.5 0 0 1 3 0V15a6.5 6.5 0 0 1-6.5 6.5h-1A6.5 6.5 0 0 1 7 18.6l-3.3-5.2a1.5 1.5 0 0 1 2.5-1.7L8 14"/></svg> Mano</button><button type="button" class="navb" data-nav="home" title="Volver a la vista inicial">Centrar</button></div>
+      <button type="button" class="navb" id="cutImg">Guardar imagen</button>
       <button type="button" id="cutClose" aria-label="Cerrar">Cerrar ✕</button>
     </div>
     <div class="modal-title" id="modalTitle"></div>
     <div class="cutcap" id="modalCap"></div>
-    <div id="cutBig"></div>
+    <div id="cutBig"><div class="ley" id="cutLey"></div><div class="cutsvg"><div id="cutSvg"></div><div id="cutTip" hidden></div><div id="cutRb" hidden></div></div></div>
   </div>
 </div>
 
@@ -837,77 +806,21 @@ function update(){
   toOutput(DF, { ...p });
   toOutput(D, p);   // desde aquí P y D están en las unidades de resultados
   SL = sliceAt(DF, p.Pu);
-  renderResults();   // primero los números: no dependen de Plotly
+  renderResults();   // primero los números: no dependen del 3D
   renderSection();
   if (GUIA.abierta) { guiaInfo(); precargar3D(); return; }   // con la guía delante solo se prepara el 3D; al cerrarla se dibuja todo
   if (GUIA.cerrando) nextFrame(dibujar); else dibujar();   // al salir de la guía, los números se ven antes que las gráficas
 }
-function dibujar(){ renderPlot2D(); renderPlot3D(); renderColumn(); }
-function precargar3D(){
-  if (vista !== 'X') { if (!V3N.hecho) V3N.dibuja(); return; }
-  if (!FIRST.plot3d.done) renderPlot3D();
-  if (!FIRST.plotCol.done) renderColumn();
-}
+function dibujar(){ renderPlot2D(); V3N.dibuja(); }
+function precargar3D(){ if (!V3N.hecho) V3N.dibuja(); }
 function schedule(){ clearTimeout(timer); timer = setTimeout(update, 120); }
 
-// ---------- Primer dibujo 3D por etapas ----------
-// Lo lento es que el navegador prepare WebGL, no el cálculo. La primera vez se agregan los trazos por grupos y se
-// cede el paso entre uno y otro: la página responde y el porcentaje avanza con etapas terminadas de verdad.
-const FIRST = {
-  plot3d:  { n: 0, step: 0, next: null, done: false, end: gd => bindHover(gd) },
-  plotCol: { n: 0, step: 0, next: null, done: false }
-};
-const STAGES = 4, PCT = [15, 45, 70, 88];   // % al empezar cada etapa, según lo que tarda cada una
-let pumping = false, no3D = false;
-// Con la guía abierta, cada etapa (que ocupa el navegador) espera a una pausa de quien escribe
+// Con la guía abierta, preparar el 3D (que ocupa el navegador) espera a una pausa de quien escribe
 const enPausa = f => nextFrame(() => GUIA.abierta && performance.now() - GUIA.tecla < 500 ? setTimeout(() => enPausa(f), 100) : f());
 const nextFrame = f => document.hidden ? setTimeout(f, 0) : requestAnimationFrame(() => setTimeout(f, 0));
-function progress3(id, pct, txt){
-  const el = $('load_' + id), v = Math.round(pct);
-  el.hidden = v >= 100;
-  el.setAttribute('aria-valuenow', v);
-  el.querySelector('.r1').setAttribute('stroke-dasharray', v + ' 100');
-  el.querySelector('text').textContent = v + ' %';
-  if (txt) el.querySelector('small').textContent = txt;
-  if (vista === 'X' && id === (view === 'col' ? 'plotCol' : 'plot3d')) $('gCarga').textContent = v >= 100 ? 'Vista 3D lista' : `Preparando la vista 3D… ${v} %`;
-}
-function draw3(id, shapes, layout, config){
-  if (no3D) return;
-  const J = FIRST[id];
-  if (J.done) { Plotly.react(id, shapes, layout, config).catch(e => fail3(id, e)); return; }
-  J.next = { shapes, layout, config };   // si cambian los datos a medio dibujar, la etapa siguiente usa los nuevos
-  if (!pumping) { pumping = true; stage3(); }
-}
-function fail3(id, e){
-  FIRST[id].done = true; progress3(id, 100);
-  showFatal('Error al dibujar' + (id === 'plotCol' ? ' la columna' : '') + ': ' + (e && e.message || e));
-}
-function stage3(){
-  const id = Object.keys(FIRST).find(k => !FIRST[k].done && FIRST[k].next && $(k).offsetWidth);   // una vista oculta espera a que la pidan
-  if (!id) { pumping = false; return; }
-  const J = FIRST[id];
-  progress3(id, PCT[J.step], 'Dibujando: etapa ' + (J.step + 1) + ' de ' + STAGES);
-  enPausa(() => {
-    if (!$(id).offsetWidth) { stage3(); return; }
-    const { shapes, layout, config } = J.next, last = J.step >= STAGES - 1;
-    J.n = last ? shapes.length : Math.max(J.n, Math.ceil(shapes.length * CUM[id][J.step]));
-    layout.scene.dragmode = drag3();
-    new Promise(ok => ok(Plotly.react(id, shapes.slice(0, J.n), layout, config))).then(gd => {
-      J.step++;
-      if (last) {
-        J.done = true; J.next = null; progress3(id, 100);
-        if (Math.abs(gd._fullLayout.width - gd.clientWidth) > 1) Plotly.Plots.resize(gd);   // cambió de tamaño mientras se dibujaba
-        if (J.end) J.end(gd);
-      }
-      stage3();
-    }).catch(e => { fail3(id, e); stage3(); });
-  });
-}
-// Fracción de los trazos que lleva cada etapa
-const CUM = { plot3d: [0.05, 0.3, 0.6, 1], plotCol: [0.05, 0.35, 0.7, 1] };
 
 // ---------- Vistas 3D técnicas (three.js) ----------
-// vista: D sección abierta, A zonas, B corte a Pu, C láminas, K columna, 4 pantalla partida, F ficha técnica, X clásica (Plotly)
+// vista: D sección abierta, A zonas, B corte a Pu, C láminas, K columna, 4 pantalla partida, F ficha técnica, X clásica
 const VISTAS = ['D', 'A', 'B', 'C', 'K', '4', 'F', 'X'];
 let vista = 'D', RES = { bad: false, dcr: null };
 try { const v = localStorage.getItem('porticad-biaxial-vista'); if (VISTAS.includes(v)) vista = v; } catch (e) {}
@@ -915,8 +828,10 @@ const V3N = (() => {
   const NA = 144, HH = 2, box = $('v3n');   // NA: direcciones por anillo; HH: alto de la caja en unidades de escena
   let T3 = null, R = null, PR = 1, hecho = false, fallo = false, ori = 'iso', ver = 0;
   let D = null, N = null, RD = [], RN = null, UL = null, cap = 0, E = null, Q = null, O = null, PICK = null;   // D: malla fina (DF) en unidades de resultados
-  let LM = 1, dM = 1, dP = 1, P0 = 0, P1 = 1, GM = [], GP = [], decM = 0, decP = 0;
+  let LM = 1, dM = 1, dP = 1, P0 = 0, P1 = 1, GM = [], GP = [], decM = 0, decP = 0, CL = null;
   const panes = {}, cortes = {};
+  const ESC = [[0, '#2b3a8c'], [0.35, '#2a9d8f'], [0.7, '#e9c46a'], [1, '#e76f51']];   // colores de φPn en la vista clásica
+  const escala = t => { t = Math.max(0, Math.min(1, t)); const i = Math.max(1, ESC.findIndex(e => e[0] >= t)), [a, p] = ESC[i - 1], [b, q] = ESC[i]; return '#' + new T3.Color(p).lerp(new T3.Color(q), (t - a) / (b - a)).getHexString(); };
   const V = (x, y, z) => new T3.Vector3(x, y, z), K = c => new T3.Color(c).convertSRGBToLinear();
   const paso = v => { const e = 10 ** Math.floor(Math.log10(v)); return [1, 2, 2.5, 5, 10].map(x => x * e).find(x => x >= v * (1 - 1e-9)); };
   const mult = (a, b, s) => { const o = []; for (let i = Math.ceil(a / s - 1e-9); i * s <= b + s * 1e-6; i++) o.push(i * s); return o; };
@@ -955,6 +870,7 @@ const V3N = (() => {
     const a = RD[k - 1], b = RD[k], t = Math.max(0, Math.min(1, (P - a.P) / (b.P - a.P)));
     return a.r.map((v, i) => [v[0] + t * (b.r[i][0] - v[0]), v[1] + t * (b.r[i][1] - v[1])]);
   }
+  const nominal = () => RN || (RN = serie(N, Math.min(...N.U.flat()) * 0.999, Math.min(...N.U[N.NC - 1]) * 0.999, 70));
   function preparar(){
     ver++; Q = P; O = axRead();
     if (D !== DF) {
@@ -965,10 +881,15 @@ const V3N = (() => {
       E = { r, n: anillo(N, Q.Pu), f, mn: f === null ? null : Mu * f, Mu };
     }
     E.ok = !RES.bad;
-    const M = Math.max(...RD.flatMap(q => q.r.map(v => Math.hypot(v[0], v[1])))), Mt = Math.max(M * 1.01, Math.min(2 * M, Math.max(Math.abs(Q.Mux), Math.abs(Q.Muy)) * 1.05));
-    const k = O.space / 100, lo = Math.min(D.Pmin, Q.Pu), hi = Math.max(cap, Q.Pu);
+    const cl = vista === 'X', M = Math.max(...(cl ? [...RD, ...nominal()] : RD).flatMap(q => q.r.map(v => Math.hypot(v[0], v[1])))), Mt = Math.max(M * 1.01, Math.min(2 * M, Math.max(Math.abs(Q.Mux), Math.abs(Q.Muy)) * 1.05));
+    const k = O.space / 100; let lo = D.Pmin, hi = cap;
+    if (cl) {   // la nominal, más sitio arriba para la flecha de Pu y abajo para los momentos
+      lo = Math.min(...N.U.flat()); hi = Math.max(...N.U.flat()); CL = { ap: hi, hz: hi - lo };
+      if (on('vArrows')) { lo -= CL.hz * 0.14; hi += CL.hz * 0.24; }
+    }
+    lo = Math.min(lo, Q.Pu); hi = Math.max(hi, Q.Pu);
     dM = paso(Mt / 3); LM = Math.ceil(Mt / (dM / 4)) * dM / 4 * k;
-    dP = paso((hi - lo) / 10); P0 = Math.floor(lo / dP) * dP; P1 = Math.ceil(hi / dP) * dP;
+    dP = paso((hi - lo) / 10); P0 = cl ? lo : Math.floor(lo / dP) * dP; P1 = cl ? hi : Math.ceil(hi / dP) * dP;
     const pc = (P0 + P1) / 2, ph = (P1 - P0) / 2 * k; P0 = pc - ph; P1 = pc + ph;
     const uM = parseFloat(O.stepM), uP = parseFloat(O.stepP);   // paso elegido en la pestaña Ejes, si no llena la caja de líneas
     let gm = dM / 2; if (uM > 0 && 2 * LM / uM <= 60) dM = gm = uM;
@@ -976,8 +897,8 @@ const V3N = (() => {
     const borde = (a, g, b) => [a, ...g.filter(v => v > a + (b - a) * 1e-6 && v < b - (b - a) * 1e-6), b];
     GM = borde(-LM, O.grid ? mult(-LM, LM, gm) : [], LM); GP = borde(P0, O.grid ? mult(P0, P1, dP) : [], P1);
     decM = dec(dM); decP = dec(dP);
-    if (PICK) PICK.geometry.dispose();
-    PICK = piel(() => '#fff', new T3.MeshBasicMaterial({ side: 2 })); PICK.updateMatrixWorld();
+    if (PICK) PICK.children.forEach(m => m.geometry.dispose());
+    const pm = new T3.MeshBasicMaterial({ side: 2 }); PICK = new T3.Group(); PICK.add(piel(() => '#fff', pm), tapa(UL.r, UL.P, pm)); PICK.updateMatrixWorld();
   }
   const yP = P => (P - P0) / (P1 - P0) * HH, W = (x, y, P) => V(x / LM, yP(P), -y / LM);
   const curva = (r, P, k = 1) => r.map(v => W(v[0] * k, v[1] * k, P)), on = id => $(id).checked;
@@ -990,8 +911,8 @@ const V3N = (() => {
   }
   const lin = (pts, c, op = 1, seg) => new (seg ? T3.LineSegments : T3.Line)(new T3.BufferGeometry().setFromPoints(pts), new T3.LineBasicMaterial({ color: K(c), transparent: op < 1, opacity: op }));
   const lazo = (pts, c, op) => lin([...pts, pts[0]], c, op);
-  function tubo(pts, c, r, cerr){
-    const g = new T3.Group(), m = new T3.MeshBasicMaterial({ color: K(c) }), q = cerr ? [...pts, pts[0]] : pts;
+  function tubo(pts, c, r, cerr, mat){
+    const g = new T3.Group(), m = mat || new T3.MeshBasicMaterial({ color: K(c) }), q = cerr ? [...pts, pts[0]] : pts;
     for (let i = 0; i < q.length - 1; i++) {
       const d = q[i + 1].clone().sub(q[i]), L = d.length(); if (L < 1e-5) continue;
       const t = new T3.Mesh(new T3.CylinderGeometry(r, r, L, 8, 1), m);
@@ -1006,10 +927,10 @@ const V3N = (() => {
   }
   function esfera(q, r, c){ const m = new T3.Mesh(new T3.SphereGeometry(r, 28, 20), new T3.MeshBasicMaterial({ color: K(c) })); m.position.copy(q); return m; }
   const fuera = (i, om) => om && (i - om[0] + NA) % NA < om[1];   // om: [inicio, tramos] que no se dibujan
-  function piel(col, mat, om){
+  function piel(col, mat, om, S = RD){
     const pos = [], cl = [], ix = [], cc = {};
-    RD.forEach(q => q.r.forEach(v => { const w = W(v[0], v[1], q.P), k = col(v[2]), c = cc[k] || (cc[k] = K(k)); pos.push(w.x, w.y, w.z); cl.push(c.r, c.g, c.b); }));
-    for (let k = 0; k < RD.length - 1; k++) for (let i = 0; i < NA; i++) { if (fuera(i, om)) continue; const a = k * NA + i, b = k * NA + (i + 1) % NA; ix.push(a, b, a + NA, b, b + NA, a + NA); }
+    S.forEach(q => q.r.forEach(v => { const w = W(v[0], v[1], q.P), k = col(v[2], q.P), c = cc[k] || (cc[k] = K(k)); pos.push(w.x, w.y, w.z); cl.push(c.r, c.g, c.b); }));
+    for (let k = 0; k < S.length - 1; k++) for (let i = 0; i < NA; i++) { if (fuera(i, om)) continue; const a = k * NA + i, b = k * NA + (i + 1) % NA; ix.push(a, b, a + NA, b, b + NA, a + NA); }
     return new T3.Mesh(geo(pos, cl, ix), mat);
   }
   function tapa(r, P, mat, om){
@@ -1028,6 +949,7 @@ const V3N = (() => {
     A: ['Sólido por zonas', 'Color según el modo de falla; curvas a φPn constante', () => li('--c1', 'Compresión, φ = ' + P.phiC.toFixed(2)) + li('--c2', 'Transición') + li('--c3', 'Tracción, φ = 0.90')],
     B: ['Corte a nivel Pu', 'Sólido abierto en la carga axial última', () => li('--c1', 'Capacidad φMn') + li('--ink', 'Demanda Mu', 'li') + li('--muted', 'Reserva', 'li')],
     C: ['Láminas por nivel', 'Contornos φMx–φMy a cada nivel de φPn', () => li('--c1', 'Nivel Pu') + li('--c1', 'Otros niveles', 'li') + (on('vNominal') ? li('', 'Nominal a Pu', 'da') : '')],
+    X: ['Vista clásica', 'Superficie de diseño coloreada por φPn, dentro de la nominal', () => (on('vNominal') ? li('--nom', 'Nominal (sin φ)') : '') + (on('vSlice') ? li('--cont', 'Contorno a Pu', 'li') : '') + (on('vDemand') ? li('--dem', 'Demanda') : '')],
     K: ['Columna y cargas', 'Cargas últimas sobre la columna', () => li('--c2', 'Zona más comprimida')]
   };
 
@@ -1036,12 +958,12 @@ const V3N = (() => {
   class Panel {
     constructor(id){
       this.id = id; this.ver = -1; this.z0 = 1; this.L = []; this.K = [];
-      const c = this.c = document.createElement('div'); c.className = 'c p3'; c.hidden = true;
-      c.innerHTML = `<div class="h"><b>${DEF[id][0]}</b><span>${DEF[id][1]}</span></div><button type="button" class="x">Ampliar</button><div class="v"></div><div class="ley"></div>`;
+      const c = this.c = document.createElement('div'); c.className = 'c p3 ' + id; c.hidden = true;
+      c.innerHTML = `<div class="h"><b>${DEF[id][0]}</b><span>${DEF[id][1]}</span></div><button type="button" class="x">Ampliar</button><div class="v"></div>${id === 'X' ? '<div class="bar"></div>' : ''}<div class="ley"></div>`;
       box.append(c); this.el = c.querySelector('.v');
       this.cv = document.createElement('canvas'); this.cv.setAttribute('role', 'img'); this.cv.setAttribute('aria-label', DEF[id][0] + ': ' + DEF[id][1]);
       this.pt = document.createElement('div'); this.pt.className = 'pt'; this.pt.hidden = true; this.el.append(this.cv, this.pt);
-      c.querySelector('.x').addEventListener('click', () => setVista(id));
+      c.querySelector('.x').addEventListener('click', () => vista === 'X' ? setView(id === 'K' ? 'col' : 'diag') : setVista(id));
       this.cam = new T3.OrthographicCamera(-1, 1, 1, -1, -20, 40);
       const o = this.o = new T3.OrbitControls(this.cam, this.el); o.target.set(0, HH / 2, 0); o.minZoom = 0.2; o.maxZoom = 20; o.screenSpacePanning = true;
       this.mano();
@@ -1058,8 +980,8 @@ const V3N = (() => {
       new ResizeObserver(() => this.ajusta()).observe(this.el);
     }
     mano(){ const a = panOn ? T3.MOUSE.PAN : T3.MOUSE.ROTATE; this.o.mouseButtons = { LEFT: a, MIDDLE: T3.MOUSE.DOLLY, RIGHT: T3.MOUSE.PAN }; this.o.touches = { ONE: panOn ? T3.TOUCH.PAN : T3.TOUCH.ROTATE, TWO: T3.TOUCH.DOLLY_PAN }; }
-    dir(){   // siempre desde el lado de la demanda, para que el corte quede a la vista
-      const sx = Q.Mux < 0 ? -1 : 1, sz = Q.Muy < 0 ? 1 : -1, d = { iso: [sx * 1.25, 0.72, sz * 0.72], mx: [0, 1e-4, sz], my: [sx, 1e-4, 0], top: [0, 1, 1e-4] }[ori];
+    dir(){   // desde el lado de la demanda, para que el corte quede a la vista; la clásica, siempre desde el mismo lado
+      const cl = vista === 'X', sx = !cl && Q.Mux < 0 ? -1 : 1, sz = cl || Q.Muy < 0 ? 1 : -1, d = { iso: cl ? [1.55, 0.95, 1.65] : [sx * 1.25, 0.72, sz * 0.72], mx: [0, 1e-4, sz], my: [sx, 1e-4, 0], top: [0, 1, 1e-4] }[ori];
       this.q = true; this.o.target.set(0, HH / 2, 0); this.cam.position.copy(V(...d).normalize().multiplyScalar(8)).add(this.o.target); this.o.update(); this.q = false;
       this.cam.zoom = this.z0; this.ajusta();
     }
@@ -1070,7 +992,7 @@ const V3N = (() => {
       const g = c.clone(); g.zoom = 1; g.updateProjectionMatrix(); g.position.copy(c.position).sub(this.o.target).add(V(0, HH / 2, 0)); g.updateMatrixWorld();
       let ax = 0, ay = 0;
       for (const x of [-k, k]) for (const y of [0, HH]) for (const z of [-k, k]) { const q = V(x, y, z).project(g); ax = Math.max(ax, Math.abs(q.x) * w / 2); ay = Math.max(ay, Math.abs(q.y) * h / 2); }
-      this.z0 = Math.max(0.05, Math.min((w / 2 - 64) / ax, (h / 2 - (ori === 'iso' ? 52 : ori === 'top' ? 74 : 86)) / ay));
+      this.z0 = Math.max(0.05, Math.min((w / 2 - Math.min(64, w * 0.15)) / ax, (h / 2 - (ori === 'iso' ? 52 : ori === 'top' ? 74 : 86)) / ay));
       c.zoom = this.z0 * rel; c.updateProjectionMatrix(); this.pide();
     }
     pide(){   // un dibujo por cuadro; el temporizador cubre las pestañas en segundo plano, donde no hay cuadros
@@ -1081,10 +1003,10 @@ const V3N = (() => {
       if (e.buttons || this.id === 'K' || !PICK) { this.pt.hidden = true; return; }
       const b = this.el.getBoundingClientRect(), r = new T3.Raycaster();
       r.setFromCamera({ x: (e.clientX - b.left) / b.width * 2 - 1, y: 1 - (e.clientY - b.top) / b.height * 2 }, this.cam);
-      const h = r.intersectObject(PICK).sort((a, c) => a.distance - c.distance)[0];
+      const da = m => m && r.intersectObject(m, true).sort((a, c) => a.distance - c.distance)[0]; let h = on('vDesign') || this.id !== 'X' ? da(PICK) : null; const nom = !h && !!(h = da(this.vn));
       this.pt.hidden = !h; if (!h) return;
       this.pt.style.transform = `translate(${e.clientX - b.left}px,${e.clientY - b.top}px)`;
-      lecturaEn(h.point.x * LM, -h.point.z * LM, h.point.y / HH * (P1 - P0) + P0);
+      lecturaEn(h.point.x * LM, -h.point.z * LM, h.point.y / HH * (P1 - P0) + P0, nom);
     }
     lab(t, cls = ''){ const e = document.createElement('div'); e.className = 'l ' + cls; e.textContent = t; this.el.append(e); return { e }; }
     nota(t, q, dy = 27, color){ const L = this.lab(t, 'k'); if (color) L.e.style.borderLeft = '4px solid ' + color; this.K.push([L, q, dy]); }
@@ -1092,10 +1014,11 @@ const V3N = (() => {
       this.ver = ver;
       this.el.querySelectorAll('.l').forEach(e => e.remove());
       if (this.s) this.s.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
-      const s = this.s = new T3.Scene(); this.K = []; this.par = [];
+      const s = this.s = new T3.Scene(); this.K = []; this.par = []; this.vn = null;
       s.add(new T3.HemisphereLight('#fff', '#b9c2cf', 0.78)); this.luz = new T3.DirectionalLight('#fff', 0.5); s.add(this.luz, this.luz.target);
       this.c.querySelector('.ley').innerHTML = DEF[this.id][2]();
       if (this.id !== 'K') this.caja(s);
+      if (this.id === 'X') this.barra();
       this['v' + this.id](s); this.pide();
     }
     caja(s){
@@ -1193,7 +1116,44 @@ const V3N = (() => {
       if (E.r && on('vSlice')) { const t = tapa(E.r, Q.Pu, velo(c, 0.5)); t.renderOrder = 3; s.add(t); }
       this.contorno(s); this.dem(s, false); if (on('vDemand')) this.nota('Pu = ' + fF(Q.Pu), W(Q.Mux, Q.Muy, Q.Pu));
     }
-    // Columna de ejemplo con sus cargas, a escala de la sección. Mismo convenio que renderColumn()
+    // Vista clásica: diseño coloreado por φPn, nominal translúcida, contorno a Pu, demanda y flechas de carga
+    vX(s){
+      const ap = CL.ap, hz = CL.hz;
+      if (on('vDesign')) {
+        s.add(piel((f, P) => escala((P - D.Pmin) / (cap - D.Pmin)), mate({ vertexColors: true, roughness: 0.55 })), tapa(UL.r, UL.P, mate({ color: K(escala(1)), roughness: 0.55 })));
+        const c = css('--wirec'), op = css('--wirea') * 1.2; this.niveles(s, D.Pmin, cap, c, op); s.add(lazo(curva(UL.r, cap, 1.003), c, Math.min(1, op * 1.6)));
+        if (on('vWire')) for (let i = 0; i < NA; i += 6) s.add(lin(RD.map(q => W(q.r[i][0] * 1.003, q.r[i][1] * 1.003, q.P)), c, op));
+      }
+      if (on('vNominal')) {   // más opaca hacia el borde, como un cristal: se lee la forma sin tapar el diseño
+        const m = new T3.ShaderMaterial({ transparent: true, depthWrite: false, side: 2, uniforms: { c: { value: new T3.Color(css('--nom')) } },
+          vertexShader: 'varying vec3 n;void main(){n=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+          fragmentShader: 'uniform vec3 c;varying vec3 n;void main(){gl_FragColor=vec4(c,.07+.3*pow(1.-abs(normalize(n).z),2.2));}' });
+        this.vn = piel(() => '#fff', m, null, nominal()); this.vn.renderOrder = 4; s.add(this.vn);
+      }
+      this.contorno(s, css('--cont'), 0.011);
+      if (on('vDemand')) {
+        const c = css('--dem'), a = W(0, 0, 0), d = W(Q.Mux, Q.Muy, Q.Pu), g = new T3.OctahedronGeometry(0.042);
+        const v = tubo([a, d], c, 0.008), f = lin([a, d], c, 0.75), m = new T3.Mesh(g, new T3.MeshBasicMaterial({ color: K(c) })), e = new T3.Mesh(g, new T3.MeshBasicMaterial({ color: '#fff' }));
+        for (const o of [m, e]) o.position.copy(d); e.scale.setScalar(1.35);   // borde blanco
+        [f, e, m].forEach((o, i) => { o.material.depthTest = false; o.material.transparent = true; o.renderOrder = 7 + i; });   // se ve aunque quede dentro
+        s.add(v, f, e, m);
+      }
+      if (!on('vArrows')) return;
+      // Orientación de Mu y sus componentes en el piso de la caja (longitud relativa, no a la escala del eje)
+      const a = act(), y = 0.006, x = 0.86 * a.ux, z = -0.86 * a.uy, o = V(0, y, 0), ix = Math.abs(a.ux) > 1e-6, iy = Math.abs(a.uy) > 1e-6, chi = this.el.clientWidth < 380;   // chi: sin sitio para nombrar las componentes
+      if (a.Mu > 1e-9) {
+        if (ix && iy) s.add(lin([o, V(0, y, z), V(0, y, z), V(x, y, z)], AC.My, 0.6, true));
+        if (ix) { s.add(flecha([o, V(x, y, 0)], AC.Mx, 0.009)); if (!iy || !chi) this.nota(iy ? 'Mux' : 'Mux = ' + fM(Q.Mux), V(x * 0.55, y, 0), 14, AC.Mx); }
+        if (iy) { s.add(flecha([V(x, y, 0), V(x, y, z)], AC.My, 0.009)); if (!ix || !chi) this.nota(ix ? 'Muy' : 'Muy = ' + fM(Q.Muy), V(x, y, z * 0.5), 14, AC.My); }
+        if (ix && iy) { s.add(flecha([o, V(x, y, z)], AC.Mu, 0.009)); this.nota('Mu = ' + fM(a.Mu), V(x, y, z), -16, AC.Mu); }
+      }
+      if (Math.abs(Q.Pu) > 1e-9) { const A = W(0, 0, ap + hz * 0.2), B = W(0, 0, ap + hz * 0.02); s.add(flecha(Q.Pu > 0 ? [A, B] : [B, A], AC.P, 0.013)); this.nota('Pu = ' + fF(Q.Pu) + (Q.Pu > 0 ? '' : ' (tracción)'), A, -14, AC.P); }
+    }
+    barra(){   // escala de colores de φPn
+      const H = 200, st = paso((cap - D.Pmin) / 6), y = P => 24 + (cap - P) / (cap - D.Pmin) * H, n = ESC.length;
+      this.c.querySelector('.bar').innerHTML = !on('vDesign') ? '' : `<svg width="66" height="${H + 34}" viewBox="0 0 66 ${H + 34}" aria-hidden="true"><defs><linearGradient id="escP" x1="0" y1="1" x2="0" y2="0">${ESC.map(([t, c]) => `<stop offset="${t}" stop-color="${c}"/>`).join('')}</linearGradient></defs><text class="t" x="0" y="11">φPn (${UO.F.n})</text><rect x="0" y="24" width="11" height="${H}" fill="url(#escP)"/>${mult(D.Pmin, cap, st).map(P => `<line x1="11" x2="15" y1="${y(P)}" y2="${y(P)}" stroke="var(--muted)"/><text x="18" y="${y(P) + 4}">${num(P, dec(st))}</text>`).join('')}</svg>`;
+    }
+    // Columna de ejemplo con sus cargas, a escala de la sección. +Mux lleva la parte superior hacia +x; +Muy, hacia +y
     vK(s){
       const a = act(), m = Math.max(P.b, P.h), k = 0.56 / m, L = 2.5 * m, y0 = 0.16, q = (x, y, z) => V(x * k, y0 + z * k, -y * k), b = P.b / 2, h = P.h / 2;
       const caja = (x, y, z, alto, mat) => { const g = new T3.Mesh(new T3.BoxGeometry(2 * x * k, alto * k, 2 * y * k), mat); g.position.copy(q(0, 0, z + alto / 2)); return g; };
@@ -1201,18 +1161,22 @@ const V3N = (() => {
       s.add(caja(b + 0.28 * m, h + 0.28 * m, -0.24 * m, 0.24 * m, mate({ color: K(css('--steel')) })), lazo(ring(b + 0.28 * m, h + 0.28 * m, 0), css('--mesh')));
       const cc = caja(b, h, 0, L, velo(css('--steel'), 0.3)); cc.renderOrder = 2; s.add(cc);
       s.add(lazo(ring(b, h, 0), ink), lazo(ring(b, h, L), ink), lin(esq.flatMap(([i, j]) => [q(i*b, j*h, 0), q(i*b, j*h, L)]), ink, 1, true));
-      const rb = Math.max(P.d / 2 * k, 0.0045); for (const [x, y] of barLayout(P)) s.add(tubo([q(x, y, 0), q(x, y, L)], ac, rb));
-      const re = P.de ? P.de / 2 * k : 0.0025, o = P.rec + (P.de || 0) / 2; for (let i = 1; i < 12; i++) s.add(tubo(ring(b - o, h - o, L * i / 12), STEEL, re, true));
+      const ma = mate({ color: K(ac), roughness: 0.5 }), rb = Math.max(P.d / 2 * k, 0.0045); for (const [x, y] of barLayout(P)) s.add(tubo([q(x, y, 0), q(x, y, L)], ac, rb, false, ma));
+      const re = P.de ? P.de / 2 * k : 0.0025, o = P.rec + (P.de || 0) / 2; const rc = (P.d + (P.de || 0)) / 2, es = [];   // estribo con esquinas redondeadas
+      [[1, 1], [-1, 1], [-1, -1], [1, -1]].forEach(([i, j], e) => { for (let n = 0; n <= 3; n++) { const t = (e + n / 3) * Math.PI / 2; es.push(q(i * (b - o - rc) + rc * Math.cos(t), j * (h - o - rc) + rc * Math.sin(t), 0)); } });
+      const te = tubo(es, ac, re, true, ma); for (let i = 1; i < 12; i++) { const t = te.clone(); t.position.y = L * i / 12 * k; s.add(t); }
       const g = 0.32 * m; s.add(flecha([q(b + g, 0, 0), q(b + g + 0.32*m, 0, 0)], mut, 0.006), flecha([q(0, h + g, 0), q(0, h + g + 0.32*m, 0)], mut, 0.006));
       const txt = (t, p) => { const l = this.lab(t, 't'); this.K.push([l, p, 0]); };
       txt('x', q(b + g + 0.42*m, 0, 0)); txt('y', q(0, h + g + 0.42*m, 0));
+      const lb = (t, p) => { const l = this.lab(t); this.K.push([l, p, 18]); }, cl = vista === 'X', fx = cl ? 1 : P.Mux < 0 ? -1 : 1, fy = cl ? -1 : P.Muy < 0 ? -1 : 1;   // caras que miran a la cámara
+      lb('b = ' + fL(P.b), q(-fx * 0.45 * b, fy * (h + 0.28*m), -0.24*m)); lb('h = ' + fL(P.h), q(fx * (b + 0.28*m), -fy * 0.6 * h, -0.24*m));
       if (!on('vArrows')) return;
-      const sx = P.Mux < 0 ? -1 : 1, sy = P.Muy < 0 ? -1 : 1, r = 0.34 * m;   // los arcos van en las caras que miran a la cámara
+      const sx = P.Mux < 0 ? -1 : 1, sy = P.Muy < 0 ? -1 : 1, r = 0.34 * m;   // los arcos van en esas caras
       const arco = map => { const w = []; for (let i = 0; i <= 28; i++) { const t = (-130 + 260 * i / 28) * Math.PI / 180; w.push(map(r * Math.sin(t), r * Math.cos(t))); } return w; };
-      if (Math.abs(P.Mux) > 1e-9) { const z = 0.68 * L, f = sy * (h + 0.05*m); s.add(flecha(arco((u, v) => q(sx * u, f, z + v)), AC.Mx, 0.009)); this.nota('Mux = ' + fM(P.Mux), q(0, f, z + r), -14, AC.Mx); }
-      if (Math.abs(P.Muy) > 1e-9) { const z = 0.32 * L, f = sx * (b + 0.05*m); s.add(flecha(arco((u, v) => q(f, sy * u, z + v)), AC.My, 0.009)); this.nota('Muy = ' + fM(P.Muy), q(f, 0, z + r), -14, AC.My); }
+      if (Math.abs(P.Mux) > 1e-9) { const z = 0.68 * L, f = fy * (h + 0.05*m); s.add(flecha(arco((u, v) => q(sx * u, f, z + v)), AC.Mx, 0.009)); this.nota('Mux = ' + fM(P.Mux), q(0, f, z + r), -14, AC.Mx); }
+      if (Math.abs(P.Muy) > 1e-9) { const z = 0.32 * L, f = fx * (b + 0.05*m); s.add(flecha(arco((u, v) => q(f, sy * u, z + v)), AC.My, 0.009)); this.nota('Muy = ' + fM(P.Muy), q(f, 0, z + r), -14, AC.My); }
       if (a.Mu > 1e-9) {
-        const w = Math.hypot(b, h) + 0.4 * m, z = L + 0.02 * m, f = q(w * a.ux, w * a.uy, z); s.add(flecha([q(0, 0, z), f], AC.Mu, 0.009)); this.nota('Mu = ' + fM(a.Mu), f, 18, AC.Mu);
+        const w = Math.hypot(b, h) + 0.4 * m, z = L + 0.02 * m, f = q(w * a.ux, w * a.uy, z); s.add(flecha([q(0, 0, z), f], AC.Mu, 0.009)); this.nota('Mu = ' + fM(a.Mu), q(1.35 * w * a.ux, 1.35 * w * a.uy, z), 6, AC.Mu);
         for (const i of Math.abs(a.ux) > 1e-6 ? [Math.sign(a.ux)] : [-1, 1]) for (const j of Math.abs(a.uy) > 1e-6 ? [Math.sign(a.uy)] : [-1, 1]) s.add(tubo([q(i*b, j*h, 0), q(i*b, j*h, L)], css('--c2'), 0.011));
       }
       if (a.ex !== null) {
@@ -1235,11 +1199,12 @@ const V3N = (() => {
         const iv = this.pl.findIndex(([, y]) => Math.abs(y - yP(0)) < 1e-6);
         this.pl.forEach(([L, y], i) => { const q = px(V(bs[1], y, bs[2])); pon(L, q[0] - L.e.offsetWidth / 2 - 6, q[1], ha > 90 && (i - Math.max(iv, 0)) % cada === 0); });
         pon(this.tp, Math.max(this.tp.e.offsetWidth / 2 + 4, top[0]), top[1] - 18, ha > 90);
+        const ya = [];   // números ya puestos: en la esquina común no se enciman
         const eje = (arr, tit, p) => {
           const A = px(p(-1, 1)), B = px(p(1, 1)), L = dist(A, B), i = px(p(0, 0.8)), m = px(p(0, 1)), n = Math.max(L, 1), s = (B[1] - A[1]) * (m[0] - i[0]) - (B[0] - A[0]) * (m[1] - i[1]), g = Math.abs(s) < n ? (B[0] > A[0] ? -1 : 1) : Math.sign(s);
           const ox = g * (B[1] - A[1]) / n, oy = -g * (B[0] - A[0]) / n;   // perpendicular a la arista, hacia fuera
           const an = Math.max(0, ...arr.map(([l]) => l.e.offsetWidth)), cd = Math.max(1, Math.ceil((an + 14) * arr.length / Math.max(L, 1))), c0 = (arr.length - 1) / 2;
-          arr.forEach(([l, q], j) => { const k = px(p(q, 1)); pon(l, k[0] + ox * (6 + an / 2), k[1] + oy * 13, L > 45 && (j - c0) % cd === 0); });
+          arr.forEach(([l, q], j) => { const k = px(p(q, 1)), x = k[0] + ox * (6 + an / 2), y = k[1] + oy * 13, v = L > 45 && (j - c0) % cd === 0 && !ya.some(e => Math.abs(e[0] - x) < an + 4 && Math.abs(e[1] - y) < 13); pon(l, x, y, v); if (v) ya.push([x, y]); });
           const t = tit.e.offsetWidth / 2; pon(tit, Math.max(t + 4, Math.min(w - t - 4, m[0] + ox * (14 + an + t))), m[1] + oy * 34, L > 45);
         };
         const zc = d.z >= 0 ? 1 : -1, xc = d.x >= -0.001 ? 1 : -1; eje(this.tx, this.nx, (u, k) => V(u, 0, zc * k)); eje(this.ty, this.ny, (u, k) => V(xc * k, 0, u));
@@ -1267,7 +1232,7 @@ const V3N = (() => {
         d = E.r || []; n = E.n || []; px = [Q.Mux, Q.Muy]; o = [0, 0]; if (E.f !== null) c2 = [Q.Mux * E.f, Q.Muy * E.f];
         tx = 'φMx (' + UO.M.n + ')'; ty = 'φMy (' + UO.M.n + ')'; this.sub.textContent = 'Pu = ' + fF(Q.Pu) + (E.r ? '' : ': fuera del rango del diagrama');
       } else {
-        if (!RN) RN = serie(N, Math.min(...N.U.flat()) * 0.999, Math.min(...N.U[N.NC - 1]) * 0.999, 70);
+        nominal();
         const a = Math.atan2(Q.Muy, Q.Mux), i = (Math.round(a / 2 / Math.PI * NA) + NA) % NA, j = (i + NA / 2) % NA, R1 = q => Math.hypot(q[0], q[1]);
         const pf = S => [...S.map(q => [R1(q.r[i]), q.P]), ...S.slice().reverse().map(q => [-R1(q.r[j]), q.P])];
         d = pf(RD); n = pf(RN); px = [E.Mu, Q.Pu]; o = [0, Q.Pu]; if (E.f !== null) c2 = [E.mn, Q.Pu];
@@ -1289,7 +1254,7 @@ const V3N = (() => {
     }
   }
 
-  const cuales = () => vista === '4' ? ['D', 'A', 'B', 'C'] : vista === 'F' ? ['D', 'M', 'N'] : [vista], visibles = () => cuales().map(i => panes[i]).filter(Boolean);
+  const cuales = () => vista === '4' ? ['D', 'A', 'B', 'C'] : vista === 'F' ? ['D', 'M', 'N'] : vista === 'X' ? { both: ['X', 'K'], diag: ['X'], col: ['K'] }[view] : [vista], visibles = () => cuales().map(i => panes[i]).filter(Boolean);
   function marcaOri(o){ $('oriSel').querySelectorAll('button').forEach(b => { const k = b.dataset.o === o; b.classList.toggle('on', k); b.setAttribute('aria-pressed', k); }); }
   function aviso(t){ $('v3aviso').hidden = !t; $('v3aviso').textContent = t || ''; }
   function iniciar(){
@@ -1297,26 +1262,27 @@ const V3N = (() => {
     try { R = new T3.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); }
     catch (e) { fallo = true; aviso('Tu navegador no pudo iniciar WebGL, necesario para el 3D. Los resultados y los cortes sí están disponibles.'); return; }
     R.outputEncoding = T3.sRGBEncoding; R.localClippingEnabled = true; PR = Math.min(2, Math.max(1.5, window.devicePixelRatio || 1)); R.setPixelRatio(PR);
-    ['D', 'A', 'B', 'C', 'K'].forEach(i => { panes[i] = new Panel(i); }); cortes.M = new Corte('M', 'Contorno φMx–φMy'); cortes.N = new Corte('N', 'Corte φPn–φM');
+    ['D', 'A', 'B', 'C', 'X', 'K'].forEach(i => { panes[i] = new Panel(i); }); cortes.M = new Corte('M', 'Contorno φMx–φMy'); cortes.N = new Corte('N', 'Corte φPn–φM');
     window.matchMedia && new ResizeObserver(() => box.classList.toggle('chico', box.clientWidth < 620)).observe(box);
     aviso('');
   }
   function muestra(){
-    const q = cuales(); box.classList.toggle('n4', vista === '4'); box.classList.toggle('f', vista === 'F'); box.classList.toggle('uno', q.length === 1); box.classList.toggle('chico', box.clientWidth < 620);
+    const q = cuales(); box.classList.toggle('n4', vista === '4'); box.classList.toggle('n2', vista === 'X' && q.length === 2); box.classList.toggle('f', vista === 'F'); box.classList.toggle('uno', q.length === 1); box.classList.toggle('chico', box.clientWidth < 620);
     for (const v of [...Object.values(panes), ...Object.values(cortes)]) v.c.hidden = !q.includes(v.id);
-    $('v3cap').hidden = vista !== 'K';
+    $('v3cap').hidden = !q.includes('K');
   }
   return {
+    util: { paso, mult, dec, num },
     get hecho(){ return hecho || fallo; },
     // Dibuja la vista elegida con los datos actuales. centra: vuelve a la orientación elegida
     dibuja(centra){
-      if (vista === 'X' || fallo || !DF || !window.THREE || !THREE.OrbitControls) return;
+      if (fallo || !DF || !window.THREE || !THREE.OrbitControls) return;
       if (!R) { iniciar(); if (!R) return; }
       const lado = Q && [Q.Mux < 0, Q.Muy < 0].join(); preparar(); muestra();
-      if (!hecho || lado !== [Q.Mux < 0, Q.Muy < 0].join()) centra = true;   // la demanda cambió de cuadrante
+      if (!hecho || vista !== 'X' && lado !== [Q.Mux < 0, Q.Muy < 0].join()) centra = true;   // la demanda cambió de cuadrante
       const vis = visibles(); vis.forEach(v => { v.armar(); if (centra) v.dir(); }); if (centra) marcaOri(ori);
       ['M', 'N'].forEach(i => { if (!cortes[i].c.hidden) cortes[i].pinta(); });
-      if (vista === 'K') $('v3cap').innerHTML = textoColumna();
+      if (!$('v3cap').hidden) $('v3cap').innerHTML = textoColumna();
       $('v3res').className = 'v3res' + (E.ok ? '' : ' bad'); $('v3res').innerHTML = (RES.dcr === null ? '' : `Demanda/capacidad <b>${RES.dcr.toFixed(3)}</b>`) + `<strong>${E.ok ? 'CUMPLE' : 'NO CUMPLE'}</strong>`;
       hecho = true; $('gCarga').textContent = 'Vista 3D lista';
     },
@@ -1329,13 +1295,10 @@ const V3N = (() => {
 function setVista(v, first){
   vista = VISTAS.includes(v) ? v : 'D';
   const x = vista === 'X';
-  $('vistaSel').value = vista; $('oriSel').hidden = x; $('btnFull').hidden = x || !document.fullscreenEnabled; $('viewTabs').hidden = !x; $('views').hidden = !x; $('v3n').hidden = x; if (x) $('v3cap').hidden = true;
+  $('vistaSel').value = vista; $('btnFull').hidden = !document.fullscreenEnabled; $('viewRow').hidden = !x;
   if (first) return;
-  if (x && document.fullscreenElement) document.exitFullscreen();
   try { localStorage.setItem('porticad-biaxial-vista', vista); } catch (e) {}
-  if (!D) return;
-  if (x) { setView(view); return; }
-  V3N.dibuja(true);
+  if (D) V3N.dibuja(true);
 }
 $('vistaSel').addEventListener('change', e => setVista(e.target.value));
 $('oriSel').addEventListener('click', e => { const b = e.target.closest('[data-o]'); if (b) V3N.orienta(b.dataset.o); });
@@ -1343,105 +1306,33 @@ $('btnFull').addEventListener('click', () => { if (document.fullscreenElement) d
 document.addEventListener('fullscreenchange', () => { $('btnFull').textContent = document.fullscreenElement ? 'Salir de pantalla completa' : 'Pantalla completa'; });
 setVista(vista, true);
 
-// ---------- 3D: vista clásica (Plotly) ----------
-// Las superficies se dibujan con una de cada tres filas: el cálculo usa todas
-const thin = a => a.filter((_, k) => k % 3 === 0 || k === a.length - 1);
-function wireframe(){
-  const x = [], y = [], z = [];
-  for (let j = 0; j < D.NJ; j++) {
-    for (let k = 0; k < D.NC; k++) { x.push(D.X[k][j]); y.push(D.Y[k][j]); z.push(D.Z[k][j]); }
-    x.push(null); y.push(null); z.push(null);
+// ---------- Guardar imagen ----------
+// Une en un PNG los lienzos, los SVG y los textos visibles de una caja
+async function guardarImagen(root, nombre){
+  const R = root.getBoundingClientRect(), k = 2, cv = document.createElement('canvas'), x = cv.getContext('2d');
+  cv.width = Math.round(R.width * k); cv.height = Math.round(R.height * k); x.scale(k, k); x.fillStyle = css('--panel'); x.fillRect(0, 0, R.width, R.height);
+  const en = e => { const b = e.getBoundingClientRect(); return [b.left - R.left, b.top - R.top, b.width, b.height]; }, ve = e => e.offsetWidth !== 0 && getComputedStyle(e).visibility !== 'hidden';
+  root.querySelectorAll('canvas').forEach(c => { if (ve(c) && c.width) x.drawImage(c, ...en(c)); });
+  for (const s of root.querySelectorAll('svg')) {
+    const b = en(s); if (!b[2]) continue;
+    const c = s.cloneNode(true), o = s.querySelectorAll('text'); c.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); c.setAttribute('width', b[2] * k); c.setAttribute('height', b[3] * k);
+    c.querySelectorAll('text').forEach((t, i) => { const q = getComputedStyle(o[i]); t.setAttribute('style', `font:${q.fontWeight} ${q.fontSize} system-ui,"Segoe UI",sans-serif;fill:${q.fill}`); });
+    const im = new Image(); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(c).replace(/var\((--[\w-]+)\)/g, (_, v) => css(v)));
+    try { await im.decode(); x.drawImage(im, ...b); } catch (e) {}
   }
-  for (let k = 0; k < D.NC; k += 3) {
-    for (let j = 0; j < D.NJ; j++) { x.push(D.X[k][j]); y.push(D.Y[k][j]); z.push(D.Z[k][j]); }
-    x.push(null); y.push(null); z.push(null);
-  }
-  return { x, y, z };
+  root.querySelectorAll('.h b,.h span,.ley span,.l').forEach(e => {
+    if (!ve(e)) return; const q = getComputedStyle(e), b = en(e), i = e.querySelector('i'); let l = b[0] + parseFloat(q.paddingLeft) + parseFloat(q.borderLeftWidth);
+    if (e.classList.contains('k')) { x.fillStyle = q.backgroundColor; x.fillRect(...b); x.strokeStyle = css('--border'); x.strokeRect(...b); const w = parseFloat(q.borderLeftWidth); if (w > 1) { x.fillStyle = q.borderLeftColor; x.fillRect(b[0], b[1], w, b[3]); } }
+    if (i) { const c = en(i), s = getComputedStyle(i); if (i.classList.contains('da')) { x.strokeStyle = s.borderTopColor; x.lineWidth = 2; x.setLineDash([5, 3]); x.beginPath(); x.moveTo(c[0], c[1] + 1); x.lineTo(c[0] + c[2], c[1] + 1); x.stroke(); x.setLineDash([]); x.lineWidth = 1; } else { x.fillStyle = s.backgroundColor; x.fillRect(...c); } l = c[0] + c[2] + 6; }
+    x.font = `${q.fontWeight} ${q.fontSize} system-ui,"Segoe UI",sans-serif`; x.fillStyle = q.color; x.textBaseline = 'middle'; x.fillText(e.textContent, l, b[1] + b[3] / 2, R.width - l);
+  });
+  const u = await new Promise(ok => cv.toBlob(ok, 'image/png')), a = document.createElement('a'); if (!u) return;
+  a.href = URL.createObjectURL(u); a.download = nombre + '.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
+$('btnImg').addEventListener('click', () => { if (V3N.hecho && D) guardarImagen($('v3n'), 'diagrama_interaccion_biaxial'); });
+$('cutImg').addEventListener('click', () => guardarImagen($('cutBig'), 'corte_' + curCut));
 
-function renderPlot3D(){
-  if (vista !== 'X') { V3N.dibuja(); return; }
-  if (view === 'col' || !window.Plotly) return;
-  const o = axRead(), f = o.space / 100;
-  let vm = Math.max(...D.NX.flat().map(Math.abs), ...D.NY.flat().map(Math.abs)) * 1.05;
-  let zlo = Math.min(...D.NZ.flat(), 0) * 1.05, zhi = Math.max(...D.NZ.flat()) * 1.08;
-  // Escala uniforme de los tres ejes respecto al centro de la caja: la figura conserva su forma
-  const zc = (zlo + zhi) / 2, zh = (zhi - zlo) / 2 * f;
-  vm *= f; zlo = zc - zh; zhi = zc + zh;
-  const apex = Math.max(...D.NZ.flat()), arrows = $('vArrows').checked;
-  if (arrows) {   // sitio para la flecha de Pu arriba y para la rosa de momentos debajo de la superficie
-    const hz = apex - zlo; zhi = Math.max(zhi, apex + hz * 0.27); zlo -= hz * 0.14;
-  }
-  const traces = [];
-
-  traces.push({
-    type: 'surface', name: 'Diseño', x: thin(D.X), y: thin(D.Y), z: thin(D.Z),
-    surfacecolor: thin(D.Z), cmin: D.Pmin, cmax: D.capMax, opacity: 0.96, visible: $('vDesign').checked,
-    colorscale: [[0,'#2b3a8c'],[0.35,'#2a9d8f'],[0.7,'#e9c46a'],[1,'#e76f51']],
-    colorbar: { title: { text: 'φPn (' + UO.F.n + ')', font: { color: css('--text') } }, thickness: 12, len: 0.6, tickfont: { color: css('--muted') }, outlinewidth: 0 },
-    lighting: { ambient: 0.65, diffuse: 0.85, specular: 0.25, roughness: 0.6, fresnel: 0.2 },
-    hovertemplate: '<b>Diseño (φ)</b><br>φMx: %{x:,.' + UO.M.dec + 'f} ' + UO.M.n + '<br>φMy: %{y:,.' + UO.M.dec + 'f} ' + UO.M.n + '<br>φPn: %{z:,.' + UO.F.dec + 'f} ' + UO.F.n + '<br>'+'<extra></extra>'
-  });
-  traces.push({
-    type: 'surface', name: 'Nominal', x: thin(D.NX), y: thin(D.NY), z: thin(D.NZ),
-    surfacecolor: thin(D.NZ).map(r => r.map(() => 0)), colorscale: [[0,'#2a9d8f'],[1,'#2a9d8f']], showscale: false,
-    opacity: 0.16, visible: $('vNominal').checked, lighting: { ambient: 0.9, diffuse: 0.3, specular: 0 },
-    hovertemplate: '<b>Nominal</b><br>Mnx: %{x:,.' + UO.M.dec + 'f} ' + UO.M.n + '<br>Mny: %{y:,.' + UO.M.dec + 'f} ' + UO.M.n + '<br>Pn: %{z:,.' + UO.F.dec + 'f} ' + UO.F.n + '<br>'+'<extra></extra>'
-  });
-  const w = wireframe();
-  traces.push({ type: 'scatter3d', mode: 'lines', name: 'Malla', x: w.x, y: w.y, z: w.z, hoverinfo: 'skip',
-    line: { color: css('--wirec'), width: 1.2 }, opacity: css('--wirea') * 1, visible: $('vWire').checked, showlegend: false });
-
-  const sx = SL.ok ? SL.pts.map(q => q[0]) : [], sy = SL.ok ? SL.pts.map(q => q[1]) : [], sz = sx.map(() => P.Pu);
-  traces.push({ type: 'scatter3d', mode: 'lines', name: 'Contorno a Pu', x: sx, y: sy, z: sz,
-    line: { color: '#ff9f1c', width: 6 }, visible: $('vSlice').checked,
-    hovertemplate: '<b>Contorno a Pu</b><br>φMx: %{x:,.' + UO.M.dec + 'f} ' + UO.M.n + '<br>φMy: %{y:,.' + UO.M.dec + 'f} ' + UO.M.n + '<br>Pu: %{z:,.' + UO.F.dec + 'f} ' + UO.F.n + '<extra></extra>' });
-
-  traces.push({ type: 'scatter3d', mode: 'lines+markers', name: 'Demanda',
-    x: [0, P.Mux], y: [0, P.Muy], z: [0, P.Pu],
-    line: { color: '#e5334b', width: 5 }, marker: { size: [0.1, 8], color: '#e5334b', symbol: 'diamond', line: { color: '#fff', width: 1 } },
-    visible: $('vDemand').checked,
-    hovertemplate: '<b>Demanda</b><br>Mux: %{x:,.' + UO.M.dec + 'f} ' + UO.M.n + '<br>Muy: %{y:,.' + UO.M.dec + 'f} ' + UO.M.n + '<br>Pu: %{z:,.' + UO.F.dec + 'f} ' + UO.F.n + '<extra></extra>' });
-
-  if (arrows) {
-    // Rosa de momentos en el piso de la caja: orientación de Mu y sus componentes (longitud relativa, no a la escala del eje)
-    const S = [vm, vm, (zhi - zlo) / 2.2], a = act(), L = 0.88 * vm, zf = zlo + (zhi - zlo) * 0.004;
-    if (a.Mu > 1e-9) {
-      const X = L * a.ux, Y = L * a.uy;
-      traces.push(...guide3([[0, 0, zf], [0, Y, zf], [X, Y, zf]], AC.My));
-      if (Math.abs(a.ux) > 1e-6) traces.push(...arrow3([0, 0, zf], [X, 0, zf], AC.Mx, { S, text: 'Mux', lab: [X / 2, 0, zf], pos: 'bottom center' }));
-      if (Math.abs(a.uy) > 1e-6) traces.push(...arrow3([X, 0, zf], [X, Y, zf], AC.My, { S, text: 'Muy', lab: [X, Y / 2, zf], pos: 'bottom center' }));
-      if (Math.abs(a.ux) > 1e-6 && Math.abs(a.uy) > 1e-6) traces.push(...arrow3([0, 0, zf], [X, Y, zf], AC.Mu, { S, text: 'Mu = ' + fM(a.Mu), pos: 'high' }));
-    }
-    if (Math.abs(P.Pu) > 1e-9) {
-      const lo = apex + (apex - zlo) * 0.02, hi = apex + (apex - zlo) * 0.2, A = [0, 0, hi], B = [0, 0, lo];
-      traces.push(...(P.Pu > 0 ? arrow3(A, B, AC.P, { S, text: 'Pu = ' + fF(P.Pu), at: 0 }) : arrow3(B, A, AC.P, { S, text: 'Pu = ' + fF(P.Pu) + ' (tracción)' })));
-    }
-  }
-
-  const ax = (title, range, step) => ({
-    title: { text: title, font: { color: css('--text'), size: 13 } }, range,
-    showgrid: o.grid, gridcolor: css('--grid'), zeroline: o.zero, zerolinecolor: css('--text'), zerolinewidth: 3, linecolor: css('--grid'),
-    showticklabels: o.ticks, tickfont: { color: css('--muted'), size: 10 },
-    backgroundcolor: css('--grid'), showbackground: o.bg, separatethousands: true,
-    ...(step !== 'auto' ? { dtick: parseFloat(step), tickmode: 'linear', tick0: 0 } : {})
-  });
-  const [shapes, notes3] = splitNotes(traces);
-  const layout = {
-    paper_bgcolor: 'rgba(0,0,0,0)', margin: { l: 0, r: 0, t: 10, b: 0 }, uirevision: 'keep',
-    legend: { orientation: 'h', x: 0.01, y: 0.99, font: { color: css('--text') } },
-    hoverlabel: { font: { size: 13 }, align: 'left' },
-    scene: {
-      annotations: notes3, dragmode: drag3(),
-      xaxis: ax('φMx (' + UO.M.n + ')', [-vm, vm], o.stepM), yaxis: ax('φMy (' + UO.M.n + ')', [-vm, vm], o.stepM), zaxis: ax('φPn (' + UO.F.n + ')', [zlo, zhi], o.stepP),
-      aspectmode: 'manual', aspectratio: { x: 1, y: 1, z: 1.1 },
-      camera: camNow('plot3d', CAM3D)
-    }
-  };
-  const config = { responsive: true, displaylogo: false, modeBarButtonsToRemove: NO_DRAG3, toImageButtonOptions: { filename: 'diagrama_interaccion_biaxial', scale: 2 } };
-  draw3('plot3d', shapes, layout, config);
-}
-
+// ---------- Valores del punto bajo el cursor ----------
 function nearestGrid(arrX, arrY, arrZ, x, y, z){
   let best = null, bd = Infinity;
   const sx = 1 / (Math.max(...arrX.flat().map(Math.abs)) || 1), sz = 1 / (Math.max(...arrZ.flat().map(Math.abs)) || 1);
@@ -1462,15 +1353,7 @@ function lectura(nominal, k, j){
     it(pre + 'Pn', fF(pz)) + it('Giro del eje neutro', D.angles[j].toFixed(0) + '°') + it('c', fL(D.CC[k][j])) +
     it('εt', D.ET[k][j].toFixed(5)) + it('φ', D.PHI[k][j].toFixed(3));
 }
-const lecturaEn = (x, y, z) => lectura(false, ...nearestGrid(D.X, D.Y, D.Z, x, y, z));
-function bindHover(gd){
-  gd.on('plotly_hover', ev => {
-    const pt = ev.points && ev.points[0];
-    if (!pt || (pt.curveNumber !== 0 && pt.curveNumber !== 1)) return;
-    const nominal = pt.curveNumber === 1;
-    lectura(nominal, ...nearestGrid(nominal ? D.NX : D.X, nominal ? D.NY : D.Y, nominal ? D.NZ : D.Z, pt.x, pt.y, pt.z));
-  });
-}
+const lecturaEn = (x, y, z, nom) => lectura(nom, ...(nom ? nearestGrid(D.NX, D.NY, D.NZ, x, y, z) : nearestGrid(D.X, D.Y, D.Z, x, y, z)));
 
 // ---------- Cortes del diagrama (mini + ampliado) ----------
 const CUTS = [
@@ -1526,111 +1409,164 @@ function pairRanges(){
   const pmax = Math.max(...D.NZ.flat()), pmin = Math.min(...D.NZ.flat()), pad = (pmax - pmin) * 0.05;
   return { x: [-m, m], y: [pmin - pad, pmax + pad] };
 }
-function cutSpec(key, big){
-  const txt = css('--text'), mut = css('--muted'), grid = css('--grid'), acc = css('--accent');
-  const fs = big ? 13 : 10;
-  const demand = (x, y, name, hov) => ({ type: 'scatter', mode: 'markers', x: [x], y: [y], name,
-    marker: { size: big ? 13 : 9, color: '#e5334b', symbol: 'diamond', line: { color: '#fff', width: 1 } }, hovertemplate: hov });
-  const curve = (x, y, name, hov) => ({ type: 'scatter', mode: 'lines', x, y, name, fill: 'toself', fillcolor: 'rgba(31,111,235,.14)',
-    line: { color: acc, width: big ? 3 : 2.2 }, hovertemplate: hov });
-  const mu = Math.hypot(P.Mux, P.Muy);
-  const traces = [], notes = []; let xt, yt, equal = false, rng = null;
-
+// Datos del corte: L curvas, M puntos, A flechas (con su texto); nx, ny: nombre de cada eje en la lectura
+function cutSpec(key){
+  const mu = Math.hypot(P.Mux, P.Muy), L = [], M = [], A = [], zip = c => c.x.map((x, i) => [x, c.z[i]]);
   if (key === 'pu' || key === 'p0') {
-    const lvl = key === 'pu' ? P.Pu : 0, sl = key === 'pu' ? SL : sliceAt(DF, 0);
+    const sl = key === 'pu' ? SL : sliceAt(DF, 0), mm = { fx: fM, fy: fM, nx: 'φMx', ny: 'φMy' };
     if (!sl.ok) return { msg: 'No se pudo trazar este corte con los datos actuales.' };
-    traces.push(curve(sl.pts.map(q => q[0]), sl.pts.map(q => q[1]), key === 'pu' ? 'φMn a Pu' : 'φMn a P = 0',
-      'φMx: %{x:,.' + UO.M.dec + 'f} ' + UO.M.n + '<br>φMy: %{y:,.' + UO.M.dec + 'f} ' + UO.M.n + '<extra>Capacidad</extra>'));
-    if (key === 'p0' && SL.ok) traces.push({ type: 'scatter', mode: 'lines', x: SL.pts.map(q => q[0]), y: SL.pts.map(q => q[1]), name: 'Contorno a Pu',
-      line: { color: mut, width: big ? 2 : 1.5, dash: 'dash' }, hovertemplate: 'φMx: %{x:,.' + UO.M.dec + 'f}<br>φMy: %{y:,.' + UO.M.dec + 'f}<extra>Contorno a Pu</extra>' });
+    L.push({ p: [...sl.pts, sl.pts[0]], t: 'cap', n: key === 'pu' ? 'Capacidad a Pu' : 'Capacidad a P = 0' });
+    if (key === 'p0' && SL.ok) L.push({ p: [...SL.pts, SL.pts[0]], t: 'pu', n: 'Contorno a Pu' });
     if (key === 'pu') {
       const r = mu > 1e-9 ? rayCapacity(sl.pts, P.Mux, P.Muy) : null;
       if (r !== null) {
-        traces.push({ type: 'scatter', mode: 'lines', x: [0, P.Mux * r], y: [0, P.Muy * r], name: 'Dirección de Mu', line: { color: mut, width: 1, dash: 'dot' }, hoverinfo: 'skip' });
-        traces.push({ type: 'scatter', mode: 'markers', x: [P.Mux * r], y: [P.Muy * r], name: 'Capacidad en dir. Mu',
-          marker: { size: big ? 11 : 7, color: '#ff9f1c', line: { color: '#fff', width: 1 } },
-          hovertemplate: 'φMx: %{x:,.' + UO.M.dec + 'f} ' + UO.M.n + '<br>φMy: %{y:,.' + UO.M.dec + 'f} ' + UO.M.n + '<extra>Capacidad en la dirección de Mu</extra>' });
+        L.push({ p: [[0, 0], [P.Mux * r, P.Muy * r]], t: 'guia' });
+        M.push({ q: [P.Mux * r, P.Muy * r], t: 'cap', n: 'Capacidad en la dirección de Mu' });
       }
       if ($('vArrows').checked && mu > 1e-9) {
-        const ar = (x0, y0, x, y, color) => notes.push({ x, y, ax: x0, ay: y0, xref: 'x', yref: 'y', axref: 'x', ayref: 'y', text: '', showarrow: true, arrowhead: 2, arrowsize: 1, arrowwidth: big ? 3 : 2, arrowcolor: color });
-        const tx = (x, y, text, color, o) => notes.push(Object.assign({ x, y, text, showarrow: false, font: { size: big ? 13 : 10, color } }, o));
-        if (Math.abs(P.Mux) > 1e-9) { ar(0, 0, P.Mux, 0, AC.Mx); tx(P.Mux / 2, 0, 'Mux', AC.Mx, { yshift: P.Muy >= 0 ? -10 : 10 }); }
-        if (Math.abs(P.Muy) > 1e-9) { ar(0, 0, 0, P.Muy, AC.My); tx(0, P.Muy / 2, 'Muy', AC.My, { xshift: P.Mux >= 0 ? -16 : 16 }); }
-        if (Math.abs(P.Mux) > 1e-9 && Math.abs(P.Muy) > 1e-9) { ar(0, 0, P.Mux, P.Muy, AC.Mu); if (big) tx(P.Mux, P.Muy, 'Mu', AC.Mu, { yshift: P.Muy >= 0 ? 18 : -18 }); }
+        const x = Math.abs(P.Mux) > 1e-9, y = Math.abs(P.Muy) > 1e-9;
+        if (x) A.push({ q: [P.Mux, 0], c: AC.Mx, s: 'Mux', at: [P.Mux / 2, 0], d: [0, P.Muy >= 0 ? 14 : -7] });
+        if (y) A.push({ q: [0, P.Muy], c: AC.My, s: 'Muy', at: [0, P.Muy / 2], d: [P.Mux >= 0 ? -16 : 16, 4] });
+        if (x && y) A.push({ q: [P.Mux, P.Muy], c: AC.Mu, s: 'Mu', at: [P.Mux, P.Muy], d: [0, P.Muy >= 0 ? -13 : 22], big: true });
       }
-      traces.push(demand(P.Mux, P.Muy, 'Demanda', 'Mux: %{x:,.' + UO.M.dec + 'f} ' + UO.M.n + '<br>Muy: %{y:,.' + UO.M.dec + 'f} ' + UO.M.n + '<extra>Demanda</extra>'));
+      M.push({ q: [P.Mux, P.Muy], t: 'dem', n: 'Demanda', nx: 'Mux', ny: 'Muy' });
     }
-    xt = 'φMx (' + UO.M.n + ')'; yt = 'φMy (' + UO.M.n + ')'; equal = true;
-  } else if (key === 'mxp' || key === 'myp') {
-    const st = D.angles[1] - D.angles[0], isX = key === 'mxp';
-    const jA = Math.round((isX ? 0 : 90) / st), jB = Math.round((isX ? 180 : 270) / st);
-    const arr = isX ? D.X : D.Y, arrN = isX ? D.NX : D.NY, nm = isX ? 'Mx' : 'My';
-    const c = meridianCurve(arr, jA, jB), n = meridianNominal(arrN, jA, jB);
-    traces.push({ type: 'scatter', mode: 'lines', x: n.x, y: n.z, name: 'Nominal', line: { color: '#2a9d8f', width: big ? 2 : 1.4, dash: 'dash' },
-      hovertemplate: 'Mn: %{x:,.' + UO.M.dec + 'f} ' + UO.M.n + '<br>Pn: %{y:,.' + UO.F.dec + 'f} ' + UO.F.n + '<extra>Nominal</extra>' });
-    traces.push(curve(c.x, c.z, 'Diseño', 'φ' + nm + ': %{x:,.' + UO.M.dec + 'f} ' + UO.M.n + '<br>φPn: %{y:,.' + UO.F.dec + 'f} ' + UO.F.n + '<extra>Diseño</extra>'));
-    traces.push(demand(isX ? P.Mux : P.Muy, P.Pu, 'Demanda (proyección)', nm + 'u: %{x:,.' + UO.M.dec + 'f} ' + UO.M.n + '<br>Pu: %{y:,.' + UO.F.dec + 'f} ' + UO.F.n + '<extra>Demanda proyectada</extra>'));
-    xt = 'φ' + nm + ' (' + UO.M.n + ')'; yt = 'φPn (' + UO.F.n + ')'; rng = pairRanges();
-  } else if (key === 'dir') {
-    const ux = mu > 1e-9 ? P.Mux / mu : 1, uy = mu > 1e-9 ? P.Muy / mu : 0;
-    const c = dirCurve(ux, uy);
-    if (!c) return { msg: 'No se pudo trazar este corte con los datos actuales.' };
-    traces.push(curve(c.x, c.z, 'Capacidad', 'φM: %{x:,.' + UO.M.dec + 'f} ' + UO.M.n + '<br>φPn: %{y:,.' + UO.F.dec + 'f} ' + UO.F.n + '<extra>Capacidad</extra>'));
-    const r = SL.ok && mu > 1e-9 ? rayCapacity(SL.pts, ux, uy) : null;
-    if (r !== null) traces.push({ type: 'scatter', mode: 'markers', x: [r], y: [P.Pu], name: 'Capacidad a Pu',
-      marker: { size: big ? 11 : 7, color: '#ff9f1c', line: { color: '#fff', width: 1 } }, hovertemplate: 'φM: %{x:,.' + UO.M.dec + 'f} ' + UO.M.n + '<br>Pu: %{y:,.' + UO.F.dec + 'f} ' + UO.F.n + '<extra>Capacidad a Pu</extra>' });
-    traces.push(demand(mu, P.Pu, 'Demanda', 'Mu: %{x:,.' + UO.M.dec + 'f} ' + UO.M.n + '<br>Pu: %{y:,.' + UO.F.dec + 'f} ' + UO.F.n + '<extra>Demanda</extra>'));
-    const th = mu > 1e-9 ? Math.atan2(P.Muy, P.Mux) * 180 / Math.PI : 0;
-    xt = 'φM en dirección θ = ' + th.toFixed(1) + '° (' + UO.M.n + ')'; yt = 'φPn (' + UO.F.n + ')';
-    const mx = Math.max(...c.x.map(Math.abs), mu) * 1.12, py0 = Math.min(...c.z), py1 = Math.max(...c.z), pp = (py1 - py0) * 0.06;
-    rng = { x: [-mx, mx], y: [Math.min(py0, 0) - pp, py1 + pp] };
+    return { L, M, A, ...mm, xt: 'φMx (' + UO.M.n + ')', yt: 'φMy (' + UO.M.n + ')', equal: true };
   }
-  const ao = axRead();
-  const ax = t => ({ title: { text: t, font: { color: txt, size: fs + 1 }, standoff: big ? 12 : 4 }, showgrid: ao.grid, gridcolor: grid, zeroline: ao.zero, zerolinecolor: mut, linecolor: grid,
-    showticklabels: ao.ticks, tickfont: { color: mut, size: fs }, automargin: true });
-  const layout = {
-    paper_bgcolor: 'rgba(0,0,0,0)', plot_bgcolor: 'rgba(0,0,0,0)', font: { color: txt },
-    margin: big ? { l: 70, r: 20, t: 10, b: 60 } : { l: 52, r: 10, t: 8, b: 40 },
-    showlegend: big, legend: { orientation: 'h', y: 1.06, x: 0, font: { size: 12 } },
-    xaxis: Object.assign(ax(xt), rng ? { range: rng.x } : {}),
-    yaxis: Object.assign(ax(yt), equal ? { scaleanchor: 'x', scaleratio: 1 } : {}, rng ? { range: rng.y } : {}),
-    dragmode: panOn ? 'pan' : 'zoom', annotations: notes, hoverlabel: { font: { size: 13 } }
-  };
-  return { traces, layout, vertical: !equal };
+  const o = { L, M, A, fx: fM, fy: fF, ny: 'φPn', yt: 'φPn (' + UO.F.n + ')' };
+  if (key === 'dir') {
+    const ux = mu > 1e-9 ? P.Mux / mu : 1, uy = mu > 1e-9 ? P.Muy / mu : 0, c = dirCurve(ux, uy);
+    if (!c) return { msg: 'No se pudo trazar este corte con los datos actuales.' };
+    L.push({ p: zip(c), t: 'cap', n: 'Capacidad' });
+    const r = SL.ok && mu > 1e-9 ? rayCapacity(SL.pts, ux, uy) : null;
+    if (r !== null) M.push({ q: [r, P.Pu], t: 'cap', n: 'Capacidad a Pu', ny: 'Pu' });
+    M.push({ q: [mu, P.Pu], t: 'dem', n: 'Demanda', nx: 'Mu', ny: 'Pu' });
+    const mx = Math.max(...c.x.map(Math.abs), mu) * 1.12, y0 = Math.min(...c.z, 0, P.Pu), y1 = Math.max(...c.z, P.Pu), pp = (y1 - y0) * 0.06;
+    return { ...o, nx: 'φM', xt: 'φM en dirección θ = ' + (mu > 1e-9 ? Math.atan2(P.Muy, P.Mux) * 180 / Math.PI : 0).toFixed(1) + '° (' + UO.M.n + ')', r: [-mx, mx, y0 - pp, y1 + pp] };
+  }
+  const st = D.angles[1] - D.angles[0], isX = key === 'mxp', nm = isX ? 'Mx' : 'My', jA = Math.round((isX ? 0 : 90) / st), jB = Math.round((isX ? 180 : 270) / st), d = isX ? P.Mux : P.Muy;
+  L.push({ p: zip(meridianNominal(isX ? D.NX : D.NY, jA, jB)), t: 'nom', n: 'Nominal', nx: isX ? 'Mnx' : 'Mny', ny: 'Pn' }, { p: zip(meridianCurve(isX ? D.X : D.Y, jA, jB)), t: 'cap', n: 'Diseño' });
+  M.push({ q: [d, P.Pu], t: 'dem', n: 'Demanda (proyección)', nx: nm + 'u', ny: 'Pu' });
+  const q = pairRanges(), mx = Math.max(q.x[1], Math.abs(d) * 1.08);
+  return { ...o, nx: 'φ' + nm, xt: 'φ' + nm + ' (' + UO.M.n + ')', r: [-mx, mx, Math.min(q.y[0], P.Pu), Math.max(q.y[1], P.Pu)] };
 }
 
-function plotCut(el, key, big){
-  if (!window.Plotly) return;
-  const spec = cutSpec(key, big);
-  if (spec.msg) { Plotly.purge(el); el.innerHTML = '<div style="padding:20px;color:var(--muted);font-size:13px">' + spec.msg + '</div>'; el.dataset.msg = '1'; return; }
-  if (el.dataset.msg) { el.innerHTML = ''; delete el.dataset.msg; }   // quita el aviso anterior
-  if (big) {
-    Plotly.purge(el);
-    const box = el.parentElement, h = el.clientHeight || box.clientHeight;
-    el.style.width = spec.vertical ? Math.min(box.clientWidth, Math.round(h * 1.0)) + 'px' : '100%';
-    el.style.margin = '6px auto 0';
+const TRAZO = { cap: ['var(--accent)', 2.2, ''], nom: ['var(--nom)', 1.6, '6 4'], pu: ['var(--muted)', 1.6, '6 4'], guia: ['var(--muted)', 1, '2 3'] };
+// Dibuja el corte en SVG. v: rango visible [x0, x1, y0, y1]. Devuelve la escala, para el zoom y la lectura
+function svgCorte(el, S, big, v){
+  const w = el.clientWidth, h = el.clientHeight, l = big ? 78 : 58, r = 12, t = 10, b = big ? 46 : 36, W = w - l - r, H = h - t - b;
+  if (W < 40 || H < 40) return null;
+  if (!v) v = S.r;
+  if (!v) {
+    const q = [...S.L.flatMap(c => c.p), ...S.M.map(m => m.q)], mm = k => { const a = q.map(p => p[k]), lo = Math.min(...a), hi = Math.max(...a), p = (hi - lo || 1) * 0.06; return [lo - p, hi + p]; };
+    v = [...mm(0), ...mm(1)];
   }
-  const cfg = big ? { responsive: true, displaylogo: false, scrollZoom: true, modeBarButtonsToRemove: ['zoom2d', 'pan2d'], toImageButtonOptions: { filename: 'corte_' + key, scale: 2 } }
-                  : { responsive: true, staticPlot: true };
-  if (!big) spec.traces.forEach(t => { t.hoverinfo = 'skip'; delete t.hovertemplate; });
-  Plotly.react(el, spec.traces, spec.layout, cfg);
+  let [x0, x1, y0, y1] = v;
+  if (S.equal) { const e = Math.max((x1 - x0) / W, (y1 - y0) / H), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2; x0 = cx - e * W / 2; x1 = cx + e * W / 2; y0 = cy - e * H / 2; y1 = cy + e * H / 2; }
+  const { paso, mult, dec, num } = V3N.util, o = axRead(), X = a => l + (a - x0) / (x1 - x0) * W, Y = a => t + (y1 - a) / (y1 - y0) * H, n = a => a.toFixed(1), k = big ? 1.3 : 1;
+  const sx = paso((x1 - x0) / Math.max(2, Math.min(9, W / (big ? 90 : 58)))), sy = paso((y1 - y0) / Math.max(2, Math.min(10, H / (big ? 48 : 30))));
+  const ln = (a, b, c, d, s, e = '') => `<line x1="${n(a)}" y1="${n(b)}" x2="${n(c)}" y2="${n(d)}" stroke="${s}" ${e}/>`;
+  let g = `<rect x="${l}" y="${t}" width="${W}" height="${H}" fill="none" stroke="var(--border)"/>`, c = '';
+  for (const a of mult(x0, x1, sx)) { if (o.grid) g += ln(X(a), t, X(a), t + H, 'var(--vgrid)'); if (o.ticks) g += `<text x="${n(X(a))}" y="${t + H + 14}" text-anchor="middle">${num(a, dec(sx))}</text>`; }
+  for (const a of mult(y0, y1, sy)) { if (o.grid) g += ln(l, Y(a), l + W, Y(a), 'var(--vgrid)'); if (o.ticks) g += `<text x="${l - 6}" y="${n(Y(a) + 4)}" text-anchor="end">${num(a, dec(sy))}</text>`; }
+  if (o.zero) { if (x0 < 0 && x1 > 0) g += ln(X(0), t, X(0), t + H, 'var(--muted)'); if (y0 < 0 && y1 > 0) g += ln(l, Y(0), l + W, Y(0), 'var(--muted)'); }
+  g += `<text class="t" x="${l + W / 2}" y="${h - 6}" text-anchor="middle">${S.xt}</text><text class="t" transform="translate(12 ${t + H / 2}) rotate(-90)" text-anchor="middle">${S.yt}</text>`;
+  for (const q of S.L) { const [s, a, d] = TRAZO[q.t]; c += `<path d="${q.p.map((p, i) => (i ? 'L' : 'M') + n(X(p[0])) + ' ' + n(Y(p[1]))).join('')}" fill="${q.t === 'cap' ? 'var(--accent)' : 'none'}" fill-opacity=".13" stroke="${s}" stroke-width="${a * k}" stroke-dasharray="${d}" stroke-linejoin="round"/>`; }
+  for (const f of S.A) {
+    const ax = X(0), ay = Y(0), bx = X(f.q[0]), by = Y(f.q[1]), d = Math.hypot(bx - ax, by - ay); if (d < 3) continue;
+    const ux = (bx - ax) / d, uy = (by - ay) / d, z = Math.min(9 * k, d);
+    c += ln(ax, ay, bx - ux * z * 0.8, by - uy * z * 0.8, f.c, `stroke-width="${2 * k}"`) + `<path d="M${n(bx)} ${n(by)}L${n(bx - z * ux + z * 0.45 * uy)} ${n(by - z * uy - z * 0.45 * ux)}L${n(bx - z * ux - z * 0.45 * uy)} ${n(by - z * uy + z * 0.45 * ux)}Z" fill="${f.c}"/>`;
+    if (big || !f.big) c += `<text class="f" x="${n(X(f.at[0]) + f.d[0] * k)}" y="${n(Y(f.at[1]) + f.d[1] * k)}" text-anchor="middle" style="fill:${f.c}">${f.s}</text>`;
+  }
+  for (const m of S.M) {
+    const x = X(m.q[0]), y = Y(m.q[1]), z = 5.5 * k;
+    c += m.t === 'dem' ? `<path d="M${n(x)} ${n(y - z)}L${n(x + z)} ${n(y)}L${n(x)} ${n(y + z)}L${n(x - z)} ${n(y)}Z" fill="var(--dem)" stroke="#fff"/>` : `<circle cx="${n(x)}" cy="${n(y)}" r="${3.8 * k}" fill="var(--cont)" stroke="#fff"/>`;
+  }
+  const id = 'clip_' + el.id;
+  el.innerHTML = `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="${S.yt} contra ${S.xt}"><clipPath id="${id}"><rect x="${l}" y="${t}" width="${W}" height="${H}"/></clipPath>${g}<g clip-path="url(#${id})">${c}</g></svg>`;
+  return { v: [x0, x1, y0, y1], X, Y, l, t, W, H, ix: a => x0 + (a - l) / W * (x1 - x0), iy: a => y1 - (a - t) / H * (y1 - y0) };
 }
+
+// Corte ampliado: rueda o pellizco para acercar, recuadro o mano al arrastrar, y lectura del punto más cercano
+const BIG = (() => {
+  const box = $('cutBig'), el = $('cutSvg'), tip = $('cutTip'), rb = $('cutRb'), pts = new Map();
+  let S = null, E = null, a0 = null;
+  const pos = e => { const b = el.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
+  const ver = v => { tip.hidden = true; E = svgCorte(el, S, true, v) || E; };
+  function zoom(f, x, y){
+    const [a, b, c, d] = E.v, u = E.ix(x), w = E.iy(y), n = [u + (a - u) * f, u + (b - u) * f, w + (c - w) * f, w + (d - w) * f], k = (n[1] - n[0]) / (E.v0[1] - E.v0[0]);
+    if (k > 1e-3 && k < 10) { const v0 = E.v0; ver(n); E.v0 = v0; }
+  }
+  function lee(x, y){
+    let m = null, md = 24;   // distancia máxima en píxeles
+    const prueba = (q, c, extra) => { const d = Math.hypot(E.X(q[0]) - x, E.Y(q[1]) - y) - extra; if (d < md) { md = d; m = [q, c]; } };
+    if (x >= E.l && x <= E.l + E.W && y >= E.t && y <= E.t + E.H) {
+      for (const c of S.L) if (c.n) for (let i = 1; i < c.p.length; i++) {
+        const a = c.p[i - 1], b = c.p[i], ax = E.X(a[0]), ay = E.Y(a[1]), dx = E.X(b[0]) - ax, dy = E.Y(b[1]) - ay, t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1)));
+        prueba([a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])], c, 0);
+      }
+      for (const c of S.M) prueba(c.q, c, 8);
+    }
+    tip.hidden = !m; if (!m) return;
+    const [q, c] = m, px = E.X(q[0]), py = E.Y(q[1]);
+    tip.innerHTML = `<b>${c.n}</b>${c.nx || S.nx}: ${S.fx(q[0])}<br>${c.ny || S.ny}: ${S.fy(q[1])}`;
+    const L = px > el.clientWidth - tip.offsetWidth - 20;
+    tip.style.transform = `translate(${px + (L ? -tip.offsetWidth - 12 : 12)}px,${Math.max(0, Math.min(el.clientHeight - tip.offsetHeight, py - tip.offsetHeight / 2))}px)`;
+  }
+  el.addEventListener('wheel', e => { if (!E) return; e.preventDefault(); zoom(Math.exp(Math.max(-100, Math.min(100, e.deltaY)) * 0.0018), ...pos(e)); }, { passive: false });
+  el.addEventListener('pointerdown', e => { if (!E || e.button) return; try { el.setPointerCapture(e.pointerId); } catch (_) {} pts.set(e.pointerId, pos(e)); a0 = pts.size === 1 ? { p: pos(e), v: E.v, W: E.W, H: E.H } : null; rb.hidden = true; });
+  el.addEventListener('pointermove', e => {
+    if (!E) return; const p = pos(e);
+    if (!pts.has(e.pointerId)) { lee(...p); return; }
+    if (pts.size === 2) {
+      const o = [...pts].find(([i]) => i !== e.pointerId)[1], q = pts.get(e.pointerId), d = Math.hypot(p[0] - o[0], p[1] - o[1]), d0 = Math.hypot(q[0] - o[0], q[1] - o[1]);
+      if (d > 10 && d0 > 10) zoom(d0 / d, (p[0] + o[0]) / 2, (p[1] + o[1]) / 2);
+      pts.set(e.pointerId, p); return;
+    }
+    if (!a0) return; tip.hidden = true;
+    if (panOn) { const [a, b, c, d] = a0.v, dx = (p[0] - a0.p[0]) / a0.W * (b - a), dy = (p[1] - a0.p[1]) / a0.H * (d - c), v0 = E.v0; ver([a - dx, b - dx, c + dy, d + dy]); E.v0 = v0; return; }
+    rb.hidden = false; rb.style.cssText = `left:${Math.min(p[0], a0.p[0])}px;top:${Math.min(p[1], a0.p[1])}px;width:${Math.abs(p[0] - a0.p[0])}px;height:${Math.abs(p[1] - a0.p[1])}px`;
+  });
+  const fin = e => {
+    const p = pos(e), a = a0; pts.delete(e.pointerId); a0 = null; rb.hidden = true;
+    if (!a || panOn || e.type !== 'pointerup' || Math.abs(p[0] - a.p[0]) < 8 || Math.abs(p[1] - a.p[1]) < 8) return;
+    const s = (u, w) => [Math.min(u, w), Math.max(u, w)], v0 = E.v0; ver([...s(E.ix(p[0]), E.ix(a.p[0])), ...s(E.iy(p[1]), E.iy(a.p[1]))]); E.v0 = v0;
+  };
+  el.addEventListener('pointerup', fin); el.addEventListener('pointercancel', fin);
+  el.addEventListener('pointerleave', () => { tip.hidden = true; });
+  el.addEventListener('dblclick', () => BIG.abre(S));
+  return {
+    abre(s){
+      S = s; E = null; tip.hidden = rb.hidden = true;
+      if (s.msg) { $('cutLey').innerHTML = ''; el.innerHTML = `<div class="hint" style="padding:20px">${s.msg}</div>`; return; }
+      $('cutLey').innerHTML = [...s.L.filter(c => c.n).map(c => c.t === 'cap' ? `<span><i style="background:var(--accent)"></i>${c.n}</span>` : `<span><i class="da" style="border-color:${TRAZO[c.t][0]}"></i>${c.n}</span>`),
+        ...s.M.map(m => `<span><i style="background:var(${m.t === 'dem' ? '--dem' : '--cont'})"></i>${m.n}</span>`)].join('');
+      box.style.maxWidth = s.equal ? '' : Math.round(Math.max(420, box.clientHeight * 1.15)) + 'px';
+      E = svgCorte(el, s, true); if (E) E.v0 = E.v;
+    }
+  };
+})();
 
 function tabsHtml(){
   return CUTS.map(c => `<button type="button" role="tab" class="pill${c.k === curCut ? ' on' : ''}" data-cut="${c.k}" aria-selected="${c.k === curCut}">${c.tab}</button>`).join('');
 }
 function modalOpen(){ return !$('cutModal').hidden; }
+function renderMini(){
+  const S = cutSpec(curCut);
+  if (S.msg) $('plot2d').innerHTML = `<div class="hint" style="padding:20px">${S.msg}</div>`; else svgCorte($('plot2d'), S, false);
+  return S;
+}
 function renderPlot2D(){
   if (!D) return;
   const cut = CUTS.find(c => c.k === curCut);
   $('cutTabs').innerHTML = tabsHtml();
   $('cutCap').textContent = cut.cap;
-  plotCut($('plot2d'), curCut, false);
+  const S = renderMini();
   if (modalOpen()) {
     $('modalTabs').innerHTML = tabsHtml();
     $('modalTitle').textContent = cut.title;
     $('modalCap').textContent = cut.cap;
-    plotCut($('cutBig'), curCut, true);
+    BIG.abre(S);
   }
 }
 function setCut(k){ curCut = k; renderPlot2D(); }
@@ -1641,7 +1577,7 @@ function openCut(){
 }
 function closeCut(){
   if (!modalOpen()) return;
-  if (window.Plotly) Plotly.purge($('cutBig')); $('cutModal').hidden = true; document.body.style.overflow = '';
+  $('cutModal').hidden = true; document.body.style.overflow = '';
   $('miniWrap').focus();
 }
 ['cutTabs', 'modalTabs'].forEach(id => $(id).addEventListener('click', e => { const b = e.target.closest('[data-cut]'); if (b) setCut(b.dataset.cut); }));
@@ -1650,6 +1586,7 @@ $('miniWrap').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key 
 $('cutClose').addEventListener('click', closeCut);
 $('cutModal').addEventListener('click', e => { if (e.target === $('cutModal')) closeCut(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeCut(); });
+new ResizeObserver(() => { if (D && $('plot2d').firstChild) nextFrame(renderMini); }).observe($('plot2d'));
 let rzT = null;
 window.addEventListener('resize', () => { if (modalOpen()) { clearTimeout(rzT); rzT = setTimeout(renderPlot2D, 150); } });
 
@@ -1704,37 +1641,6 @@ function act(){
   return { Mu, ux: Mu > 1e-9 ? P.Mux / Mu : 0, uy: Mu > 1e-9 ? P.Muy / Mu : 0, th: Math.atan2(P.Muy, P.Mux) * 180 / Math.PI,
     ex: ok ? BASE.Mux / BASE.Pu + 0 : null, ey: ok ? BASE.Muy / BASE.Pu + 0 : null };   // excentricidad en m
 }
-// Punta cónica: se construye en coordenadas normalizadas por S para que no se deforme con ejes de distinta escala
-function cone3(tip, dir, color, S, hl){
-  const n = Math.hypot(...dir) || 1, d = dir.map(v => v / n);
-  const t = Math.abs(d[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0];
-  const cross = (a, b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
-  let u = cross(d, t); const un = Math.hypot(...u); u = u.map(v => v / un); const w = cross(d, u);
-  const N = 14, q = [tip, tip.map((v, i) => v - d[i] * hl)], I = [], J = [], K = [];
-  for (let m = 0; m < N; m++) {
-    const g = 2 * Math.PI * m / N;
-    q.push(tip.map((v, i) => v - d[i] * hl + hl * 0.38 * (Math.cos(g) * u[i] + Math.sin(g) * w[i])));
-    const a = 2 + m, b = 2 + (m + 1) % N; I.push(0, 1); J.push(a, b); K.push(b, a);
-  }
-  return { type: 'mesh3d', x: q.map(v => v[0] * S[0]), y: q.map(v => v[1] * S[1]), z: q.map(v => v[2] * S[2]), i: I, j: J, k: K,
-    color, flatshading: false, lighting: { ambient: 0.8, diffuse: 0.4, specular: 0 }, hoverinfo: 'skip', showlegend: false };
-}
-// Las etiquetas son anotaciones de la escena: el texto WebGL de Plotly cambia de tamaño al actualizarse
-const label3 = (p, text, color, pos) => ({ note: { x: p[0], y: p[1], z: p[2], text: '<b>' + text + '</b>', showarrow: false, font: { color, size: 13 }, yshift: pos === 'bottom center' ? -14 : pos === 'high' ? 22 : 13, bgcolor: css('--panel'), opacity: 0.92, borderpad: 1 } });
-const splitNotes = list => [list.filter(t => !t.note), list.filter(t => t.note).map(t => t.note)];
-const guide3 = (pts, color, dash) => [{ type: 'scatter3d', mode: 'lines', x: pts.map(p => p[0]), y: pts.map(p => p[1]), z: pts.map(p => p[2]),
-  line: { color, width: 3, dash: dash || 'dash' }, hoverinfo: 'skip', showlegend: false }];
-// Flecha a lo largo de una polilínea (recta o arco)
-function path3(pts, color, o){
-  const S = o.S || [1, 1, 1], hl = o.head || 0.09, nrm = p => p.map((v, i) => v / S[i]);
-  const tip = nrm(pts[pts.length - 1]), prev = nrm(pts[pts.length - 2]), dir = tip.map((v, i) => v - prev[i]);
-  const out = [{ type: 'scatter3d', mode: 'lines', x: pts.map(p => p[0]), y: pts.map(p => p[1]), z: pts.map(p => p[2]),
-    line: { color, width: o.width || 7 }, hoverinfo: 'skip', showlegend: false }, cone3(tip, dir, color, S, hl)];
-  if (o.text) out.push(label3(o.lab || pts[o.at === 0 ? 0 : pts.length - 1], o.text, color, o.pos));
-  return out;
-}
-const arrow3 = (a, b, color, o) => path3([a, b], color, o || {});
-
 function sectionArrows(cx, cy, w, h, s){
   const a = act(), out = [], muted = css('--muted');
   const head = (x, y, dx, dy, c) => { const n = Math.hypot(dx, dy) || 1, ux = dx / n, uy = dy / n;
@@ -1763,81 +1669,7 @@ function sectionArrows(cx, cy, w, h, s){
   return out.join('');
 }
 
-// ---------- Columna 3D de ejemplo ----------
-// Barras y estribos como tubos con su diámetro real (la separación de los estribos es ilustrativa)
-function steelToScale(L){
-  const mesh = color => ({ type: 'mesh3d', x: [], y: [], z: [], i: [], j: [], k: [], color, lighting: { ambient: 0.6, diffuse: 0.7, specular: 0.1 }, hoverinfo: 'skip', showlegend: false });
-  const N = 8, quad = (m, a, b, c, d) => { m.i.push(a, a); m.j.push(b, c); m.k.push(c, d); };
-  const bars = mesh('#7a4a1e'), ties = mesh(STEEL);
-  for (const [bx, by] of barLayout(P)) {
-    const o = bars.x.length;
-    for (const z of [0, L]) for (let n = 0; n < N; n++) { const g = 2 * Math.PI * n / N; bars.x.push(bx + P.d / 2 * Math.cos(g)); bars.y.push(by + P.d / 2 * Math.sin(g)); bars.z.push(z); }
-    for (let n = 0; n < N; n++) { const m = (n + 1) % N; quad(bars, o + n, o + m, o + N + m, o + N + n); }
-    for (let n = 1; n < N - 1; n++) { bars.i.push(o + N); bars.j.push(o + N + n); bars.k.push(o + N + n + 1); }
-  }
-  // Eje del estribo: rectángulo con esquinas redondeadas alrededor de las barras de esquina
-  const hx = P.b / 2 - P.rec - P.de / 2, hy = P.h / 2 - P.rec - P.de / 2, rc = (P.d + P.de) / 2, path = [];
-  [[1, 1, 0], [-1, 1, 1], [-1, -1, 2], [1, -1, 3]].forEach(([sx, sy, q]) => {
-    for (let n = 0; n <= 4; n++) { const g = (q + n / 4) * Math.PI / 2; path.push([sx * (hx - rc) + rc * Math.cos(g), sy * (hy - rc) + rc * Math.sin(g), Math.cos(g), Math.sin(g)]); }
-  });
-  for (let e = 1; e < 10; e++) {
-    const o = ties.x.length, z0 = L * e / 10, M = path.length;
-    for (const [px, py, nx, ny] of path) for (let n = 0; n < N; n++) { const g = 2 * Math.PI * n / N, u = P.de / 2 * Math.cos(g); ties.x.push(px + nx * u); ties.y.push(py + ny * u); ties.z.push(z0 + P.de / 2 * Math.sin(g)); }
-    for (let a = 0; a < M; a++) for (let n = 0; n < N; n++) { const a2 = (a + 1) % M, m = (n + 1) % N; quad(ties, o + a * N + n, o + a2 * N + n, o + a2 * N + m, o + a * N + m); }
-  }
-  return [bars, ties];
-}
-function renderColumn(){
-  if (vista !== 'X' || !P || view === 'diag' || !window.Plotly) return;
-  const a = act(), b = P.b, h = P.h, m = Math.max(b, h), L = 2.6 * m, T = [], arrows = $('vArrows').checked;
-  const line = (pts, color, width) => T.push({ type: 'scatter3d', mode: 'lines', x: pts.map(p => p && p[0]), y: pts.map(p => p && p[1]), z: pts.map(p => p && p[2]), line: { color, width }, hoverinfo: 'skip', showlegend: false });
-  const box = (x, y, z0, z1, color, opacity) => T.push({ type: 'mesh3d', x: [-x,x,x,-x,-x,x,x,-x], y: [-y,-y,y,y,-y,-y,y,y], z: [z0,z0,z0,z0,z1,z1,z1,z1],
-    i: [0,0,4,4,0,0,1,1,2,2,3,3], j: [2,3,5,6,1,5,2,6,3,7,0,4], k: [1,2,6,7,5,4,6,5,7,6,4,7], color, opacity, flatshading: true, lighting: { ambient: 0.75, diffuse: 0.5, specular: 0 }, hoverinfo: 'skip', showlegend: false });
-  const ring = (x, y, z) => [[-x,-y,z],[x,-y,z],[x,y,z],[-x,y,z],[-x,-y,z]];
-  const edge = css('--text'), mut = css('--muted');
-  box(b / 2, h / 2, 0, L, '#9aa7b8', 0.35);
-  box(b / 2 + 0.3 * m, h / 2 + 0.3 * m, -0.25 * m, 0, '#7d8999', 0.55);
-  line([...ring(b/2, h/2, 0), null, ...ring(b/2, h/2, L), ...[[-1,-1],[1,-1],[1,1],[-1,1]].flatMap(([i, j]) => [null, [i*b/2, j*h/2, 0], [i*b/2, j*h/2, L]])], edge, 3);
-  if (P.de) {
-    T.push(...steelToScale(L));
-  } else {
-  line(barLayout(P).flatMap(([x, y]) => [[x, y, 0], [x, y, L], null]), '#b5651d', 4);
-  const st = []; for (let i = 1; i < 10; i++) st.push(...ring(b/2 - P.rec, h/2 - P.rec, L * i / 10), null);
-  line(st, '#b5651d', 1.5);
-  }
-  // Ejes locales al pie
-  const g = 0.3 * m, xa = b/2 + g, ya = h/2 + g;
-  T.push(...arrow3([xa, 0, 0], [xa + 0.35*m, 0, 0], mut, { head: 0.1*m, width: 4, text: 'x' }), ...arrow3([0, ya, 0], [0, ya + 0.35*m, 0], mut, { head: 0.1*m, width: 4, text: 'y' }));
-
-  T.push(label3([0, -ya, -0.25*m], 'b = ' + fL(b), mut, 'bottom center'), label3([xa, 0, -0.25*m], 'h = ' + fL(h), mut, 'bottom center'));
-
-  if (arrows) {
-    // Momentos: arcos sobre las caras. +Mux lleva la parte superior hacia +x; +Muy, hacia +y.
-    const arc = (R, sg, map) => { const q = []; for (let i = 0; i <= 40; i++) { const t = (-130 + 260 * i / 40) * Math.PI / 180; q.push(map(sg * R * Math.sin(t), R * Math.cos(t))); } return q; };
-    const zx = 0.68 * L, zy = 0.36 * L, off = 0.05 * m, hd = 0.13 * m;
-    if (Math.abs(P.Mux) > 1e-9) { const R = 0.36 * m; T.push(...path3(arc(R, Math.sign(P.Mux), (u, v) => [u, -h/2 - off, zx + v]), AC.Mx, { head: hd, text: 'Mux = ' + fM(P.Mux), lab: [0, -h/2 - off, zx + R], width: 8 })); }
-    if (Math.abs(P.Muy) > 1e-9) { const R = 0.36 * m; T.push(...path3(arc(R, Math.sign(P.Muy), (u, v) => [b/2 + off, u, zy + v]), AC.My, { head: hd, text: 'Muy = ' + fM(P.Muy), lab: [b/2 + off, 0, zy + R], width: 8 })); }
-    if (a.Mu > 1e-9) {
-      const R = Math.hypot(b, h) / 2 + 0.45 * m, z = L + 0.02 * m;
-      T.push(...arrow3([0, 0, z], [R * a.ux, R * a.uy, z], AC.Mu, { head: hd, width: 7, text: 'Mu = ' + fM(a.Mu), pos: 'high' }));
-      // Arista (o cara) más comprimida
-      const sx = Math.abs(a.ux) > 1e-6 ? [Math.sign(a.ux)] : [-1, 1], sy = Math.abs(a.uy) > 1e-6 ? [Math.sign(a.uy)] : [-1, 1];
-      line(sx.flatMap(i => sy.flatMap(j => [[i*b/2, j*h/2, 0], [i*b/2, j*h/2, L], null])), '#ff9f1c', 9);
-    }
-    if (a.ex !== null) {
-      const e = Math.hypot(a.ex, a.ey), lim = 1.3 * m, k = e > lim ? lim / e : 1, x = a.ex * k, y = a.ey * k, z = L + 0.04 * m, hi = z + 0.75 * m;
-      if (e > 1e-6) T.push(...guide3([[0, 0, L], [0, 0, hi]], mut, 'dot'));
-      T.push(...(P.Pu > 0 ? arrow3([x, y, hi], [x, y, z], AC.P, { head: 0.17*m, width: 10, text: 'Pu = ' + fF(P.Pu), at: 0 }) : arrow3([x, y, z], [x, y, hi], AC.P, { head: 0.17*m, width: 10, text: 'Pu = ' + fF(P.Pu) + ' (tracción)' })));
-    }
-  }
-  const no = { visible: false, showspikes: false };
-  const [shapes, notes3] = splitNotes(T);
-  draw3('plotCol', shapes, { paper_bgcolor: 'rgba(0,0,0,0)', margin: { l: 0, r: 0, t: 0, b: 0 }, uirevision: 'keep', showlegend: false,
-    scene: { annotations: notes3, dragmode: drag3(), xaxis: no, yaxis: no, zaxis: no, aspectmode: 'data', camera: camNow('plotCol', CAMCOL) } },
-    { responsive: true, displaylogo: false, modeBarButtonsToRemove: NO_DRAG3, toImageButtonOptions: { filename: 'columna_cargas', scale: 2 } });
-
-  $('colCap').innerHTML = textoColumna();
-}
+// ---------- Texto de la columna ----------
 function textoColumna(){
   const a = act(), far = a.ex !== null && Math.hypot(a.ex, a.ey) > 1.3 * Math.max(P.b, P.h);
   const c = (k, t) => `<b style="color:${AC[k]}">${t}</b>`, sg = v => v >= 0 ? '+' : '−', cap = [];
@@ -1851,29 +1683,15 @@ function textoColumna(){
 }
 // ---------- Mano (desplazar) / girar / centrar ----------
 let panOn = false;
-const CAM3D = () => ({ eye: { x: 1.55, y: -1.65, z: 0.95 }, up: { x: 0, y: 0, z: 1 }, center: { x: 0, y: 0, z: 0 } });
-const CAMCOL = () => ({ eye: { x: 1.3, y: -1.7, z: 0.95 }, up: { x: 0, y: 0, z: 1 }, center: { x: 0, y: 0, z: 0.04 } });
-const drag3 = () => panOn ? 'pan' : 'turntable';
-// El modo de arrastre se elige con nuestros botones; los equivalentes de Plotly se quitan para que no se contradigan
-const NO_DRAG3 = ['zoom3d', 'pan3d', 'orbitRotation', 'tableRotation'];
-const drawn = id => !!($(id).data && $(id).data.length);
-// Cámara que se está viendo: Plotly guarda la del instante de soltar el ratón, antes de que termine la inercia
-function camNow(id, def){
-  try { const c = $(id)._fullLayout.scene._scene.getCamera(); return { eye: c.eye, up: c.up, center: c.center }; } catch (e) { return def(); }
-}
 function setPan(on){
   panOn = on;
   document.body.classList.toggle('pan', on);
   document.querySelectorAll('[data-nav="rot"],[data-nav="pan"]').forEach(b => { const k = (b.dataset.nav === 'pan') === on; b.classList.toggle('on', k); b.setAttribute('aria-pressed', k); });
-  ['plot3d', 'plotCol'].forEach(id => { if (drawn(id)) Plotly.relayout(id, { 'scene.dragmode': drag3() }); });
   V3N.mano();
-  if (modalOpen() && drawn('cutBig')) Plotly.relayout('cutBig', { dragmode: on ? 'pan' : 'zoom' });
 }
 function centerViews(){
   if (modalOpen()) { renderPlot2D(); return; }
-  if (vista !== 'X') { V3N.centra(); return; }
-  if (drawn('plot3d')) Plotly.relayout('plot3d', { 'scene.camera': CAM3D() });
-  if (drawn('plotCol')) Plotly.relayout('plotCol', { 'scene.camera': CAMCOL() });
+  V3N.centra();
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-nav]'); if (!b) return;
@@ -1881,17 +1699,13 @@ document.addEventListener('click', e => {
 });
 setPan(false);
 
-let view = 'diag';   // se abre con una sola vista 3D; la otra se crea al pedirla
+let view = 'diag';   // paneles de la vista clásica
 function setView(v, first){
   view = ['both', 'diag', 'col'].includes(v) ? v : 'diag';
-  $('views').classList.toggle('both', view === 'both');
-  $('box3d').hidden = view === 'col'; $('colBox').hidden = view === 'diag';
   document.querySelectorAll('#viewTabs .pill').forEach(b => { const on = b.dataset.view === view; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
   if (first) return;
   try { localStorage.setItem('porticad-biaxial-view', view); } catch (e) {}
-  if (!D) return;
-  if (view !== 'col') { renderPlot3D(); if (FIRST.plot3d.done && drawn('plot3d')) Plotly.Plots.resize('plot3d'); }
-  if (view !== 'diag') { renderColumn(); if (FIRST.plotCol.done && drawn('plotCol')) Plotly.Plots.resize('plotCol'); }
+  if (D) V3N.dibuja(true);
 }
 $('viewTabs').addEventListener('click', e => { const b = e.target.closest('[data-view]'); if (b) setView(b.dataset.view); });
 (function(){ let v = null; try { v = localStorage.getItem('porticad-biaxial-view'); } catch (e) {} setView(v || 'diag', true); })();
@@ -1987,8 +1801,8 @@ function syncCap() {
 $('capT').addEventListener('change', () => { syncCap(); schedule(); });
 $('dSel').addEventListener('change', () => { syncDiam(); schedule(); });
 ['b','h','rec','angStep','nH','nV','d','agg','fc','fy','capF','Pu','Mux','Muy'].forEach(id => $(id).addEventListener('input', schedule));
-['vDesign','vNominal','vWire','vSlice','vDemand'].forEach(id => $(id).addEventListener('change', () => { if (D) renderPlot3D(); }));
-$('vArrows').addEventListener('change', () => { if (D) { renderPlot3D(); renderPlot2D(); renderSection(); renderColumn(); } });
+['vDesign','vNominal','vWire','vSlice','vDemand'].forEach(id => $(id).addEventListener('change', () => { if (D) V3N.dibuja(); }));
+$('vArrows').addEventListener('change', () => { if (D) { dibujar(); renderSection(); } });
 $('btnReset').addEventListener('click', () => { for (const [k, v] of Object.entries(DEFAULTS)) { if (k in FIELD_Q) setField(k, v); else $(k).value = v; } setDiamFromValue(DEFAULTS.d); $('useEst').checked = false; $('rowEst').style.display = 'none'; $('deSel').value = '9.525'; $('capT').value = String(DEFAULTS.capF.toFixed(2)); syncCap(); update(); });
 $('btnCam').addEventListener('click', centerViews);
 $('btnCsv').addEventListener('click', () => {
@@ -2006,7 +1820,7 @@ function applyTheme(t, save){
   document.documentElement.setAttribute('data-theme', t);
   $('themeSw').checked = (t === 'dark');
   if (save) { try { localStorage.setItem('porticad-theme', t); } catch (e) {} }
-  if (D) { renderPlot3D(); renderPlot2D(); renderSection(); renderColumn(); }
+  if (D) { dibujar(); renderSection(); }
 }
 $('themeSw').checked = document.documentElement.getAttribute('data-theme') === 'dark';
 $('themeSw').addEventListener('change', e => applyTheme(e.target.checked ? 'dark' : 'light', true));
@@ -2035,7 +1849,7 @@ function axLabels(){ $('axSpv').textContent = $('axSp').value + ' %'; }
 function axSave(){ try { localStorage.setItem('porticad-biaxial-axes2', JSON.stringify(axRead())); } catch (e) {} }
 function axApply(cutsToo){
   axLabels(); axSave();
-  if (D) { renderPlot3D(); if (cutsToo) renderPlot2D(); }
+  if (D) { V3N.dibuja(); if (cutsToo) renderPlot2D(); }
 }
 ['axSp','axBg','axStepM','axStepP'].forEach(id => $(id).addEventListener('input', () => axApply(false)));
 ['axZero','axGrid','axTicks'].forEach(id => $(id).addEventListener('change', () => axApply(true)));
@@ -2172,35 +1986,10 @@ $('gAuto').addEventListener('change', e => { try { localStorage.setItem('portica
   if (v !== '0') abrirGuia();
 })();
 
-function showFatal(msg){
-  ['plot3d', 'plotCol'].forEach(id => progress3(id, 100));
-  $('gCarga').textContent = 'La vista 3D no está disponible; los resultados sí.';
-  const el = $('err'); el.style.display = 'block';
-  el.innerHTML = '<b>No se pudo mostrar el gráfico.</b> ' + msg;
-  $('plot3d').innerHTML = '<div style="padding:24px;color:var(--bad)">' + msg + '</div>';
-}
-// Pide un contexto WebGL de verdad. No depende de cuánto tarde en dibujarse el gráfico ni de la vista elegida
-function hasWebGL(){
-  try {
-    const c = document.createElement('canvas'), gl = c.getContext('webgl') || c.getContext('experimental-webgl');
-    if (!gl) return false;
-    const x = gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext();   // libera el contexto de prueba
-    return true;
-  } catch (e) { return false; }
-}
-const paint = () => { if (GUIA.abierta) { precargar3D(); return; } if (vista === 'X') dibujar(); else renderPlot2D(); };
-try { update(); } catch (e) { showFatal('Error: ' + e.message); }   // los resultados no esperan a Plotly
-['plot3d', 'plotCol'].forEach(id => { if (!FIRST[id].done) progress3(id, 5); });
-window.threeReady.then(() => enPausa(() => { if (D && vista !== 'X' && !V3N.hecho) V3N.dibuja(true); }))
+function showFatal(msg){ const el = $('err'); el.style.display = 'block'; el.innerHTML = '<b>No se pudieron calcular los resultados.</b> ' + msg; }
+try { update(); } catch (e) { showFatal('Error: ' + e.message); }   // los resultados no esperan al 3D
+window.threeReady.then(() => enPausa(() => { if (D && !V3N.hecho) V3N.dibuja(true); }))
   .catch(e => V3N.falla((e && e.message || 'No se pudo cargar la vista 3D') + '. Revisa tu conexión a internet y recarga la página.'));
-window.plotlyReady.then(() => {
-  try {
-    ['plot3d', 'plotCol'].forEach(id => progress3(id, 15, 'Preparando el dibujo'));
-    no3D = !hasWebGL();
-    if (D) paint();
-    if (no3D) showFatal('Tu navegador no pudo iniciar WebGL (necesario para el 3D). Activa la aceleración por hardware en el navegador.');
-  } catch (e) { showFatal('Error: ' + e.message); }
-}).catch(e => showFatal(e.message + '. Revisa tu conexión a internet o descarga plotly-gl3d.min.js y colócalo junto al HTML.'));
 </script>
 </body>
 </html>
