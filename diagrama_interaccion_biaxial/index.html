@@ -24,6 +24,11 @@ window.plotlyReady = new Promise(function(resolve, reject){
     document.head.appendChild(s);
   })();
 });
+// three.js para las vistas técnicas: la librería y su control de cámara, en orden
+window.threeReady = ['https://cdn.jsdelivr.net/npm/three@0.128.0/', 'https://unpkg.com/three@0.128.0/'].reduce(function(p, base){
+  var carga = function(u){ return new Promise(function(ok, no){ var s = document.createElement('script'); s.src = base + u; s.onload = ok; s.onerror = function(){ s.remove(); no(new Error('No se pudo cargar three.js')); }; document.head.appendChild(s); }); };
+  return p.catch(function(){ return (window.THREE ? Promise.resolve() : carga('build/three.min.js')).then(function(){ return carga('examples/js/controls/OrbitControls.js'); }); });
+}, Promise.reject());
 </script>
 <script>
 (function(){ var t=null; try{ t=localStorage.getItem('porticad-theme'); }catch(e){}
@@ -91,6 +96,35 @@ window.plotlyReady = new Promise(function(resolve, reject){
   .verbar{position:sticky;top:0;z-index:60;display:flex;align-items:center;gap:8px 28px;flex-wrap:wrap;padding:10px 18px;color:#fff;border-bottom:1px solid rgba(0,0,0,.15);transition:background .25s}
   .verbar.ok{background:#1a7f4b}.verbar.bad{background:#c62828}.verbar.warn{background:#b26a00}
   :root[data-theme="dark"] .verbar.ok{background:#166a3f}:root[data-theme="dark"] .verbar.bad{background:#a82323}:root[data-theme="dark"] .verbar.warn{background:#8f5600}
+  /* Vistas 3D técnicas (three.js) */
+  :root{--c1:#3568a8;--c2:#d08322;--c3:#1f9c86;--steel:#a9b7c6;--mesh:#5b6b7e;--cut:#dfe7f0;--ink:#18212d;--vgrid:#d5dbe3}
+  :root[data-theme="dark"]{--c1:#3f86d6;--c2:#cc7a28;--c3:#1fa38a;--steel:#62748a;--mesh:#a3b3c6;--cut:#2b3a4c;--ink:#f2f5f9;--vgrid:#2c3746}
+  .vistasel{display:flex;align-items:center;gap:8px;flex-direction:row;font-size:13px}
+  .vistasel select{width:auto;min-width:190px;font-weight:600;padding:5px 8px}
+  .seg{display:flex} .seg button{border-radius:0;margin-left:-1px;padding:4px 10px;font-size:12px;font-weight:600;color:var(--muted)}
+  .seg button:first-child{border-radius:8px 0 0 8px;margin:0} .seg button:last-child{border-radius:0 8px 8px 0}
+  .seg button.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);position:relative}
+  .viewbar [hidden]{display:none}
+  .viewbar .pills{margin:0}
+  #v3n{position:relative;display:grid;gap:1px;background:var(--border);border:1px solid var(--border);border-radius:8px;overflow:hidden;margin-top:8px;height:calc(100vh - 290px);min-height:520px;max-height:900px}
+  #v3n[hidden]{display:none} #v3n.n4{min-height:640px;grid-template:1fr 1fr/1fr 1fr} #v3n.f{min-height:600px;grid-template:1fr 1fr/1.5fr 1fr} #v3n.f .c.p3{grid-row:1/3}
+  #v3n .c{position:relative;background:var(--panel);overflow:hidden;min-width:0;min-height:0} #v3n .c[hidden]{display:none}
+  #v3n .v{position:absolute;inset:0;cursor:grab;touch-action:none} #v3n .v:active{cursor:grabbing} body.pan #v3n .v{cursor:move}
+  #v3n canvas,#v3n svg{display:block;width:100%;height:100%}
+  #v3n .h{position:absolute;left:12px;top:8px;right:84px;z-index:4;pointer-events:none} #v3n .h b{font-size:13.5px;font-weight:650} #v3n .h span{display:block;color:var(--muted);font-size:12px;line-height:1.3}
+  #v3n .x{position:absolute;right:8px;top:8px;z-index:5;padding:3px 9px;font-size:12px} #v3n.uno .x{display:none}
+  #v3n .ley{position:absolute;left:12px;right:12px;bottom:8px;z-index:4;display:flex;flex-wrap:wrap;gap:2px 14px;font-size:12px;pointer-events:none}
+  #v3n .ley span{display:flex;align-items:center;gap:6px} #v3n .ley i{width:11px;height:11px;border-radius:2px} #v3n .ley i.li{height:2px;width:16px} #v3n .ley i.da{height:0;width:16px;border-top:2px dashed var(--muted);border-radius:0}
+  #v3n .l{position:absolute;left:0;top:0;white-space:nowrap;pointer-events:none;font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+  #v3n .l.t{font-size:12px;font-weight:650;color:var(--text)} #v3n .l.k{font-size:12px;font-weight:600;color:var(--text);background:var(--panel);border:1px solid var(--border);border-radius:4px;padding:1px 6px;z-index:3}
+  #v3n .pt{position:absolute;left:-5px;top:-5px;width:10px;height:10px;border:2px solid var(--ink);border-radius:50%;pointer-events:none;z-index:3}
+  #v3n .s{position:absolute;inset:54px 8px 30px} #v3n .s text{font-size:11px;fill:var(--muted)} #v3n .s text.t{font-weight:650;fill:var(--text);font-size:12px}
+  #v3n .aviso{position:absolute;inset:0;z-index:6;display:flex;align-items:center;justify-content:center;background:var(--panel);color:var(--muted);padding:20px;text-align:center}
+  #v3n .aviso[hidden]{display:none}
+  #v3n.chico.n4,#v3n.chico.f{grid-template:none;height:auto;max-height:none} #v3n.chico.n4 .c,#v3n.chico.f .c,#v3n.chico.f .c.p3{height:370px;grid-row:auto}
+  #v3n.chico .v{right:28px}   /* franja libre para desplazar la página con el dedo */
+  .v3res{display:none;align-items:center;gap:8px;font-size:13px;color:var(--muted)} .v3res b{font-size:17px;color:var(--text)} .v3res strong{color:#fff;background:#1a7f4b;border-radius:4px;padding:2px 9px;font-size:12px} .v3res.bad strong{background:#c62828}
+  #cardVis:fullscreen{background:var(--panel);overflow:auto;border-radius:0} #cardVis:fullscreen #v3n:not(.chico){height:calc(100vh - 70px);max-height:none} #cardVis:fullscreen .v3res{display:flex}
   /* Guía de datos por pasos */
   html.con-guia{overflow:hidden;scrollbar-gutter:stable}
   .guia{position:fixed;inset:0;z-index:90;overflow:auto;background:var(--bg);padding:24px 16px 170px}
@@ -388,7 +422,7 @@ window.plotlyReady = new Promise(function(resolve, reject){
       <div class="tabpanel" role="tabpanel" id="tVis" aria-labelledby="tVis-b" hidden>
       <div class="checks">
         <label><input type="checkbox" id="vDesign" checked> Superficie de diseño (φ)</label>
-        <label><input type="checkbox" id="vNominal" checked> Superficie nominal (sin φ)</label>
+        <label><input type="checkbox" id="vNominal" checked> Nominal (sin φ)</label>
         <label><input type="checkbox" id="vWire" checked> Malla (meridianos y paralelos)</label>
         <label><input type="checkbox" id="vSlice" checked> Contorno a nivel Pu</label>
         <label><input type="checkbox" id="vDemand" checked> Punto de demanda</label>
@@ -429,10 +463,13 @@ window.plotlyReady = new Promise(function(resolve, reject){
 
   <!-- Panel central: gráfica -->
   <div class="col col-center">
-    <div class="card" style="padding:8px">
+    <div class="card" id="cardVis" style="padding:8px">
+      <div class="viewbar" id="vistaBar"><label class="vistasel">Vista<select id="vistaSel"><optgroup label="Una vista"><option value="D">Sección abierta</option><option value="A">Sólido por zonas</option><option value="B">Corte a nivel Pu</option><option value="C">Láminas por nivel</option><option value="K">Columna y cargas</option></optgroup><optgroup label="Pantalla partida"><option value="4">4 vistas 3D</option><option value="F">Ficha técnica (3D + cortes)</option></optgroup><optgroup label="Anterior"><option value="X">Vista clásica</option></optgroup></select></label><div class="seg" id="oriSel" role="group" aria-label="Orientación"><button type="button" data-o="iso">Isométrica</button><button type="button" data-o="mx">Frente Mx</button><button type="button" data-o="my">Lado My</button><button type="button" data-o="top">Planta</button></div><div class="v3res" id="v3res"></div><div class="nav" role="group" aria-label="Navegación"><button type="button" class="navb" data-nav="rot" title="Girar">Girar</button><button type="button" class="navb" data-nav="pan" title="Mano: arrastra para desplazar la gráfica"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 12.5V5.8a1.5 1.5 0 0 1 3 0V11M11 11V4.3a1.5 1.5 0 0 1 3 0V11M14 11V5.8a1.5 1.5 0 0 1 3 0V12.5M17 9.3a1.5 1.5 0 0 1 3 0V15a6.5 6.5 0 0 1-6.5 6.5h-1A6.5 6.5 0 0 1 7 18.6l-3.3-5.2a1.5 1.5 0 0 1 2.5-1.7L8 14"/></svg> Mano</button><button type="button" class="navb" data-nav="home" title="Volver a la vista inicial">Centrar</button></div><button type="button" class="navb" id="btnFull">Pantalla completa</button></div>
       <div class="viewbar"><div class="pills" id="viewTabs" role="group" aria-label="Vista central">
         <button type="button" class="pill" data-view="both">Diagrama y columna</button><button type="button" class="pill" data-view="diag">Solo diagrama</button><button type="button" class="pill" data-view="col">Solo columna</button>
-      </div><div class="nav" role="group" aria-label="Navegación"><button type="button" class="navb" data-nav="rot" title="Girar">Girar</button><button type="button" class="navb" data-nav="pan" title="Mano: arrastra para desplazar la gráfica"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 12.5V5.8a1.5 1.5 0 0 1 3 0V11M11 11V4.3a1.5 1.5 0 0 1 3 0V11M14 11V5.8a1.5 1.5 0 0 1 3 0V12.5M17 9.3a1.5 1.5 0 0 1 3 0V15a6.5 6.5 0 0 1-6.5 6.5h-1A6.5 6.5 0 0 1 7 18.6l-3.3-5.2a1.5 1.5 0 0 1 2.5-1.7L8 14"/></svg> Mano</button><button type="button" class="navb" data-nav="home" title="Volver a la vista inicial">Centrar</button></div></div>
+      </div></div>
+      <div id="v3n"><div class="aviso" id="v3aviso">Cargando vista 3D…</div></div>
+      <div class="colcap" id="v3cap" hidden style="padding-top:8px"></div>
       <div class="views" id="views">
         <div class="v3" id="box3d"><div id="plot3d"></div><div class="load3" id="load_plot3d" role="progressbar" aria-label="Cargando vista 3D" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="r0" cx="50" cy="50" r="44"/><circle class="r1" cx="50" cy="50" r="44" pathLength="100" stroke-dasharray="0 100"/><text x="50" y="50">0 %</text></svg><b>Cargando vista 3D…</b><small>Descargando la librería de gráficos</small></div></div>
         <div id="colBox"><div class="v3"><div id="plotCol"></div><div class="load3" id="load_plotCol" role="progressbar" aria-label="Cargando vista 3D" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="r0" cx="50" cy="50" r="44"/><circle class="r1" cx="50" cy="50" r="44" pathLength="100" stroke-dasharray="0 100"/><text x="50" y="50">0 %</text></svg><b>Cargando vista 3D…</b><small>Descargando la librería de gráficos</small></div></div><div class="colcap" id="colCap"></div></div>
@@ -807,6 +844,7 @@ function update(){
 }
 function dibujar(){ renderPlot2D(); renderPlot3D(); renderColumn(); }
 function precargar3D(){
+  if (vista !== 'X') { if (!V3N.hecho) V3N.dibuja(); return; }
   if (!FIRST.plot3d.done) renderPlot3D();
   if (!FIRST.plotCol.done) renderColumn();
 }
@@ -831,7 +869,7 @@ function progress3(id, pct, txt){
   el.querySelector('.r1').setAttribute('stroke-dasharray', v + ' 100');
   el.querySelector('text').textContent = v + ' %';
   if (txt) el.querySelector('small').textContent = txt;
-  if (id === (view === 'col' ? 'plotCol' : 'plot3d')) $('gCarga').textContent = v >= 100 ? 'Vista 3D lista' : `Preparando la vista 3D… ${v} %`;
+  if (vista === 'X' && id === (view === 'col' ? 'plotCol' : 'plot3d')) $('gCarga').textContent = v >= 100 ? 'Vista 3D lista' : `Preparando la vista 3D… ${v} %`;
 }
 function draw3(id, shapes, layout, config){
   if (no3D) return;
@@ -868,7 +906,444 @@ function stage3(){
 // Fracción de los trazos que lleva cada etapa
 const CUM = { plot3d: [0.05, 0.3, 0.6, 1], plotCol: [0.05, 0.35, 0.7, 1] };
 
-// ---------- 3D ----------
+// ---------- Vistas 3D técnicas (three.js) ----------
+// vista: D sección abierta, A zonas, B corte a Pu, C láminas, K columna, 4 pantalla partida, F ficha técnica, X clásica (Plotly)
+const VISTAS = ['D', 'A', 'B', 'C', 'K', '4', 'F', 'X'];
+let vista = 'D', RES = { bad: false, dcr: null };
+try { const v = localStorage.getItem('porticad-biaxial-vista'); if (VISTAS.includes(v)) vista = v; } catch (e) {}
+const V3N = (() => {
+  const NA = 144, HH = 2, box = $('v3n');   // NA: direcciones por anillo; HH: alto de la caja en unidades de escena
+  let T3 = null, R = null, PR = 1, hecho = false, fallo = false, ori = 'iso', ver = 0;
+  let D = null, N = null, RD = [], RN = null, UL = null, cap = 0, E = null, Q = null, O = null, PICK = null;   // D: malla fina (DF) en unidades de resultados
+  let LM = 1, dM = 1, dP = 1, P0 = 0, P1 = 1, GM = [], GP = [], decM = 0, decP = 0;
+  const panes = {}, cortes = {};
+  const V = (x, y, z) => new T3.Vector3(x, y, z), K = c => new T3.Color(c).convertSRGBToLinear();
+  const paso = v => { const e = 10 ** Math.floor(Math.log10(v)); return [1, 2, 2.5, 5, 10].map(x => x * e).find(x => x >= v * (1 - 1e-9)); };
+  const mult = (a, b, s) => { const o = []; for (let i = Math.ceil(a / s - 1e-9); i * s <= b + s * 1e-6; i++) o.push(i * s); return o; };
+  const dec = s => Number.isInteger(+s.toPrecision(6)) ? 0 : Number.isInteger(+(s * 10).toPrecision(6)) ? 1 : 2;
+  const num = (v, d) => fmtN(Math.abs(v) < 1e-9 ? 0 : v, d);
+
+  // Contorno a un nivel de P, remuestreado en NA direcciones; cada punto lleva [Mx, My, φ]
+  function anillo(S, P){
+    const pts = [];
+    for (let j = 0; j < S.NJ; j++) {
+      let b = null;
+      for (let k = 0; k < S.NC - 1; k++) {
+        const a = S.U[k][j], c = S.U[k + 1][j];
+        if ((a - P) * (c - P) <= 0 && a !== c) {
+          const t = (P - a) / (c - a), x = S.X[k][j] + t * (S.X[k + 1][j] - S.X[k][j]), y = S.Y[k][j] + t * (S.Y[k + 1][j] - S.Y[k][j]), r = Math.hypot(x, y);
+          if (!b || r > b[3]) b = [x, y, S.PHI[k][j] + t * (S.PHI[k + 1][j] - S.PHI[k][j]), r];
+        }
+      }
+      if (!b) return null;
+      pts.push(b);
+    }
+    const o = [];
+    for (let i = 0; i < NA; i++) {
+      const a = i / NA * 2 * Math.PI, ux = Math.cos(a), uy = Math.sin(a), r = rayCapacity(pts, ux, uy);
+      if (r === null) return null;
+      let s1 = 0, s2 = 0, m = -2, f = 0;
+      for (const q of pts) { const c = (q[0] * ux + q[1] * uy) / (q[3] || 1); if (c > m) { m = c; f = q[2]; } if (c > 0.99) { const k = 1 / (1 - c + 2e-4) ** 2; s1 += k; s2 += k * q[2]; } }
+      o.push([ux * r, uy * r, s1 ? s2 / s1 : f]);
+    }
+    return o;
+  }
+  const serie = (S, a, b, n) => { const o = []; for (let i = 0; i <= n; i++) { const P = a + (b - a) * i / n, r = anillo(S, P); if (r) o.push({ P, r }); } return o; };
+  // Anillo intermedio entre los ya calculados: para líneas de nivel
+  function entre(P){
+    let k = RD.findIndex(q => q.P >= P); if (k < 0) k = RD.length - 1; if (k === 0) k = 1;
+    const a = RD[k - 1], b = RD[k], t = Math.max(0, Math.min(1, (P - a.P) / (b.P - a.P)));
+    return a.r.map((v, i) => [v[0] + t * (b.r[i][0] - v[0]), v[1] + t * (b.r[i][1] - v[1])]);
+  }
+  function preparar(){
+    ver++; Q = P; O = axRead();
+    if (D !== DF) {
+      D = DF; N = { ...D, U: D.NZ, X: D.NX, Y: D.NY }; RN = null;
+      cap = Math.min(...D.CAP) * 0.9999;
+      RD = serie(D, D.Pmin * 0.999, cap, 90); UL = RD[RD.length - 1];
+      const r = anillo(D, Q.Pu), Mu = Math.hypot(Q.Mux, Q.Muy), f = r && SL.ok && Mu > 1e-9 ? rayCapacity(SL.pts, Q.Mux, Q.Muy) : null;
+      E = { r, n: anillo(N, Q.Pu), f, mn: f === null ? null : Mu * f, Mu };
+    }
+    E.ok = !RES.bad;
+    const M = Math.max(...RD.flatMap(q => q.r.map(v => Math.hypot(v[0], v[1])))), Mt = Math.max(M * 1.01, Math.min(2 * M, Math.max(Math.abs(Q.Mux), Math.abs(Q.Muy)) * 1.05));
+    const k = O.space / 100, lo = Math.min(D.Pmin, Q.Pu), hi = Math.max(cap, Q.Pu);
+    dM = paso(Mt / 3); LM = Math.ceil(Mt / (dM / 4)) * dM / 4 * k;
+    dP = paso((hi - lo) / 10); P0 = Math.floor(lo / dP) * dP; P1 = Math.ceil(hi / dP) * dP;
+    const pc = (P0 + P1) / 2, ph = (P1 - P0) / 2 * k; P0 = pc - ph; P1 = pc + ph;
+    const uM = parseFloat(O.stepM), uP = parseFloat(O.stepP);   // paso elegido en la pestaña Ejes, si no llena la caja de líneas
+    let gm = dM / 2; if (uM > 0 && 2 * LM / uM <= 60) dM = gm = uM;
+    if (uP > 0 && (P1 - P0) / uP <= 60) dP = uP;
+    const borde = (a, g, b) => [a, ...g.filter(v => v > a + (b - a) * 1e-6 && v < b - (b - a) * 1e-6), b];
+    GM = borde(-LM, O.grid ? mult(-LM, LM, gm) : [], LM); GP = borde(P0, O.grid ? mult(P0, P1, dP) : [], P1);
+    decM = dec(dM); decP = dec(dP);
+    if (PICK) PICK.geometry.dispose();
+    PICK = piel(() => '#fff', new T3.MeshBasicMaterial({ side: 2 })); PICK.updateMatrixWorld();
+  }
+  const yP = P => (P - P0) / (P1 - P0) * HH, W = (x, y, P) => V(x / LM, yP(P), -y / LM);
+  const curva = (r, P, k = 1) => r.map(v => W(v[0] * k, v[1] * k, P)), on = id => $(id).checked;
+
+  // ----- Piezas -----
+  function geo(pos, cl, ix){
+    const g = new T3.BufferGeometry(); g.setAttribute('position', new T3.Float32BufferAttribute(pos, 3));
+    if (cl) g.setAttribute('color', new T3.Float32BufferAttribute(cl, 3));
+    g.setIndex(ix); g.computeVertexNormals(); return g;
+  }
+  const lin = (pts, c, op = 1, seg) => new (seg ? T3.LineSegments : T3.Line)(new T3.BufferGeometry().setFromPoints(pts), new T3.LineBasicMaterial({ color: K(c), transparent: op < 1, opacity: op }));
+  const lazo = (pts, c, op) => lin([...pts, pts[0]], c, op);
+  function tubo(pts, c, r, cerr){
+    const g = new T3.Group(), m = new T3.MeshBasicMaterial({ color: K(c) }), q = cerr ? [...pts, pts[0]] : pts;
+    for (let i = 0; i < q.length - 1; i++) {
+      const d = q[i + 1].clone().sub(q[i]), L = d.length(); if (L < 1e-5) continue;
+      const t = new T3.Mesh(new T3.CylinderGeometry(r, r, L, 8, 1), m);
+      t.position.copy(q[i]).addScaledVector(d, 0.5); t.quaternion.setFromUnitVectors(V(0, 1, 0), d.normalize()); g.add(t);
+    }
+    return g;
+  }
+  function flecha(pts, c, r){   // recorrido que termina en punta
+    const n = pts.length, b = pts[n - 1], d = b.clone().sub(pts[n - 2]).normalize(), h = r * 7, g = tubo([...pts.slice(0, -1), b.clone().addScaledVector(d, -h * 0.8)], c, r);
+    const k = new T3.Mesh(new T3.ConeGeometry(r * 2.8, h, 20), new T3.MeshBasicMaterial({ color: K(c) }));
+    k.position.copy(b).addScaledVector(d, -h / 2); k.quaternion.setFromUnitVectors(V(0, 1, 0), d); g.add(k); return g;
+  }
+  function esfera(q, r, c){ const m = new T3.Mesh(new T3.SphereGeometry(r, 28, 20), new T3.MeshBasicMaterial({ color: K(c) })); m.position.copy(q); return m; }
+  const fuera = (i, om) => om && (i - om[0] + NA) % NA < om[1];   // om: [inicio, tramos] que no se dibujan
+  function piel(col, mat, om){
+    const pos = [], cl = [], ix = [], cc = {};
+    RD.forEach(q => q.r.forEach(v => { const w = W(v[0], v[1], q.P), k = col(v[2]), c = cc[k] || (cc[k] = K(k)); pos.push(w.x, w.y, w.z); cl.push(c.r, c.g, c.b); }));
+    for (let k = 0; k < RD.length - 1; k++) for (let i = 0; i < NA; i++) { if (fuera(i, om)) continue; const a = k * NA + i, b = k * NA + (i + 1) % NA; ix.push(a, b, a + NA, b, b + NA, a + NA); }
+    return new T3.Mesh(geo(pos, cl, ix), mat);
+  }
+  function tapa(r, P, mat, om){
+    const pos = [0, yP(P), 0], ix = [];
+    r.forEach((v, i) => { const w = W(v[0], v[1], P); pos.push(w.x, w.y, w.z); if (!fuera(i, om)) ix.push(0, 1 + i, 1 + (i + 1) % NA); });
+    return new T3.Mesh(geo(pos, null, ix), mat);
+  }
+  const DESP = { polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 };   // deja las líneas por delante de su superficie
+  const mate = o => new T3.MeshStandardMaterial({ roughness: 0.82, metalness: 0, side: 2, ...DESP, ...o });
+  const plano = o => new T3.MeshBasicMaterial({ side: 2, ...DESP, ...o });
+  const velo = (c, op) => new T3.MeshBasicMaterial({ color: K(c), side: 2, transparent: true, opacity: op, depthWrite: false });
+
+  const li = (v, t, c = '') => `<span><i class="${c}"${v ? ` style="background:var(${v})"` : ''}></i>${t}</span>`;
+  const DEF = {
+    D: ['Sección abierta', 'Cuadrante de la demanda retirado; cortes φPn–φM a la vista', () => li('--steel', 'Superficie de diseño') + li('--c1', 'Contorno a nivel Pu') + li('--ink', 'Demanda Mu', 'li')],
+    A: ['Sólido por zonas', 'Color según el modo de falla; curvas a φPn constante', () => li('--c1', 'Compresión, φ = ' + P.phiC.toFixed(2)) + li('--c2', 'Transición') + li('--c3', 'Tracción, φ = 0.90')],
+    B: ['Corte a nivel Pu', 'Sólido abierto en la carga axial última', () => li('--c1', 'Capacidad φMn') + li('--ink', 'Demanda Mu', 'li') + li('--muted', 'Reserva', 'li')],
+    C: ['Láminas por nivel', 'Contornos φMx–φMy a cada nivel de φPn', () => li('--c1', 'Nivel Pu') + li('--c1', 'Otros niveles', 'li') + (on('vNominal') ? li('', 'Nominal a Pu', 'da') : '')],
+    K: ['Columna y cargas', 'Cargas últimas sobre la columna', () => li('--c2', 'Zona más comprimida')]
+  };
+
+  // ----- Panel 3D -----
+  // Un solo contexto WebGL para todos los paneles: se dibuja en R y se copia al lienzo de cada uno
+  class Panel {
+    constructor(id){
+      this.id = id; this.ver = -1; this.z0 = 1; this.L = []; this.K = [];
+      const c = this.c = document.createElement('div'); c.className = 'c p3'; c.hidden = true;
+      c.innerHTML = `<div class="h"><b>${DEF[id][0]}</b><span>${DEF[id][1]}</span></div><button type="button" class="x">Ampliar</button><div class="v"></div><div class="ley"></div>`;
+      box.append(c); this.el = c.querySelector('.v');
+      this.cv = document.createElement('canvas'); this.cv.setAttribute('role', 'img'); this.cv.setAttribute('aria-label', DEF[id][0] + ': ' + DEF[id][1]);
+      this.pt = document.createElement('div'); this.pt.className = 'pt'; this.pt.hidden = true; this.el.append(this.cv, this.pt);
+      c.querySelector('.x').addEventListener('click', () => setVista(id));
+      this.cam = new T3.OrthographicCamera(-1, 1, 1, -1, -20, 40);
+      const o = this.o = new T3.OrbitControls(this.cam, this.el); o.target.set(0, HH / 2, 0); o.minZoom = 0.2; o.maxZoom = 20; o.screenSpacePanning = true;
+      this.mano();
+      o.addEventListener('start', () => { this.pt.hidden = true; if (!panOn) marcaOri(null); });
+      o.addEventListener('change', () => {
+        if (this.q) return;
+        for (const v of visibles()) if (v !== this) {   // los paneles giran y se acercan juntos
+          v.q = true; v.cam.position.copy(this.cam.position); v.o.target.copy(this.o.target); v.cam.zoom = v.z0 * this.cam.zoom / this.z0; v.cam.updateProjectionMatrix(); v.o.update(); v.q = false; v.pide();
+        }
+        this.pide();
+      });
+      this.el.addEventListener('pointermove', e => this.lee(e));
+      this.el.addEventListener('pointerleave', () => { this.pt.hidden = true; });
+      new ResizeObserver(() => this.ajusta()).observe(this.el);
+    }
+    mano(){ const a = panOn ? T3.MOUSE.PAN : T3.MOUSE.ROTATE; this.o.mouseButtons = { LEFT: a, MIDDLE: T3.MOUSE.DOLLY, RIGHT: T3.MOUSE.PAN }; this.o.touches = { ONE: panOn ? T3.TOUCH.PAN : T3.TOUCH.ROTATE, TWO: T3.TOUCH.DOLLY_PAN }; }
+    dir(){   // siempre desde el lado de la demanda, para que el corte quede a la vista
+      const sx = Q.Mux < 0 ? -1 : 1, sz = Q.Muy < 0 ? 1 : -1, d = { iso: [sx * 1.25, 0.72, sz * 0.72], mx: [0, 1e-4, sz], my: [sx, 1e-4, 0], top: [0, 1, 1e-4] }[ori];
+      this.q = true; this.o.target.set(0, HH / 2, 0); this.cam.position.copy(V(...d).normalize().multiplyScalar(8)).add(this.o.target); this.o.update(); this.q = false;
+      this.cam.zoom = this.z0; this.ajusta();
+    }
+    ajusta(){
+      const w = this.el.clientWidth, h = this.el.clientHeight; if (!w || !h) return;
+      const c = this.cam, rel = c.zoom / this.z0, k = this.id === 'K' ? 0.6 : 1;   // la columna ocupa menos ancho que la caja del diagrama
+      c.left = -w / 200; c.right = w / 200; c.top = h / 200; c.bottom = -h / 200;
+      const g = c.clone(); g.zoom = 1; g.updateProjectionMatrix(); g.position.copy(c.position).sub(this.o.target).add(V(0, HH / 2, 0)); g.updateMatrixWorld();
+      let ax = 0, ay = 0;
+      for (const x of [-k, k]) for (const y of [0, HH]) for (const z of [-k, k]) { const q = V(x, y, z).project(g); ax = Math.max(ax, Math.abs(q.x) * w / 2); ay = Math.max(ay, Math.abs(q.y) * h / 2); }
+      this.z0 = Math.max(0.05, Math.min((w / 2 - 64) / ax, (h / 2 - (ori === 'iso' ? 52 : ori === 'top' ? 74 : 86)) / ay));
+      c.zoom = this.z0 * rel; c.updateProjectionMatrix(); this.pide();
+    }
+    pide(){   // un dibujo por cuadro; el temporizador cubre las pestañas en segundo plano, donde no hay cuadros
+      if (this.f) return; this.f = true;
+      const va = () => { if (!this.f) return; this.f = false; clearTimeout(t); cancelAnimationFrame(a); this.pinta(); }, a = requestAnimationFrame(va), t = setTimeout(va, 150);
+    }
+    lee(e){
+      if (e.buttons || this.id === 'K' || !PICK) { this.pt.hidden = true; return; }
+      const b = this.el.getBoundingClientRect(), r = new T3.Raycaster();
+      r.setFromCamera({ x: (e.clientX - b.left) / b.width * 2 - 1, y: 1 - (e.clientY - b.top) / b.height * 2 }, this.cam);
+      const h = r.intersectObject(PICK).sort((a, c) => a.distance - c.distance)[0];
+      this.pt.hidden = !h; if (!h) return;
+      this.pt.style.transform = `translate(${e.clientX - b.left}px,${e.clientY - b.top}px)`;
+      lecturaEn(h.point.x * LM, -h.point.z * LM, h.point.y / HH * (P1 - P0) + P0);
+    }
+    lab(t, cls = ''){ const e = document.createElement('div'); e.className = 'l ' + cls; e.textContent = t; this.el.append(e); return { e }; }
+    nota(t, q, dy = 27, color){ const L = this.lab(t, 'k'); if (color) L.e.style.borderLeft = '4px solid ' + color; this.K.push([L, q, dy]); }
+    armar(){
+      this.ver = ver;
+      this.el.querySelectorAll('.l').forEach(e => e.remove());
+      if (this.s) this.s.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
+      const s = this.s = new T3.Scene(); this.K = []; this.par = [];
+      s.add(new T3.HemisphereLight('#fff', '#b9c2cf', 0.78)); this.luz = new T3.DirectionalLight('#fff', 0.5); s.add(this.luz, this.luz.target);
+      this.c.querySelector('.ley').innerHTML = DEF[this.id][2]();
+      if (this.id !== 'K') this.caja(s);
+      this['v' + this.id](s); this.pide();
+    }
+    caja(s){
+      const G = css('--vgrid'), cero = css('--muted'), seg = (a, b, L) => L.flatMap(q => [a(q), b(q)]), gm = GM.map(m => m / LM), z = O.zero;
+      const fondo = (w, h) => { const m = new T3.Mesh(new T3.PlaneGeometry(w, h), velo(G, 0.4)); m.renderOrder = -1; return m; };
+      s.add(lin([...seg(q => V(q, 0, -1), q => V(q, 0, 1), gm), ...seg(q => V(-1, 0, q), q => V(1, 0, q), gm)], G, 1, true));
+      if (z) s.add(lin([V(-1, 0.002, 0), V(1, 0.002, 0), V(0, 0.002, -1), V(0, 0.002, 1)], cero, 1, true));
+      if (O.bg) { const m = fondo(2, 2); m.rotation.x = -Math.PI / 2; m.position.y = -0.004; s.add(m); }
+      for (const sg of [-1, 1]) for (const e of ['x', 'z']) {   // cuatro paredes: solo se ven las del fondo
+        const p = (u, y) => e === 'x' ? V(sg, y, u) : V(u, y, sg), g = new T3.Group();
+        g.add(lin([...seg(q => p(q, 0), q => p(q, HH), gm), ...seg(q => p(-1, yP(q)), q => p(1, yP(q)), GP)], G, 1, true));
+        if (z) g.add(lin([p(0, 0), p(0, HH), ...(P0 < 0 && P1 > 0 ? [p(-1, yP(0)), p(1, yP(0))] : [])], cero, 0.7, true));
+        if (O.bg) { const m = fondo(2, HH); if (e === 'x') m.rotation.y = Math.PI / 2; m.position.copy(p(0, HH / 2)); m.position[e] += sg * 0.004; g.add(m); }
+        s.add(g); this.par.push([g, e, sg]);
+      }
+      const t = O.ticks;
+      this.pl = t ? mult(P0, P1, dP).map(P => [this.lab(num(P, decP)), yP(P)]) : []; this.tp = this.lab('φPn (' + UO.F.n + ')', 't');
+      const ms = t ? mult(-LM, LM, dM) : [];
+      this.tx = ms.map(m => [this.lab(num(m, decM)), m / LM]); this.ty = ms.map(m => [this.lab(num(m, decM)), -m / LM]);
+      this.nx = this.lab('φMx (' + UO.M.n + ')', 't'); this.ny = this.lab('φMy (' + UO.M.n + ')', 't');
+    }
+    // Demanda; res: añade lo que falta hasta la capacidad
+    dem(s, res){
+      if (!on('vDemand')) return;
+      const d = W(Q.Mux, Q.Muy, Q.Pu); s.add(tubo([W(0, 0, Q.Pu), d], css('--ink'), 0.009), esfera(d, 0.032, css(E.ok ? '--ok' : '--bad')));
+      if (res && E.f !== null) {
+        const x = W(Q.Mux * E.f, Q.Muy * E.f, Q.Pu); if (E.f > 1) s.add(tubo([d, x], css('--muted'), 0.005));
+        s.add(esfera(x, 0.02, css('--c1'))); this.nota('φMn = ' + fM(E.mn), x);
+      }
+    }
+    contorno(s, c = css('--c1'), r = 0.009){ if (E.r && on('vSlice')) s.add(tubo(curva(E.r, Q.Pu, 1.003), c, r, true)); }
+    niveles(s, a, b, c, op, om){
+      if (!on('vWire')) return;
+      for (const P of mult(a, b, dP / 2)) { const r = curva(entre(P), P, 1.003), g = []; r.forEach((v, i) => { if (!fuera(i, om)) g.push(v, r[(i + 1) % NA]); }); s.add(lin(g, c, op, true)); }
+    }
+    vD(s){
+      const sx = Q.Mux >= 0, sy = Q.Muy >= 0, om = [sx ? (sy ? 0 : 108) : (sy ? 36 : 72), 36], fin = (om[0] + 36) % NA, st = css('--steel'), me = css('--mesh');
+      if (on('vDesign')) {
+        s.add(piel(() => st, mate({ vertexColors: true }), om), tapa(UL.r, UL.P, mate({ color: K(st) }), om));
+        this.niveles(s, D.Pmin, cap, me, 0.55, om);
+        if (on('vWire')) for (let i = 0; i < NA; i += 6) if (i === om[0] || !fuera(i, om)) s.add(lin(RD.map(q => W(q.r[i][0] * 1.003, q.r[i][1] * 1.003, q.P)), me, 0.55));
+        for (const i of [om[0], fin]) {   // caras del corte
+          const pos = [], ix = [];
+          RD.forEach((q, k) => { const a = W(0, 0, q.P), b = W(q.r[i][0], q.r[i][1], q.P); pos.push(a.x, a.y, a.z, b.x, b.y, b.z); if (k) ix.push(2*k - 2, 2*k - 1, 2*k, 2*k - 1, 2*k + 1, 2*k); });
+          s.add(new T3.Mesh(geo(pos, null, ix), plano({ color: K(css('--cut')) })));
+          s.add(lin(mult(D.Pmin, cap, dP).flatMap(P => { const r = entre(P)[i]; return [W(0, 0, P), W(r[0], r[1], P)]; }), me, 0.35, true));
+          s.add(tubo([...RD.filter((_, k) => k % 3 === 0 || k === RD.length - 1).map(q => W(q.r[i][0], q.r[i][1], q.P)), W(0, 0, cap)], css('--ink'), 0.005));
+        }
+        s.add(lin([W(0, 0, D.Pmin), W(0, 0, cap)], css('--ink')));
+      }
+      if (E.r && on('vSlice')) s.add(tapa(E.r, Q.Pu, velo(css('--c1'), 0.28), [fin, 108]));
+      this.contorno(s); this.dem(s, true);
+    }
+    vA(s){
+      if (on('vDesign')) {
+        const mt = mate({ color: '#fff' }), f = P.phiC;   // el color se decide por píxel con el φ interpolado: bordes de zona limpios
+        mt.onBeforeCompile = q => {
+          ['c1', 'c2', 'c3'].forEach(k => { q.uniforms['u' + k] = { value: K(css('--' + k)) }; }); q.uniforms.uf = { value: f + 0.003 };
+          q.vertexShader = 'attribute float aphi;varying float vphi;\n' + q.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvphi=aphi;');
+          q.fragmentShader = 'varying float vphi;uniform float uf;uniform vec3 uc1,uc2,uc3;\n' + q.fragmentShader.replace('#include <color_fragment>', 'diffuseColor.rgb=vphi<uf?uc1:vphi>0.897?uc3:uc2;');
+        };
+        const z = piel(() => '#fff', mt); z.geometry.setAttribute('aphi', new T3.Float32BufferAttribute(RD.flatMap(q => q.r.map(v => v[2])), 1));
+        const pu = UL.r[0][2]; s.add(z, tapa(UL.r, UL.P, mate({ color: K(css(pu < f + 0.003 ? '--c1' : pu > 0.897 ? '--c3' : '--c2')) })));
+        this.niveles(s, D.Pmin, cap, '#ffffff', 0.55); s.add(lazo(curva(UL.r, cap, 1.003), '#ffffff', 0.55));
+      }
+      this.contorno(s, css('--ink'), 0.006);
+      if (on('vDemand')) {
+        const d = W(Q.Mux, Q.Muy, Q.Pu), m = esfera(d, 0.032, css(E.ok ? '--ok' : '--bad')); m.material.depthTest = false; m.material.transparent = true; m.renderOrder = 9;   // se ve aunque quede dentro
+        s.add(m); this.nota(E.ok ? 'Demanda (dentro)' : 'Demanda (fuera)', d);
+      }
+    }
+    vB(s){
+      const y = yP(Q.Pu), c = css('--c1');
+      if (on('vDesign')) {
+        s.add(piel(() => c, mate({ vertexColors: true, clippingPlanes: [new T3.Plane(V(0, -1, 0), y)] })));
+        s.add(piel(() => c, mate({ vertexColors: true, transparent: true, opacity: 0.1, depthWrite: false, clippingPlanes: [new T3.Plane(V(0, 1, 0), -y)] })));
+        s.add(lazo(curva(UL.r, cap), c, 0.7)); if (Q.Pu >= cap) s.add(tapa(UL.r, UL.P, mate({ color: K(c) })));
+        const up = RD.filter(q => q.P >= Q.Pu);
+        if (on('vWire') && up.length > 1) for (let i = 0; i < NA; i += 18) s.add(lin(up.map(q => W(q.r[i][0], q.r[i][1], q.P)), c, 0.35));
+        this.niveles(s, D.Pmin, Math.min(cap, Q.Pu - dP * 0.02), '#ffffff', 0.35);
+      }
+      if (E.r && on('vSlice')) {
+        s.add(tapa(E.r, Q.Pu, plano({ color: new T3.Color(c).lerp(new T3.Color(css('--panel')), 0.78).convertSRGBToLinear() })));
+        s.add(lin([0, 36, 72, 108].flatMap(i => [W(0, 0, Q.Pu).setY(y + 0.003), W(E.r[i][0], E.r[i][1], Q.Pu).setY(y + 0.003)]), css('--muted'), 0.8, true));
+      }
+      this.contorno(s); this.dem(s, true);
+    }
+    vC(s){
+      const c = css('--c1');
+      if (on('vDesign')) {
+        for (const P of [...mult(D.Pmin, cap - dP * 0.15, dP / 2), cap]) { if (Math.abs(P - Q.Pu) < dP * 0.12) continue; const r = entre(P); s.add(tapa(r, P, velo(c, 0.07)), lazo(curva(r, P), c, 0.85)); }
+        s.add(lin([W(0, 0, D.Pmin), W(0, 0, cap)], css('--muted')));
+      }
+      if (E.n && on('vNominal')) s.add(lin(curva(E.n, Q.Pu).flatMap((v, i, q) => i % 2 ? [] : [v, q[i + 1]]), css('--muted'), 1, true));
+      if (E.r && on('vSlice')) { const t = tapa(E.r, Q.Pu, velo(c, 0.5)); t.renderOrder = 3; s.add(t); }
+      this.contorno(s); this.dem(s, false); if (on('vDemand')) this.nota('Pu = ' + fF(Q.Pu), W(Q.Mux, Q.Muy, Q.Pu));
+    }
+    // Columna de ejemplo con sus cargas, a escala de la sección. Mismo convenio que renderColumn()
+    vK(s){
+      const a = act(), m = Math.max(P.b, P.h), k = 0.56 / m, L = 2.5 * m, y0 = 0.16, q = (x, y, z) => V(x * k, y0 + z * k, -y * k), b = P.b / 2, h = P.h / 2;
+      const caja = (x, y, z, alto, mat) => { const g = new T3.Mesh(new T3.BoxGeometry(2 * x * k, alto * k, 2 * y * k), mat); g.position.copy(q(0, 0, z + alto / 2)); return g; };
+      const ring = (x, y, z) => [q(-x, -y, z), q(x, -y, z), q(x, y, z), q(-x, y, z)], esq = [[-1, -1], [1, -1], [1, 1], [-1, 1]], ink = css('--ink'), mut = css('--muted'), ac = '#b5651d';
+      s.add(caja(b + 0.28 * m, h + 0.28 * m, -0.24 * m, 0.24 * m, mate({ color: K(css('--steel')) })), lazo(ring(b + 0.28 * m, h + 0.28 * m, 0), css('--mesh')));
+      const cc = caja(b, h, 0, L, velo(css('--steel'), 0.3)); cc.renderOrder = 2; s.add(cc);
+      s.add(lazo(ring(b, h, 0), ink), lazo(ring(b, h, L), ink), lin(esq.flatMap(([i, j]) => [q(i*b, j*h, 0), q(i*b, j*h, L)]), ink, 1, true));
+      const rb = Math.max(P.d / 2 * k, 0.0045); for (const [x, y] of barLayout(P)) s.add(tubo([q(x, y, 0), q(x, y, L)], ac, rb));
+      const re = P.de ? P.de / 2 * k : 0.0025, o = P.rec + (P.de || 0) / 2; for (let i = 1; i < 12; i++) s.add(tubo(ring(b - o, h - o, L * i / 12), STEEL, re, true));
+      const g = 0.32 * m; s.add(flecha([q(b + g, 0, 0), q(b + g + 0.32*m, 0, 0)], mut, 0.006), flecha([q(0, h + g, 0), q(0, h + g + 0.32*m, 0)], mut, 0.006));
+      const txt = (t, p) => { const l = this.lab(t, 't'); this.K.push([l, p, 0]); };
+      txt('x', q(b + g + 0.42*m, 0, 0)); txt('y', q(0, h + g + 0.42*m, 0));
+      if (!on('vArrows')) return;
+      const sx = P.Mux < 0 ? -1 : 1, sy = P.Muy < 0 ? -1 : 1, r = 0.34 * m;   // los arcos van en las caras que miran a la cámara
+      const arco = map => { const w = []; for (let i = 0; i <= 28; i++) { const t = (-130 + 260 * i / 28) * Math.PI / 180; w.push(map(r * Math.sin(t), r * Math.cos(t))); } return w; };
+      if (Math.abs(P.Mux) > 1e-9) { const z = 0.68 * L, f = sy * (h + 0.05*m); s.add(flecha(arco((u, v) => q(sx * u, f, z + v)), AC.Mx, 0.009)); this.nota('Mux = ' + fM(P.Mux), q(0, f, z + r), -14, AC.Mx); }
+      if (Math.abs(P.Muy) > 1e-9) { const z = 0.32 * L, f = sx * (b + 0.05*m); s.add(flecha(arco((u, v) => q(f, sy * u, z + v)), AC.My, 0.009)); this.nota('Muy = ' + fM(P.Muy), q(f, 0, z + r), -14, AC.My); }
+      if (a.Mu > 1e-9) {
+        const w = Math.hypot(b, h) + 0.4 * m, z = L + 0.02 * m, f = q(w * a.ux, w * a.uy, z); s.add(flecha([q(0, 0, z), f], AC.Mu, 0.009)); this.nota('Mu = ' + fM(a.Mu), f, 18, AC.Mu);
+        for (const i of Math.abs(a.ux) > 1e-6 ? [Math.sign(a.ux)] : [-1, 1]) for (const j of Math.abs(a.uy) > 1e-6 ? [Math.sign(a.uy)] : [-1, 1]) s.add(tubo([q(i*b, j*h, 0), q(i*b, j*h, L)], css('--c2'), 0.011));
+      }
+      if (a.ex !== null) {
+        const e = Math.hypot(a.ex, a.ey), f = e > 1.3 * m ? 1.3 * m / e : 1, x = a.ex * f, y = a.ey * f, z = L + 0.05 * m, hi = z + 0.5 * m, A = q(x, y, hi), B = q(x, y, z);
+        if (e > 1e-6) s.add(lin([q(0, 0, L), q(0, 0, hi)], mut));
+        s.add(flecha(P.Pu > 0 ? [A, B] : [B, A], AC.P, 0.013)); this.nota('Pu = ' + fF(P.Pu) + (P.Pu > 0 ? '' : ' (tracción)'), A, -14, AC.P);
+      }
+    }
+    pinta(){
+      const w = this.el.clientWidth, h = this.el.clientHeight, c = this.cam; if (!this.s || !w || !h) return;
+      c.updateMatrixWorld();
+      const px = v => { const q = v.clone().project(c); return [(q.x + 1) / 2 * w, (1 - q.y) / 2 * h]; }, d = c.position.clone().sub(this.o.target).normalize();
+      const rt = V(1, 0, 0).applyQuaternion(c.quaternion), up = V(0, 1, 0).applyQuaternion(c.quaternion);
+      this.luz.position.copy(d).multiplyScalar(5).addScaledVector(rt, -2.5).addScaledVector(up, 3).add(this.luz.target.position);
+      const pon = (L, x, y, v = true) => { L.e.style.visibility = v ? 'visible' : 'hidden'; L.e.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%)`; }, dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+      if (this.par.length) {
+        this.par.forEach(([o, e, s]) => { o.visible = d[e] * s < -0.02; });
+        let bs = null; for (const x of [-1, 1]) for (const z of [-1, 1]) { const q = px(V(x, 0, z)); if (!bs || q[0] < bs[0] - 0.5) bs = [q[0], x, z]; }   // eje vertical en la arista de la izquierda
+        const top = px(V(bs[1], HH, bs[2])), ha = dist(px(V(bs[1], 0, bs[2])), top), cada = Math.max(1, Math.ceil(18 * this.pl.length / Math.max(ha, 1)));
+        const iv = this.pl.findIndex(([, y]) => Math.abs(y - yP(0)) < 1e-6);
+        this.pl.forEach(([L, y], i) => { const q = px(V(bs[1], y, bs[2])); pon(L, q[0] - L.e.offsetWidth / 2 - 6, q[1], ha > 90 && (i - Math.max(iv, 0)) % cada === 0); });
+        pon(this.tp, Math.max(this.tp.e.offsetWidth / 2 + 4, top[0]), top[1] - 18, ha > 90);
+        const eje = (arr, tit, p) => {
+          const A = px(p(-1, 1)), B = px(p(1, 1)), L = dist(A, B), i = px(p(0, 0.8)), m = px(p(0, 1)), n = Math.max(L, 1), s = (B[1] - A[1]) * (m[0] - i[0]) - (B[0] - A[0]) * (m[1] - i[1]), g = Math.abs(s) < n ? (B[0] > A[0] ? -1 : 1) : Math.sign(s);
+          const ox = g * (B[1] - A[1]) / n, oy = -g * (B[0] - A[0]) / n;   // perpendicular a la arista, hacia fuera
+          const an = Math.max(0, ...arr.map(([l]) => l.e.offsetWidth)), cd = Math.max(1, Math.ceil((an + 14) * arr.length / Math.max(L, 1))), c0 = (arr.length - 1) / 2;
+          arr.forEach(([l, q], j) => { const k = px(p(q, 1)); pon(l, k[0] + ox * (6 + an / 2), k[1] + oy * 13, L > 45 && (j - c0) % cd === 0); });
+          const t = tit.e.offsetWidth / 2; pon(tit, Math.max(t + 4, Math.min(w - t - 4, m[0] + ox * (14 + an + t))), m[1] + oy * 34, L > 45);
+        };
+        const zc = d.z >= 0 ? 1 : -1, xc = d.x >= -0.001 ? 1 : -1; eje(this.tx, this.nx, (u, k) => V(u, 0, zc * k)); eje(this.ty, this.ny, (u, k) => V(xc * k, 0, u));
+      }
+      this.K.forEach(([L, q, dy]) => { const k = px(q), e = L.e.offsetWidth / 2 + 4; pon(L, Math.max(e, Math.min(w - e, k[0])), k[1] + dy); });
+      const z = R.getSize(new T3.Vector2()); if (z.x !== w || z.y !== h) R.setSize(w, h);
+      R.render(this.s, c);
+      const cv = this.cv, g = R.domElement; if (cv.width !== g.width || cv.height !== g.height) { cv.width = g.width; cv.height = g.height; }
+      const x = cv.getContext('2d'); x.clearRect(0, 0, cv.width, cv.height); x.drawImage(g, 0, 0);
+    }
+  }
+
+  // ----- Cortes 2D de la ficha -----
+  class Corte {
+    constructor(id, t){
+      this.id = id; const c = this.c = document.createElement('div'); c.className = 'c'; c.hidden = true;
+      c.innerHTML = `<div class="h"><b>${t}</b><span></span></div><div class="s"></div><div class="ley"></div>`;
+      box.append(c); this.el = c.querySelector('.s'); this.sub = c.querySelector('.h span'); new ResizeObserver(() => this.pinta()).observe(this.el);
+    }
+    pinta(){
+      const w = this.el.clientWidth, h = this.el.clientHeight; if (!w || h < 60 || !E) return;
+      const nom = on('vNominal'), dem = on('vDemand'); let d, n, px, c2 = null, o, tx, ty;
+      this.c.querySelector('.ley').innerHTML = li('--c1', 'Diseño') + (nom ? li('', 'Nominal', 'da') : '') + (dem ? li('--ink', 'Demanda', 'li') : '');
+      if (this.id === 'M') {
+        d = E.r || []; n = E.n || []; px = [Q.Mux, Q.Muy]; o = [0, 0]; if (E.f !== null) c2 = [Q.Mux * E.f, Q.Muy * E.f];
+        tx = 'φMx (' + UO.M.n + ')'; ty = 'φMy (' + UO.M.n + ')'; this.sub.textContent = 'Pu = ' + fF(Q.Pu) + (E.r ? '' : ': fuera del rango del diagrama');
+      } else {
+        if (!RN) RN = serie(N, Math.min(...N.U.flat()) * 0.999, Math.min(...N.U[N.NC - 1]) * 0.999, 70);
+        const a = Math.atan2(Q.Muy, Q.Mux), i = (Math.round(a / 2 / Math.PI * NA) + NA) % NA, j = (i + NA / 2) % NA, R1 = q => Math.hypot(q[0], q[1]);
+        const pf = S => [...S.map(q => [R1(q.r[i]), q.P]), ...S.slice().reverse().map(q => [-R1(q.r[j]), q.P])];
+        d = pf(RD); n = pf(RN); px = [E.Mu, Q.Pu]; o = [0, Q.Pu]; if (E.f !== null) c2 = [E.mn, Q.Pu];
+        tx = 'φM (' + UO.M.n + ')'; ty = 'φPn (' + UO.F.n + ')'; this.sub.textContent = 'Plano de Mu, a ' + fmtN(a * 180 / Math.PI, 1) + '° del eje Mx';
+      }
+      const al = [...d, ...(nom ? n : []), ...(dem ? [px] : []), o], mm = k => { const v = al.map(q => q[k]), a = Math.min(...v), b = Math.max(...v); return b - a > 1e-9 ? [a, b] : [a - 1, b + 1]; };
+      let [x0, x1] = mm(0), [y0, y1] = mm(1); const sx = paso((x1 - x0) / Math.max(3, Math.min(7, w / 75))), sy = paso((y1 - y0) / Math.max(3, Math.min(8, h / 42)));
+      x0 = Math.floor(x0 / sx + 1e-9) * sx; x1 = Math.ceil(x1 / sx - 1e-9) * sx; y0 = Math.floor(y0 / sy + 1e-9) * sy; y1 = Math.ceil(y1 / sy - 1e-9) * sy;
+      const l = 54, b = 34, t = 18, X = v => l + (v - x0) / (x1 - x0) * (w - l - 14), Y = v => h - b - (v - y0) / (y1 - y0) * (h - b - t);
+      const ln = (a, b, c, d, s, o = '') => `<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" stroke="${s}" ${o}/>`, pa = r => r.length ? r.map((q, i) => (i ? 'L' : 'M') + X(q[0]).toFixed(1) + ' ' + Y(q[1]).toFixed(1)).join('') + 'Z' : '';
+      const col = v => Math.abs(v) < 1e-9 ? 'var(--muted)' : 'var(--vgrid)'; let g = '';
+      for (const v of mult(x0, x1, sx)) g += ln(X(v), Y(y0), X(v), Y(y1), col(v)) + `<text x="${X(v)}" y="${h - b + 14}" text-anchor="middle">${num(v, dec(sx))}</text>`;
+      for (const v of mult(y0, y1, sy)) g += ln(X(x0), Y(v), X(x1), Y(v), col(v)) + `<text x="${l - 6}" y="${Y(v) + 4}" text-anchor="end">${num(v, dec(sy))}</text>`;
+      g += `<text class="t" x="${(l + w - 14) / 2}" y="${h - 4}" text-anchor="middle">${tx}</text><text class="t" x="2" y="10">${ty}</text>`;
+      if (nom) g += `<path d="${pa(n)}" fill="none" stroke="var(--muted)" stroke-width="1.3" stroke-dasharray="5 4"/>`;
+      g += `<path d="${pa(d)}" fill="var(--c1)" fill-opacity=".12" stroke="var(--c1)" stroke-width="2"/>`;
+      if (dem) g += ln(X(o[0]), Y(o[1]), X(px[0]), Y(px[1]), 'var(--ink)', 'stroke-width="2"') + (c2 ? `<circle cx="${X(c2[0])}" cy="${Y(c2[1])}" r="3.5" fill="var(--c1)"/>` : '') + `<circle cx="${X(px[0])}" cy="${Y(px[1])}" r="5" fill="var(${E.ok ? '--ok' : '--bad'})" stroke="var(--panel)" stroke-width="2"/>`;
+      this.el.innerHTML = `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${ty} contra ${tx}">${g}</svg>`;
+    }
+  }
+
+  const cuales = () => vista === '4' ? ['D', 'A', 'B', 'C'] : vista === 'F' ? ['D', 'M', 'N'] : [vista], visibles = () => cuales().map(i => panes[i]).filter(Boolean);
+  function marcaOri(o){ $('oriSel').querySelectorAll('button').forEach(b => { const k = b.dataset.o === o; b.classList.toggle('on', k); b.setAttribute('aria-pressed', k); }); }
+  function aviso(t){ $('v3aviso').hidden = !t; $('v3aviso').textContent = t || ''; }
+  function iniciar(){
+    T3 = window.THREE;
+    try { R = new T3.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); }
+    catch (e) { fallo = true; aviso('Tu navegador no pudo iniciar WebGL, necesario para el 3D. Los resultados y los cortes sí están disponibles.'); return; }
+    R.outputEncoding = T3.sRGBEncoding; R.localClippingEnabled = true; PR = Math.min(2, Math.max(1.5, window.devicePixelRatio || 1)); R.setPixelRatio(PR);
+    ['D', 'A', 'B', 'C', 'K'].forEach(i => { panes[i] = new Panel(i); }); cortes.M = new Corte('M', 'Contorno φMx–φMy'); cortes.N = new Corte('N', 'Corte φPn–φM');
+    window.matchMedia && new ResizeObserver(() => box.classList.toggle('chico', box.clientWidth < 620)).observe(box);
+    aviso('');
+  }
+  function muestra(){
+    const q = cuales(); box.classList.toggle('n4', vista === '4'); box.classList.toggle('f', vista === 'F'); box.classList.toggle('uno', q.length === 1); box.classList.toggle('chico', box.clientWidth < 620);
+    for (const v of [...Object.values(panes), ...Object.values(cortes)]) v.c.hidden = !q.includes(v.id);
+    $('v3cap').hidden = vista !== 'K';
+  }
+  return {
+    get hecho(){ return hecho || fallo; },
+    // Dibuja la vista elegida con los datos actuales. centra: vuelve a la orientación elegida
+    dibuja(centra){
+      if (vista === 'X' || fallo || !DF || !window.THREE || !THREE.OrbitControls) return;
+      if (!R) { iniciar(); if (!R) return; }
+      const lado = Q && [Q.Mux < 0, Q.Muy < 0].join(); preparar(); muestra();
+      if (!hecho || lado !== [Q.Mux < 0, Q.Muy < 0].join()) centra = true;   // la demanda cambió de cuadrante
+      const vis = visibles(); vis.forEach(v => { v.armar(); if (centra) v.dir(); }); if (centra) marcaOri(ori);
+      ['M', 'N'].forEach(i => { if (!cortes[i].c.hidden) cortes[i].pinta(); });
+      if (vista === 'K') $('v3cap').innerHTML = textoColumna();
+      $('v3res').className = 'v3res' + (E.ok ? '' : ' bad'); $('v3res').innerHTML = (RES.dcr === null ? '' : `Demanda/capacidad <b>${RES.dcr.toFixed(3)}</b>`) + `<strong>${E.ok ? 'CUMPLE' : 'NO CUMPLE'}</strong>`;
+      hecho = true; $('gCarga').textContent = 'Vista 3D lista';
+    },
+    orienta(o){ ori = o; marcaOri(o); if (R) visibles().forEach(v => v.dir()); },
+    centra(){ this.orienta(ori); },
+    mano(){ if (R) Object.values(panes).forEach(v => v.mano()); },
+    falla(t){ fallo = true; aviso(t); $('gCarga').textContent = 'La vista 3D no está disponible; los resultados sí.'; }
+  };
+})();
+function setVista(v, first){
+  vista = VISTAS.includes(v) ? v : 'D';
+  const x = vista === 'X';
+  $('vistaSel').value = vista; $('oriSel').hidden = x; $('btnFull').hidden = x || !document.fullscreenEnabled; $('viewTabs').hidden = !x; $('views').hidden = !x; $('v3n').hidden = x; if (x) $('v3cap').hidden = true;
+  if (first) return;
+  if (x && document.fullscreenElement) document.exitFullscreen();
+  try { localStorage.setItem('porticad-biaxial-vista', vista); } catch (e) {}
+  if (!D) return;
+  if (x) { setView(view); return; }
+  V3N.dibuja(true);
+}
+$('vistaSel').addEventListener('change', e => setVista(e.target.value));
+$('oriSel').addEventListener('click', e => { const b = e.target.closest('[data-o]'); if (b) V3N.orienta(b.dataset.o); });
+$('btnFull').addEventListener('click', () => { if (document.fullscreenElement) document.exitFullscreen(); else $('cardVis').requestFullscreen().catch(() => {}); });
+document.addEventListener('fullscreenchange', () => { $('btnFull').textContent = document.fullscreenElement ? 'Salir de pantalla completa' : 'Pantalla completa'; });
+setVista(vista, true);
+
+// ---------- 3D: vista clásica (Plotly) ----------
 // Las superficies se dibujan con una de cada tres filas: el cálculo usa todas
 const thin = a => a.filter((_, k) => k % 3 === 0 || k === a.length - 1);
 function wireframe(){
@@ -885,6 +1360,7 @@ function wireframe(){
 }
 
 function renderPlot3D(){
+  if (vista !== 'X') { V3N.dibuja(); return; }
   if (view === 'col' || !window.Plotly) return;
   const o = axRead(), f = o.space / 100;
   let vm = Math.max(...D.NX.flat().map(Math.abs), ...D.NY.flat().map(Math.abs)) * 1.05;
@@ -976,21 +1452,24 @@ function nearestGrid(arrX, arrY, arrZ, x, y, z){
   return best;
 }
 
+// Muestra en la barra inferior los valores del punto k, j de la malla
+function lectura(nominal, k, j){
+  const mx = nominal ? D.NX[k][j] : D.X[k][j], my = nominal ? D.NY[k][j] : D.Y[k][j], pz = nominal ? D.NZ[k][j] : D.Z[k][j];
+  const pre = nominal ? '' : 'φ';
+  const it = (l, v) => `<div class="it"><small>${l}</small><b>${v}</b></div>`;
+  $('readout').innerHTML = `<span class="tag">${nominal ? 'Nominal' : 'Diseño'}</span>` +
+    it(pre + 'Mx', fM(mx)) + it(pre + 'My', fM(my)) + it('Resultante', fM(Math.hypot(mx, my))) +
+    it(pre + 'Pn', fF(pz)) + it('Giro del eje neutro', D.angles[j].toFixed(0) + '°') + it('c', fL(D.CC[k][j])) +
+    it('εt', D.ET[k][j].toFixed(5)) + it('φ', D.PHI[k][j].toFixed(3));
+}
+const lecturaEn = (x, y, z) => lectura(false, ...nearestGrid(D.X, D.Y, D.Z, x, y, z));
 function bindHover(gd){
   gd.on('plotly_hover', ev => {
     const pt = ev.points && ev.points[0];
     if (!pt || (pt.curveNumber !== 0 && pt.curveNumber !== 1)) return;
     const nominal = pt.curveNumber === 1;
-    const [k, j] = nearestGrid(nominal ? D.NX : D.X, nominal ? D.NY : D.Y, nominal ? D.NZ : D.Z, pt.x, pt.y, pt.z);
-    const mx = nominal ? D.NX[k][j] : D.X[k][j], my = nominal ? D.NY[k][j] : D.Y[k][j], pz = nominal ? D.NZ[k][j] : D.Z[k][j];
-    const pre = nominal ? '' : 'φ';
-    const it = (l, v) => `<div class="it"><small>${l}</small><b>${v}</b></div>`;
-    $('readout').innerHTML = `<span class="tag">${nominal ? 'Nominal' : 'Diseño'}</span>` +
-      it(pre + 'Mx', fM(mx)) + it(pre + 'My', fM(my)) + it('Resultante', fM(Math.hypot(mx, my))) +
-      it(pre + 'Pn', fF(pz)) + it('Giro del eje neutro', D.angles[j].toFixed(0) + '°') + it('c', fL(D.CC[k][j])) +
-      it('εt', D.ET[k][j].toFixed(5)) + it('φ', D.PHI[k][j].toFixed(3));
+    lectura(nominal, ...nearestGrid(nominal ? D.NX : D.X, nominal ? D.NY : D.Y, nominal ? D.NZ : D.Z, pt.x, pt.y, pt.z));
   });
-  gd.on('plotly_unhover', () => {});
 }
 
 // ---------- Cortes del diagrama (mini + ampliado) ----------
@@ -1309,7 +1788,7 @@ function steelToScale(L){
   return [bars, ties];
 }
 function renderColumn(){
-  if (!P || view === 'diag' || !window.Plotly) return;
+  if (vista !== 'X' || !P || view === 'diag' || !window.Plotly) return;
   const a = act(), b = P.b, h = P.h, m = Math.max(b, h), L = 2.6 * m, T = [], arrows = $('vArrows').checked;
   const line = (pts, color, width) => T.push({ type: 'scatter3d', mode: 'lines', x: pts.map(p => p && p[0]), y: pts.map(p => p && p[1]), z: pts.map(p => p && p[2]), line: { color, width }, hoverinfo: 'skip', showlegend: false });
   const box = (x, y, z0, z1, color, opacity) => T.push({ type: 'mesh3d', x: [-x,x,x,-x,-x,x,x,-x], y: [-y,-y,y,y,-y,-y,y,y], z: [z0,z0,z0,z0,z1,z1,z1,z1],
@@ -1332,7 +1811,6 @@ function renderColumn(){
 
   T.push(label3([0, -ya, -0.25*m], 'b = ' + fL(b), mut, 'bottom center'), label3([xa, 0, -0.25*m], 'h = ' + fL(h), mut, 'bottom center'));
 
-  let far = false;
   if (arrows) {
     // Momentos: arcos sobre las caras. +Mux lleva la parte superior hacia +x; +Muy, hacia +y.
     const arc = (R, sg, map) => { const q = []; for (let i = 0; i <= 40; i++) { const t = (-130 + 260 * i / 40) * Math.PI / 180; q.push(map(sg * R * Math.sin(t), R * Math.cos(t))); } return q; };
@@ -1348,7 +1826,6 @@ function renderColumn(){
     }
     if (a.ex !== null) {
       const e = Math.hypot(a.ex, a.ey), lim = 1.3 * m, k = e > lim ? lim / e : 1, x = a.ex * k, y = a.ey * k, z = L + 0.04 * m, hi = z + 0.75 * m;
-      far = k < 1;
       if (e > 1e-6) T.push(...guide3([[0, 0, L], [0, 0, hi]], mut, 'dot'));
       T.push(...(P.Pu > 0 ? arrow3([x, y, hi], [x, y, z], AC.P, { head: 0.17*m, width: 10, text: 'Pu = ' + fF(P.Pu), at: 0 }) : arrow3([x, y, z], [x, y, hi], AC.P, { head: 0.17*m, width: 10, text: 'Pu = ' + fF(P.Pu) + ' (tracción)' })));
     }
@@ -1359,6 +1836,10 @@ function renderColumn(){
     scene: { annotations: notes3, dragmode: drag3(), xaxis: no, yaxis: no, zaxis: no, aspectmode: 'data', camera: camNow('plotCol', CAMCOL) } },
     { responsive: true, displaylogo: false, modeBarButtonsToRemove: NO_DRAG3, toImageButtonOptions: { filename: 'columna_cargas', scale: 2 } });
 
+  $('colCap').innerHTML = textoColumna();
+}
+function textoColumna(){
+  const a = act(), far = a.ex !== null && Math.hypot(a.ex, a.ey) > 1.3 * Math.max(P.b, P.h);
   const c = (k, t) => `<b style="color:${AC[k]}">${t}</b>`, sg = v => v >= 0 ? '+' : '−', cap = [];
   if (Math.abs(P.Mux) > 1e-9) cap.push(`${c('Mx', 'Mux')} = ${fM(P.Mux)}: flexiona hacia ${sg(P.Mux)}x, girando alrededor del eje y.`);
   if (Math.abs(P.Muy) > 1e-9) cap.push(`${c('My', 'Muy')} = ${fM(P.Muy)}: flexiona hacia ${sg(P.Muy)}y, girando alrededor del eje x.`);
@@ -1366,7 +1847,7 @@ function renderColumn(){
   if (a.ex !== null && a.Mu <= 1e-9) cap.push(`${c('P', 'Pu')} = ${fF(P.Pu)}, centrada: sin momentos, la sección trabaja a ${P.Pu > 0 ? 'compresión' : 'tracción'} uniforme.`);
   else if (a.ex !== null) cap.push(`${c('P', 'Pu')} = ${fF(P.Pu)}, aplicada en ex = ${fL(a.ex)}, ey = ${fL(a.ey)}${far ? ' (dibujada más cerca de lo real)' : ''}. Esa excentricidad es la que produce Mux y Muy: no se suman a ella.`);
   else cap.push(a.Mu > 1e-9 ? 'Sin carga axial: solo actúan los momentos.' : 'Sin cargas aplicadas.');
-  $('colCap').innerHTML = cap.join('<br>');
+  return cap.join('<br>');
 }
 // ---------- Mano (desplazar) / girar / centrar ----------
 let panOn = false;
@@ -1385,10 +1866,12 @@ function setPan(on){
   document.body.classList.toggle('pan', on);
   document.querySelectorAll('[data-nav="rot"],[data-nav="pan"]').forEach(b => { const k = (b.dataset.nav === 'pan') === on; b.classList.toggle('on', k); b.setAttribute('aria-pressed', k); });
   ['plot3d', 'plotCol'].forEach(id => { if (drawn(id)) Plotly.relayout(id, { 'scene.dragmode': drag3() }); });
+  V3N.mano();
   if (modalOpen() && drawn('cutBig')) Plotly.relayout('cutBig', { dragmode: on ? 'pan' : 'zoom' });
 }
 function centerViews(){
   if (modalOpen()) { renderPlot2D(); return; }
+  if (vista !== 'X') { V3N.centra(); return; }
   if (drawn('plot3d')) Plotly.relayout('plot3d', { 'scene.camera': CAM3D() });
   if (drawn('plotCol')) Plotly.relayout('plotCol', { 'scene.camera': CAMCOL() });
 }
@@ -1452,6 +1935,7 @@ function renderResults(){
   const st = $('status');
   let cls, msg;
   const Mu = Math.hypot(P.Mux, P.Muy);
+  let dc = null;
   FALLAN = new Set();
 
   if (P.Pu > D.capMax + 1e-9) { cls = 'bad'; incumple('Pu', 'r:cap'); msg = `NO CUMPLE · ${nc('Pu')} excede φPn,máx = ${fF(D.capMax)}`; }
@@ -1462,12 +1946,13 @@ function renderResults(){
     const r = rayCapacity(SL.pts, P.Mux, P.Muy);
     if (r === null) { cls = 'warn'; msg = 'No se pudo calcular la relación demanda/capacidad'; }
     else {
-      const dcr = 1 / r;
+      const dcr = dc = 1 / r;
       cls = dcr <= 1 ? 'ok' : 'bad';
       if (dcr > 1) { if (P.Mux) incumple('Mux'); if (P.Muy) incumple('Muy'); }
       msg = `${dcr <= 1 ? 'CUMPLE' : 'NO CUMPLE'} · demanda/capacidad = ${dcr <= 1 ? dcr.toFixed(3) : nc(dcr.toFixed(3))} (φMn = ${fM(Mu * r)} en la dirección de Mu)`;
     }
   }
+  RES = { bad: cls === 'bad', dcr: dc };
   const av = avisosNorma(), ul = $('avisos');
   if (av.length && cls === 'ok') { cls = 'warn'; msg = msg.replace('CUMPLE', 'RESISTENCIA CUMPLE, con avisos'); }
   $('verbar').className = 'verbar ' + cls; st.innerHTML = msg;
@@ -1703,9 +2188,11 @@ function hasWebGL(){
     return true;
   } catch (e) { return false; }
 }
-const paint = () => { if (GUIA.abierta) { precargar3D(); return; } dibujar(); };
+const paint = () => { if (GUIA.abierta) { precargar3D(); return; } if (vista === 'X') dibujar(); else renderPlot2D(); };
 try { update(); } catch (e) { showFatal('Error: ' + e.message); }   // los resultados no esperan a Plotly
 ['plot3d', 'plotCol'].forEach(id => { if (!FIRST[id].done) progress3(id, 5); });
+window.threeReady.then(() => enPausa(() => { if (D && vista !== 'X' && !V3N.hecho) V3N.dibuja(true); }))
+  .catch(e => V3N.falla((e && e.message || 'No se pudo cargar la vista 3D') + '. Revisa tu conexión a internet y recarga la página.'));
 window.plotlyReady.then(() => {
   try {
     ['plot3d', 'plotCol'].forEach(id => progress3(id, 15, 'Preparando el dibujo'));
