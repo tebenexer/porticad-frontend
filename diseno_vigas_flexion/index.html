@@ -368,6 +368,7 @@ body.vc-on .vc{display:grid;grid-template-columns:350px 1fr;flex:1;min-height:0}
 /* ── Inicio guiado ── */
 .guia{position:fixed;inset:0;z-index:900;overflow:auto;background:var(--k-fondo);padding:32px 16px 170px}
 .guia[hidden]{display:none}
+.main[inert]{visibility:hidden}
 .g-box{max-width:860px;margin:0 auto;background:var(--k-panel);border:1px solid var(--k-borde);border-radius:14px;padding:22px 26px}
 .g-top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px}
 .g-top button{background:none;border:none;color:var(--k-tx3);font:500 13px var(--sans);cursor:pointer;text-decoration:underline;padding:6px}
@@ -1119,6 +1120,7 @@ function acDoCalc() {
     selectedCompBar = bestBarCombo(findBarCombos(r.doubly.Asp, r.b_cm, p.dp_cm));
   }
 
+  if (GUIA.abierta) return;                                         // la guía tapa los resultados; cerrarGuia() los pinta
   renderSummary(r, p);
   renderMsg(r);
   renderVerif(r, p);
@@ -1720,6 +1722,7 @@ function lienzo() {
 }
 // Imagen para el reporte: JPEG con fondo, para que quepan varias en localStorage
 function imgReporte() {
+  if (texYa()) redibujar();                                             // que no salga con la textura a medias
   const cv = document.getElementById('cviz'), c = document.createElement('canvas'), x = c.getContext('2d');
   c.width = cv.width * 0.75; c.height = cv.height * 0.75;
   x.fillStyle = ct('#0d1117'); x.fillRect(0, 0, c.width, c.height);
@@ -1808,17 +1811,49 @@ const TEXTURAS = {
 const TEX_KEY = 'pcad_vigas_flexion_textura';
 let textura = 'corte', _tex = { clave: '', cv: null };
 try { const t = localStorage.getItem(TEX_KEY); if (Object.keys(TEXTURAS).includes(t)) textura = t; } catch (e) {}
-function texLienzo(tipo, w, h, k) {                                     // w, h en px reales
+// w, h en px reales. willReadFrequently: la pinta el procesador; con miles de piedras la tarjeta gráfica tarda segundos
+function texLienzo(tipo, w, h, k) {
   const c = document.createElement('canvas');
   c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h));
-  TEXTURAS[tipo].f(c.getContext('2d'), c.width, c.height, k, texAzar(3050));
+  TEXTURAS[tipo].f(c.getContext('2d', { willReadFrequently: true }), c.width, c.height, k, texAzar(3050));
   return c;
+}
+// La textura se hace en un hilo aparte para no frenar la página; mientras llega se ve la anterior o un gris liso
+let _texW = null, _texPide = null, _texHace = null;                     // hilo · última pedida · la que se está haciendo
+function texHilo() {
+  if (_texW !== null) return _texW;
+  _texW = false;
+  try {
+    if (!window.OffscreenCanvas || !window.Worker) return false;
+    const src = [texAzar, texGrano, texReparte, texPiedra].join('\n') + `\nconst T = { ${Object.entries(TEXTURAS).map(([id, t]) => `${id}: { ${t.f} }`).join(', ')} };
+      onmessage = e => { const q = e.data, c = new OffscreenCanvas(q.w, q.h); T[q.tipo].f(c.getContext('2d', { willReadFrequently: true }), q.w, q.h, q.k, texAzar(3050)); const b = c.transferToImageBitmap(); postMessage({ clave: q.clave, b }, [b]); };`;
+    const u = URL.createObjectURL(new Blob([src], { type: 'text/javascript' })), w = new Worker(u);
+    w.onmessage = e => {
+      _texHace = null;
+      if (_texPide && _texPide.clave !== e.data.clave) return texEnviar();   // ya cambió la sección: hace solo la última
+      _tex = { clave: e.data.clave, cv: e.data.b, tipo: _texPide ? _texPide.tipo : textura }; _texPide = null; redibujar();
+    };
+    w.onerror = () => { _texW = false; _texHace = null; texYa(); redibujar(); };
+    _texW = w;
+  } catch (e) {}
+  return _texW;
+}
+function texEnviar() { _texHace = _texPide; _texW.postMessage(_texPide); }
+function texYa() {                                                      // la hace aquí mismo, sin esperar al hilo
+  const q = _texPide; if (!q) return false;
+  _tex = { clave: q.clave, cv: texLienzo(q.tipo, q.w, q.h, q.k), tipo: q.tipo }; _texPide = null;
+  return true;
 }
 // esc = px por mm. La piedra va a escala; en vigas muy grandes se agranda para que siga viéndose
 function pintarHormigon(ctx, x, y, w, h, esc) {
   const k = Math.max(esc * CV_D, 1.5), clave = [textura, Math.round(w * 4), Math.round(h * 4), k.toFixed(3)].join();
-  if (_tex.clave !== clave) _tex = { clave, cv: texLienzo(textura, w * CV_D, h * CV_D, k) };
-  ctx.drawImage(_tex.cv, x, y, w, h);
+  if (_tex.clave === clave) _texPide = null;
+  else {
+    _texPide = { clave, tipo: textura, w: Math.max(1, Math.round(w * CV_D)), h: Math.max(1, Math.round(h * CV_D)), k };
+    if (!texHilo()) texYa(); else if (!_texHace) texEnviar();
+  }
+  if (_tex.cv && _tex.tipo === textura) ctx.drawImage(_tex.cv, x, y, w, h);
+  else { ctx.fillStyle = '#b0afa6'; ctx.fillRect(x, y, w, h); }
 }
 function texMenu() {
   const el = document.getElementById('tex-op');
@@ -1873,6 +1908,7 @@ function mostrarTema() {
   document.getElementById('tema-tx').textContent = o ? 'Modo oscuro' : 'Modo claro';
 }
 function redibujar() {                                             // mismo resultado, sin volver a calcular
+  if (GUIA.abierta) return;
   if (VC.abierta) { if (VC.r) { vcDibujar(); vcMover(VC.X); } return; }
   if (modo === 'practico') { if (_lastPr) prDibujar(_lastPr); } else if (_lastR) drawSection(_lastR, _lastP);
 }
@@ -2401,7 +2437,8 @@ function prDoCalc() {
     return prSinResultado('Con este recubrimiento, estribo y varillas no queda peralte efectivo: el acero de arriba y el de abajo se tocan. Aumenta la altura h.');
   }
   _lastPr = r;
-  _prSug = GUIA.abierta || (r.seguro && r.fluye) ? [] : prSugerir(q, r.seguro ? 'fluye' : 'seguro');
+  if (GUIA.abierta) return setDot('ok', 'Listo');                    // la guía tapa los resultados; cerrarGuia() los pinta
+  _prSug = (r.seguro && r.fluye) ? [] : prSugerir(q, r.seguro ? 'fluye' : 'seguro');
   if (_prSug.length) {
     Object.keys(_prSug[0].cambio).sort((x, y) => PR_PESO[x] - PR_PESO[y])
       .forEach((k, i) => prParpadear(k, `${i === 0 ? 'Empieza aquí' : 'Luego'}: ${prValorTxt(k, _prSug[0].cambio[k], q.sys)}`, i === 0));
