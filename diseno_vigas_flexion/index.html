@@ -171,6 +171,7 @@ canvas{display:block;border-radius:8px;background:#0d1117;max-width:100%}
              padding:9px 12px;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,0.4);
              z-index:3000;pointer-events:none;line-height:1.55;max-width:270px}
 #bar-tooltip b{color:#e8b06a}
+#bar-tooltip b.gr{color:#f9fafb}
 #bar-tooltip .sub{color:#9ca3af;font-size:11px}
 
 /* ── Modo práctico / académico ── */
@@ -490,6 +491,8 @@ body:not(.modo-academico) .only-acad{display:none!important}
       <div class="field"><label for="pr-de">Diámetro</label><select id="pr-de" onchange="recalc()"></select></div>
       <div class="field"><label for="pr-s">Separación s <em data-u="L">cm</em></label>
         <input id="pr-s" type="number" value="15" min="0" step="2.5" oninput="recalc()"></div>
+      <div class="field"><label for="pr-fyt">Acero del estribo, fyt <em data-u="S">MPa</em></label><select id="pr-fyt" onchange="recalc()"></select></div>
+      <div class="aci-note">Puede ser Grado 40 o 60. El grado del estribo no cambia la flexión; sí cuenta para cortante.</div>
     </div>
     <div class="grupo only-prac"><h3>Varillas en compresión (A's)</h3>
       <div class="field"><label for="pr-nc">Cantidad</label><input id="pr-nc" type="number" value="2" min="2" step="1" oninput="recalc()"></div>
@@ -797,7 +800,14 @@ function llenarResistencias() {
     el.value = String(cerca(base, v));
   };
   pon('i-fc', RES[U.S].fc.map(x => [x]), 28); pon('i-fy', RES[U.S].fy, 420);
+  pon('pr-fyt', RES[U.S].fy.filter(x => /40|60/.test(x[1])), 420);
 }
+// Grado comercial de un acero: "Grado 60 · fy = 420 MPa"
+function gradoCorto(fy) {
+  const f = UN.S[U.S].f, x = RES[U.S].fy.reduce((a, b) => (Math.abs(b[0] * f - fy) < Math.abs(a[0] * f - fy) ? b : a));
+  return x[1].replace('Gr.', 'Grado ');
+}
+function gradoTxt(fy, s) { return `<b class="gr">${gradoCorto(fy)}</b> · ${s || 'fy'} = ${qSc(fy)}`; }
 // Valores redondos que prueban las sugerencias, en unidades base
 function uOpciones() {
   const ing = U.L === 'in', op = (id, l) => { const o = [...document.getElementById(id).options].map(x => +x.value); return [...new Set(l.map(v => o.reduce((a, b) => (Math.abs(b - v) < Math.abs(a - v) ? b : a))))]; };
@@ -1749,15 +1759,16 @@ function tooltipContentFor(kind) {
   const isTension = kind === 'tension';
   const bar = isTension ? selectedTensionBar : selectedCompBar;
   const label = isTension ? "As — Acero de tracción" : "A's — Acero de compresión";
+  const grado = gradoTxt(parseFloat($id('i-fy').value));
   if (!bar) {
-    return `<b>${label}</b><br>Barras representativas (sin combinación seleccionada).<br>
+    return `<b>${label}</b><br>${grado}<br>Barras representativas (sin combinación seleccionada).<br>
       <span class="sub">Usa "📐 Combinación de Barras" para elegir un diámetro real.</span>`;
   }
   const mmToIn = (bar.mm / 25.4).toFixed(3);
   const convNote = bar.system === 'mm'
     ? `≈ ${mmToIn}" <span class="sub">(conversión de referencia, no es medida comercial)</span>`
     : `<span class="sub">(designación comercial en pulgadas)</span>`;
-  return `<b>${label}</b><br>Barra ${bar.label}<br>
+  return `<b>${label}</b><br>${grado}<br>Barra ${bar.label}<br>
     Ø = ${f2(bar.mm)} mm ${convNote}<br>
     ${bar.n} barras · As provista = ${qA(bar.As_prov, 2)}`;
 }
@@ -2000,7 +2011,7 @@ function prCorto(sys, mm) { const x = (sys === 'mm' ? BAR_CATALOG_MM : BAR_CATAL
 function prLeer() {
   const v = id => parseFloat($id(id).value);
   return { sys: $id('pr-sys').value, b: getV('i-b'), h: getV('i-h'), fc: v('i-fc'), fy: v('i-fy'), Mu: getV('i-Mu'), rec: getV('pr-rec'), op: uOpciones(),
-    de: v('pr-de'), s: getV('pr-s'), nc: v('pr-nc'), dbc: v('pr-dbc'), dbt: v('pr-dbt') || 0, nt: $id('pr-nt').value.trim() === '' ? 0 : v('pr-nt') };
+    de: v('pr-de'), fyt: v('pr-fyt'), s: getV('pr-s'), nc: v('pr-nc'), dbc: v('pr-dbc'), dbt: v('pr-dbt') || 0, nt: $id('pr-nt').value.trim() === '' ? 0 : v('pr-nt') };
 }
 function prValidar(q) {
   const e = {};
@@ -2151,7 +2162,7 @@ function prRenderVerif(r) {
   if (r.req.compNec) {
     L.push(chk(q.de >= r.deMin, `Estribo ${S}: diámetro suficiente para sujetar A's (§9.7.6.4.2)`, `Estribo ${S} muy delgado para sujetar A's: usa #3 (Ø10 mm) o mayor (§9.7.6.4.2)`));
     L.push(chk(q.s * 10 <= r.sMaxE + 1e-6, `Estribos @ ${qLc(q.s)} ≤ ${qL(r.sMaxE / 10, 1)} (16·db, 48·de o menor lado, §9.7.6.4.3)`, `Estribos @ ${qLc(q.s)} &gt; ${qL(r.sMaxE / 10, 1)} (16·db, 48·de o menor lado, §9.7.6.4.3)`));
-    if (q.nc >= 4 || r.sC > 150) L.push(it('warn', '⚠', "Las varillas intermedias de A's necesitan grapas o estribo interior: la herramienta dibuja y revisa solo el estribo exterior (§25.7.2.3)"));
+    if (q.nc >= 4 || r.sC > 150) L.push(it('warn', '⚠', "Las varillas intermedias de A's necesitan grapas o estribo interior: la herramienta dibuja y revisa solo el estribo exterior (§9.7.6.4.4)"));
   } else {
     L.push(it('info', 'ℹ', `Estribo ${S} @ ${qLc(q.s)}: en esta viga A's es de montaje, no exige separación máxima por pandeo de varillas`));
   }
@@ -2201,7 +2212,14 @@ function prRenderAci(r) {
     ${row('Acero mínimo', "máx(0.25√f'c, 1.4)/fy·b·d", '§9.6.1.2')}
     ${row('Separación libre entre varillas', 's ≥ máx(db, 25 mm)', '§25.2.1')}
     ${row("Estribos que sujetan A's (si es necesario por resistencia)", "s ≤ mín(16·d'b, 48·de, menor lado)", '§9.7.6.4')}
-    ${row('Recubrimiento al estribo', '40 mm en vigas interiores', '§20.5.1.3')}</tbody></table></div></div>
+    ${row('Recubrimiento al estribo', '40 mm en vigas interiores', '§20.5.1.3')}</tbody></table></div>
+    <div class="aci-h" style="margin-top:14px">Grado del acero</div><div style="overflow-x:auto"><table class="aci-table">
+    <thead><tr><th>Uso en vigas</th><th>ACI 318-25</th><th>CDCRD (Rep. Dominicana)</th></tr></thead><tbody>
+    ${row('As y A\'s, viga común', 'fy hasta 690 MPa (Gr. 100); hasta 550 MPa (Gr. 80) si resiste sismo', 'fy hasta 550 MPa (Gr. 80)')}
+    ${row('As y A\'s, pórtico especial a momento', 'Solo A706 Gr. 60 u 80', 'A706 Gr. 60; A615 Gr. 40 o 60 con ensayos')}
+    ${row('Estribos de varilla, cortante', 'fyt hasta 420 MPa (Gr. 60)', 'fyt hasta 420 MPa en sistemas especiales')}
+    ${row('Referencia', 'Tabla 20.2.2.4(a), §20.2.2.5', 'Tabla 5, §5.4.1.8.1')}</tbody></table></div>
+    <div class="aci-note">Son máximos: el Grado 40 también se admite en estribos.</div></div>
     <div><div class="aci-h">¿Cuándo fluye A's?</div><div class="aci-explain ${r.fluye ? 'ok' : 'warn'}">
     A's fluye si c ≥ d'·0.003/(0.003 − εy). Aquí: c ≥ <b>${qL(cNec, 2)}</b> y el eje neutro está en <b>${qL(r.sec.c / 10, 2)}</b>, así que A's <b>${r.fluye ? 'fluye' : 'no fluye'}</b>.
     <br>Ayuda acercar A's a la cara comprimida (menos recubrimiento, estribo o varilla más delgados), usar un acero de menor fy, o una sección más cargada, que baja el eje neutro.
@@ -2288,10 +2306,14 @@ function prDibujar(r) {
     return x0 + L + rb;
   };
   const yA = oy + r.g.d * e, yP = oy + r.g.dp * e;
-  const tC = `<b>A's — Acero en compresión</b><br>${q.nc} varillas Ø ${f2(q.dbc)} mm = ${cm2(r.g.Asp)} ${uDe('A')}<br>f's = ${qS(r.sec.fsp, 1)} · ${r.fluye ? 'fluye' : 'no fluye'}`;
-  const tT = `<b>As — Acero de tracción</b><br>${r.n} varillas Ø ${f2(r.dbt)} mm = ${cm2(r.As)} ${uDe('A')}<br>fs = ${qS(r.sec.fs, 1)}`;
-  const tE = `<b>Estribo</b><br>Ø ${f2(q.de)} mm cada ${qLc(q.s)}<br>Recubrimiento ${qLc(q.rec)}`;
+  const tC = `<b>A's — Acero en compresión</b><br>${gradoTxt(q.fy)}<br>${q.nc} varillas Ø ${f2(q.dbc)} mm = ${cm2(r.g.Asp)} ${uDe('A')}<br>f's = ${qS(r.sec.fsp, 1)} · ${r.fluye ? 'fluye' : 'no fluye'}`;
+  const tT = `<b>As — Acero de tracción</b><br>${gradoTxt(q.fy)}<br>${r.n} varillas Ø ${f2(r.dbt)} mm = ${cm2(r.As)} ${uDe('A')}<br>fs = ${qS(r.sec.fs, 1)}`;
+  const tE = `<b>Estribo</b><br>${gradoTxt(q.fyt, 'fyt')}<br>Ø ${f2(q.de)} mm cada ${qLc(q.s)}<br>Recubrimiento ${qLc(q.rec)}`;
   const xA = fila(r.n, r.dbt, yA, 'tens', 'tension', tT), xP = fila(q.nc, q.dbc, yP, 'comp', 'comp', tC);
+  // Los cuatro lados del estribo; las varillas van antes y tienen prioridad donde se tocan
+  const m = de / 2 + 4;
+  [[sx, sy, sw, 0], [sx, sy + sh, sw, 0], [sx, sy, 0, sh], [sx + sw, sy, 0, sh]]
+    .forEach(([x, y, a, l]) => hoverZones.push({ x: x - m, y: y - m, w: a + 2 * m, h: l + 2 * m, kind: 'x', html: tE }));
 
   // Etiquetas a la derecha, separadas para que no se encimen
   const E = [
@@ -2330,11 +2352,11 @@ function prEntradaReporte() {
   const r = _lastPr, q = r.q, b = (mm) => prCorto(q.sys, mm);
   return { modo: 'practico', b_cm: q.b, h_cm: q.h, fc: q.fc, fy: q.fy, Mu: q.Mu, cumple: r.seguro, filas: [
     ['Sección', `b = ${qL(q.b, 1)} · h = ${qL(q.h, 1)} · recubrimiento al estribo = ${qL(q.rec, 1)}`],
-    ['Materiales', `f'c = ${qSc(q.fc)} · fy = ${qSc(q.fy)}`],
+    ['Materiales', `f'c = ${qSc(q.fc)} · fy = ${qSc(q.fy)} (${gradoCorto(q.fy)})`],
     ['Momento', `Mu = ${qM(q.Mu, 1)}`],
     ['As', `${r.n}${b(r.dbt)} = ${cm2(r.As)} ${uDe('A')} (requerido ${cm2(r.need)}) · d = ${qL(r.g.d / 10, 2)}`],
     ["A's", `${q.nc}${b(q.dbc)} = ${cm2(r.g.Asp)} ${uDe('A')} · d' = ${qL(r.g.dp / 10, 2)} · ${r.fluye ? 'fluye' : `no fluye (f's = ${qS(r.sec.fsp, 1)})`}`],
-    ['Estribo', `${b(q.de)} @ ${qLc(q.s)} (cortante no verificado)`],
+    ['Estribo', `${b(q.de)} @ ${qLc(q.s)} · ${gradoCorto(q.fyt)} (cortante no verificado)`],
     ['Resistencia', `φMn = ${kNm(r.sec.phiMn)} ${U.M} · φ = ${f2(r.sec.phi)} · c = ${qL(r.sec.c / 10, 2)}`],
   ] };
 }
