@@ -206,6 +206,25 @@ body:not(.modo-academico) .only-acad{display:none!important}
 .efecto th:first-child,.efecto td:first-child,.efecto td:last-child{text-align:left}
 @media(prefers-reduced-motion:reduce){.field.primero input,.field.primero select{animation:none;background:#5c1a1a}.yield-badge.blink{animation:none}}
 
+/* ── Demanda/capacidad ── */
+@media(max-width:1500px){.summary-strip{gap:4px;padding:12px}.scard{min-width:80px}}
+.dc-btn{display:flex;flex-direction:column;gap:2px;align-items:flex-start;flex-shrink:0;background:#0d1117;border:1px solid #30363d;border-radius:8px;padding:5px 12px;margin:-6px 0;font-family:var(--sans);text-align:left;cursor:help}
+.dc-btn:hover,.dc-btn:focus-visible{border-color:#58a6ff;outline:none}
+.dc-btn .scard-lbl{text-transform:none;letter-spacing:0;font-size:12px}
+.scard-val.bajo{color:#79b8ff}
+#dc-pop{position:fixed;z-index:800;width:380px;max-width:calc(100vw - 16px);background:#161b22;border:1px solid #484f58;border-radius:10px;padding:16px 18px;box-shadow:0 14px 40px #000c;font-size:13.5px;line-height:1.55;color:#e6edf3}
+#dc-pop[hidden]{display:none}
+.dc-cab{display:flex;align-items:center;gap:14px}
+.dc-cab .scard-val{font-size:28px}
+.dc-cab strong,.dc-cab span{display:block}
+.dc-cab span{color:#8b949e;font-size:12.5px}
+.dc-esc{position:relative;height:8px;border-radius:8px;margin:16px 0 0;background:linear-gradient(90deg,#388bfd 0 48%,#3fb950 48% 76%,#d29922 76% 80%,#f85149 80%)}
+.dc-esc i{position:absolute;top:-4px;width:4px;height:16px;margin-left:-2px;border-radius:2px;background:#fff;box-shadow:0 0 0 2px #161b22}
+.dc-num{position:relative;height:18px;margin-top:5px;font-size:11.5px;color:#8b949e}
+.dc-num span{position:absolute;transform:translateX(-50%)}
+#dc-pop ul{margin:8px 0 10px 18px;display:grid;gap:6px}
+#dc-pop p{font-size:12px;color:#8b949e;border-top:1px solid #30363d;padding-top:10px}
+
 /* ── Pestañas de datos ── */
 .panel-inputs{padding:0;gap:0}
 .tabs{position:sticky;top:0;z-index:5;display:grid;grid-template-columns:repeat(4,1fr);background:#161b22;border-bottom:1px solid #30363d;flex-shrink:0}
@@ -347,6 +366,7 @@ body:not(.modo-academico) .only-acad{display:none!important}
      font-size:13px;box-shadow:0 8px 24px rgba(0,0,0,0.5);z-index:2000;"></div>
 
 <div id="bar-tooltip"></div>
+<div id="dc-pop" role="tooltip" hidden></div>
 
 <!-- ══════════════ MODAL: REPORTE ACUMULADO DE VIGAS ══════════════ -->
 <div id="report-modal" style="display:none;position:fixed;inset:0;background:rgba(1,4,9,0.72);
@@ -539,6 +559,8 @@ body:not(.modo-academico) .only-acad{display:none!important}
       <div class="scard-val" id="s-phiMn">—</div>
       <div class="scard-unit" data-u="M">kN·m</div>
     </div>
+    <div class="strip-sep"></div>
+    <div id="s-dc" style="flex-shrink:0"></div>
     <div class="strip-sep"></div>
     <div class="scard">
       <div class="scard-lbl">As mín.</div>
@@ -906,6 +928,7 @@ let selectedTensionBar = null, selectedCompBar = null;
 let hoverZones = []; // regiones del canvas (As/A's) para el tooltip de barra
 
 function _doCalc() {
+  dcOcultar();
   renderDatosResumen();
   if (modo === 'practico') prDoCalc(); else acDoCalc();
   if (GUIA.abierta) { $id('g-error').hidden = true; guiaDibujo(); } else marcarTabs();
@@ -986,6 +1009,8 @@ function renderSummary(r, p) {
   const phiEl = document.getElementById('s-phiMn');
   phiEl.textContent = nM(r.phi_Mmax);
   phiEl.className   = 'scard-val ' + (r.needsComp ? 'warn' : 'ok');
+
+  document.getElementById('s-dc').innerHTML = dcBoton(r.Mu / r.phi_Mmax);
 
   document.getElementById('s-Asmin').textContent = nA(r.As_min);
 
@@ -2066,6 +2091,7 @@ function prRenderResumen(r) {
     card("A's colocado", cm2(r.g.Asp), `${uDe('A')} · ${q.nc}${prCorto(q.sys, q.dbc)}`),
     card('c (E.N.)', nL(r.sec.c / 10), U.L),
     card('φMn', kNm(r.sec.phiMn), `${U.M} · φ=${f2(r.sec.phi)}`, r.resiste ? 'ok' : 'err'),
+    dcBoton(q.Mu * 1e6 / r.sec.phiMn),
     card("f's", nS(r.sec.fsp), `${U.S} · ${r.fluye ? 'fluye' : 'no fluye'}`, r.fluye ? 'ok' : 'err'),
     card('d', nL(r.g.d / 10), U.L),
   ].join('<div class="strip-sep"></div>');
@@ -2312,6 +2338,77 @@ function prEntradaReporte() {
     ['Resistencia', `φMn = ${kNm(r.sec.phiMn)} ${U.M} · φ = ${f2(r.sec.phi)} · c = ${qL(r.sec.c / 10, 2)}`],
   ] };
 }
+
+/* ── Factor demanda/capacidad (Mu/φMn) y qué implica ── */
+// Los tramos por debajo de 1 son criterio de práctica; el código solo exige Mu ≤ φMn (§9.5.1.1)
+function dcTxt(v) { return !isFinite(v) ? '—' : (v > 1.00001 ? Math.ceil(v * 100 - 1e-6) / 100 : v).toFixed(2); }
+function dcClase(v) { return v > 1.00001 ? 'err' : v > 0.95 ? 'warn' : v >= 0.6 ? 'ok' : 'bajo'; }
+function dcBoton(v) {
+  return `<button type="button" class="dc-btn" aria-describedby="dc-pop"><span class="scard-lbl">Demanda/Capacidad</span><span class="scard-val ${dcClase(v)}">${dcTxt(v)}</span><span class="scard-unit">Mu/φMn · ver riesgos</span></button>`;
+}
+function dcInfoPractico(r) {
+  const Mu = r.q.Mu * 1e6, v = Mu / r.sec.phiMn, pct = x => f1(Math.abs(x) * 100) + ' %';
+  const g1 = Object.assign({}, r.g, { d: r.g.d - 10 }), v1 = Mu / prSolve(g1, r.As).phiMn;
+  const alza = `Si las varillas de abajo quedan ${qLc(1)} más arriba de lo previsto, el factor pasa a ${dcTxt(v1)}${v <= 1.00001 && v1 > 1.00001 ? ': dejaría de cumplir' : ''}.`;
+  let t, L;
+  if (v > 1.00001) {
+    t = 'No cumple: la demanda supera la capacidad';
+    L = [`Falta un ${pct(v - 1)} de resistencia para el momento de diseño. No debe construirse así.`,
+      Mu > r.sec.Mn ? 'Mu supera incluso la resistencia nominal, sin el factor φ: con las cargas mayoradas se espera la falla por flexión.'
+        : 'Mu queda entre la resistencia de diseño y la nominal: se está gastando el margen que φ reserva para materiales y ejecución.',
+      r.ductil ? 'Riesgo: fluencia del acero, grietas anchas, deformación permanente y posible colapso ante una sobrecarga.'
+        : 'Riesgo mayor: la sección no es dúctil y el hormigón puede aplastarse con poco aviso.'];
+  } else if (v > 0.95) {
+    t = 'Cumple, casi sin reserva';
+    L = [`Solo queda un ${pct(1 - v)} libre. Es válido: las cargas mayoradas y φ ya incluyen el margen del código.`, alza,
+      'Riesgo: un aumento de carga, un cambio de uso o un error de obra puede dejarla sin cumplir.'];
+  } else if (v >= 0.85) {
+    t = 'Cumple, bien aprovechada';
+    L = [`Queda un ${pct(1 - v)} libre sobre el margen del código.`, alza, 'Riesgo bajo por flexión si las cargas son las previstas.'];
+  } else if (v >= 0.6) {
+    t = 'Cumple, con holgura';
+    L = [`Queda un ${pct(1 - v)} libre: admite cambios moderados de carga.`, alza, 'Riesgo bajo por flexión. ' + (r.req.As < r.Asmin ? 'El armado lo decide el acero mínimo del código.' : 'Se podría ahorrar algo de acero o de sección.')];
+  } else {
+    t = v > 0 ? 'Cumple, muy holgada' : 'Sin momento de diseño';
+    L = [r.req.ok && r.req.As < r.Asmin ? 'El acero mínimo del código decide el armado, no el momento: es normal que el factor salga bajo.' : 'La sección o el acero están muy por encima de lo que pide el momento.',
+      'Por resistencia a flexión no hay riesgo. El costo es material de más.',
+      'En pórticos sísmicos, una viga más fuerte de lo necesario exige más a las columnas y al cortante: revísalo.'];
+  }
+  if (v <= 1.00001 && !r.seguro) L.unshift('<b class="nofl">Aunque el factor cumple, la viga no cumple otros requisitos. Mira las verificaciones.</b>');
+  return { v, t, L, sub: `Mu ${kNm(Mu)} / φMn ${kNm(r.sec.phiMn)} ${U.M}`, pie: 'Solo mide flexión: no cubre cortante, flecha ni anclaje. El código exige un valor de 1.00 o menos; los demás tramos son una guía práctica.' };
+}
+function dcInfoAcademico(r) {
+  const v = r.Mu / r.phi_Mmax, mal = r.needsComp && r.doubly.err;
+  const t = v > 1.00001 ? (mal ? 'La sección no alcanza' : 'Necesita acero a compresión') : v > 0.95 ? 'Cerca del máximo de la sección simple' : v >= 0.6 ? 'Sección bien aprovechada' : 'Sección holgada';
+  const L = v > 1.00001
+    ? [`Mu supera en ${f1((v - 1) * 100)} % lo máximo que resiste la sección con solo acero a tracción.`,
+      mal ? "Con el d' actual tampoco funciona el acero a compresión: hay que cambiar la sección o los materiales." : "No significa que falle: se cubre con el A's y el As total calculados. Sin ese A's, la viga no cumpliría.",
+      'Riesgo: más congestión de varillas y mayor dependencia de una buena ejecución.']
+    : [`Usa el ${f1(v * 100)} % de lo máximo que resiste la sección con solo acero a tracción (As máx.).`,
+      v > 0.95 ? 'Un pequeño aumento de carga obligaría a poner acero a compresión o a agrandar la sección.' : v >= 0.6 ? 'Hay espacio para aumentar As si sube la carga.' : 'La sección podría reducirse, si la flecha y el cortante lo permiten.',
+      'El As calculado es el justo para Mu: la reserva real depende de las varillas que coloques.'];
+  return { v, t, L, sub: `Mu ${nM(r.Mu)} / φMn máx. ${nM(r.phi_Mmax)} ${U.M}`, pie: 'En modo académico, φMn es la capacidad máxima de la sección sin acero a compresión, no la de las varillas colocadas. Solo mide flexión.' };
+}
+function dcVer(btn) {
+  const p = $id('dc-pop'), i = modo === 'practico' ? _lastPr && dcInfoPractico(_lastPr) : _lastR && dcInfoAcademico(_lastR);
+  if (!i) return dcOcultar();
+  p.innerHTML = `<div class="dc-cab"><b class="scard-val ${dcClase(i.v)}">${dcTxt(i.v)}</b><div><strong>${i.t}</strong><span>${i.sub}</span></div></div>
+    <div class="dc-esc"><i style="left:${Math.min(i.v / 1.25, 1) * 100}%"></i></div><div class="dc-num"><span style="left:48%">0.60</span><span style="left:80%">1.00</span></div>
+    <ul>${i.L.map(x => `<li>${x}</li>`).join('')}</ul><p>${i.pie}</p>`;
+  p.hidden = false;
+  const b = btn.getBoundingClientRect(), w = p.offsetWidth;
+  p.style.left = Math.max(8, Math.min(b.left, innerWidth - w - 8)) + 'px';
+  p.style.top = Math.max(8, Math.min(b.bottom + 8, innerHeight - p.offsetHeight - 8)) + 'px';
+}
+function dcOcultar() { $id('dc-pop').hidden = true; }
+// Se abre al pasar el puntero, con el teclado o al tocar
+['pointerover', 'focusin', 'click'].forEach(ev => document.addEventListener(ev, e => {
+  const b = e.target.closest && e.target.closest('.dc-btn');
+  if (b) dcVer(b); else if (ev !== 'focusin' && !(e.target.closest && e.target.closest('#dc-pop'))) dcOcultar();
+}));
+document.addEventListener('focusout', e => { if (e.target.closest('.dc-btn')) dcOcultar(); });
+document.addEventListener('scroll', dcOcultar, true);
+document.addEventListener('keydown', e => { if (e.key === 'Escape') dcOcultar(); });
 
 /* ── Pestañas del panel izquierdo ── */
 const TABS = ['seccion', 'materiales', 'cargas', 'armado'];
