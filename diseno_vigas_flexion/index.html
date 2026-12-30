@@ -173,7 +173,41 @@ canvas{display:block;border-radius:8px;background:#0d1117;max-width:100%}
 #bar-tooltip b{color:#e8b06a}
 #bar-tooltip .sub{color:#9ca3af;font-size:11px}
 
+/* ── Modo práctico / académico ── */
+body.modo-academico .only-prac{display:none!important}
+body:not(.modo-academico) .only-acad{display:none!important}
+.modo-switch{display:flex;align-items:center;gap:8px;margin-left:auto;cursor:pointer;font-size:12px;font-weight:600;color:#c9d1d9;white-space:nowrap}
+.modo-switch input{position:absolute;opacity:0;width:0;height:0}
+.modo-switch i{position:relative;width:36px;height:20px;border-radius:20px;background:#30363d;transition:background .15s;flex-shrink:0}
+.modo-switch i::after{content:'';position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:#e6edf3;transition:left .15s}
+.modo-switch input:checked + i{background:#1f6feb}
+.modo-switch input:checked + i::after{left:19px}
+.modo-switch input:focus-visible + i{outline:2px solid #58a6ff;outline-offset:2px}
+.field.cambiar input,.field.cambiar select{border-color:#f85149}
+.field.cambiar label,.cambiar-hint{color:#ff7b72}
+.field.primero input,.field.primero select{animation:parpadeoRojo 1s ease-in-out infinite}
+.cambiar-hint{font-size:12px;font-weight:700}
+@keyframes parpadeoRojo{0%,100%{background:#161b22;box-shadow:0 0 0 0 #f8514900}50%{background:#5c1a1a;box-shadow:0 0 0 4px #f8514966}}
+.yield-badge.bad{background:#da363322;color:#ff7b72;border-color:#da363380}
+.msg-sub{font-size:13px;font-weight:400;color:#e6edf3;margin-top:6px;line-height:1.6}
+#pr-strip .scard-lbl{text-transform:none;letter-spacing:0;font-size:12px}
+.nofl{color:#ff7b72}
+#pr-sug,#pr-efecto{display:flex;flex-direction:column;gap:8px}
+#pr-sug:empty{display:none}
+.sug{display:flex;align-items:center;gap:12px;background:#161b22;border:1px solid #30363d;border-radius:8px;padding:10px 12px;font-size:14px;line-height:1.6}
+.sug.rec{border-color:#f85149}
+.sug-txt{flex:1;min-width:0}
+.sug-tag{color:#ff7b72;font-size:12px}
+.sug-res{font-size:12.5px;color:#8b949e}
+.sug button{background:#1f6feb;border:none;color:#fff;font-size:13px;font-weight:600;padding:7px 14px;border-radius:7px;cursor:pointer}
+.efecto{width:100%;border-collapse:collapse;font-size:13.5px}
+.efecto th,.efecto td{padding:6px 10px;border-bottom:1px solid #21262d;text-align:right;font-variant-numeric:tabular-nums}
+.efecto th{color:#8b949e;font-size:12px}
+.efecto th:first-child,.efecto td:first-child,.efecto td:last-child{text-align:left}
+@media(prefers-reduced-motion:reduce){.field.primero input,.field.primero select{animation:none;background:#5c1a1a}.yield-badge.blink{animation:none}}
+
 @media(max-width:900px){
+  .topbar{height:auto;min-height:44px;flex-wrap:wrap;padding:8px 16px}
   body{overflow:auto;height:auto}
   .main{grid-template-columns:1fr;height:auto}
   .results-body{grid-template-columns:1fr;height:auto;overflow:visible}
@@ -216,7 +250,10 @@ canvas{display:block;border-radius:8px;background:#0d1117;max-width:100%}
            display:flex;align-items:center;gap:6px;">
     📐 Combinación de Barras
   </button>
-  <div style="margin-left:auto;display:flex;align-items:center;gap:8px">
+  <label class="modo-switch" title="Modo académico: cálculo clásico con recubrimiento al centro de la varilla, sin estribo">
+    <input type="checkbox" id="sw-academico" role="switch" onchange="setModo(this.checked?'academico':'practico')"><i></i>Modo académico
+  </label>
+  <div style="margin-left:12px;display:flex;align-items:center;gap:8px">
     <div class="calc-dot" id="calc-dot"></div>
     <span class="calc-msg" id="calc-msg">Listo</span>
   </div>
@@ -304,9 +341,11 @@ canvas{display:block;border-radius:8px;background:#0d1117;max-width:100%}
       <div class="field"><label>Altura h <em>(cm)</em></label>
         <input id="i-h" type="number" value="50" min="15" step="1" oninput="recalc()"></div>
     </div>
-    <div class="field"><label>Recubrimiento al acero de tracción, r <em>(cm)</em></label>
+    <div class="field only-prac"><label>Recubrimiento libre al estribo <em>(cm)</em></label>
+      <input id="pr-rec" type="number" value="4" min="1.5" step="0.5" oninput="recalc()"></div>
+    <div class="field only-acad"><label>Recubrimiento al acero de tracción, r <em>(cm)</em></label>
       <input id="i-r" type="number" value="5" min="1.5" step="0.5" oninput="recalc()"></div>
-    <div class="aci-note" style="font-size:10.5px">Peralte efectivo <strong>d = h − r</strong>, medido desde la fibra extrema en compresión hasta el centroide del acero en tracción.</div>
+    <div class="aci-note only-acad" style="font-size:10.5px">Peralte efectivo <strong>d = h − r</strong>, medido desde la fibra extrema en compresión hasta el centroide del acero en tracción.</div>
   </div>
 
   <!-- Materiales -->
@@ -355,8 +394,29 @@ canvas{display:block;border-radius:8px;background:#0d1117;max-width:100%}
       <input id="i-Mu" type="number" value="100" min="0" step="1" oninput="recalc()"></div>
   </div>
 
+  <!-- Canasto: estribo y varillas (modo práctico) -->
+  <div class="input-group only-prac">
+    <div class="sec-title">Estribo</div>
+    <div class="field"><label>Sistema de varillas</label>
+      <select id="pr-sys" onchange="prCambiaSistema()"><option value="in">Pulgadas (#3 a #11)</option><option value="mm">Milímetros (Ø6 a Ø32)</option></select></div>
+    <div class="field"><label>Diámetro del estribo</label><select id="pr-de" onchange="recalc()"></select></div>
+    <div class="field"><label>Separación s <em>(cm)</em></label>
+      <input id="pr-s" type="number" value="15" min="5" step="2.5" oninput="recalc()"></div>
+  </div>
+  <div class="input-group only-prac">
+    <div class="sec-title">Varillas en compresión (A's)</div>
+    <div class="field"><label>Cantidad</label><input id="pr-nc" type="number" value="2" min="2" step="1" oninput="recalc()"></div>
+    <div class="field"><label>Diámetro</label><select id="pr-dbc" onchange="recalc()"></select></div>
+    <div class="aci-note">Son las varillas de arriba que arman el canasto. Su aporte real entra en el cálculo, fluyan o no.</div>
+  </div>
+  <div class="input-group only-prac">
+    <div class="sec-title">Varillas en tracción (As)</div>
+    <div class="field"><label>Diámetro</label><select id="pr-dbt" onchange="recalc()"></select></div>
+    <div class="field"><label>Cantidad</label><input id="pr-nt" type="number" min="2" step="1" placeholder="Automática" oninput="recalc()"></div>
+  </div>
+
   <!-- Acero de compresión -->
-  <div class="input-group">
+  <div class="input-group only-acad">
     <div class="sec-title">
       <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.22 4.22l2.12 2.12M17.66 17.66l2.12 2.12M2 12h3M19 12h3M4.22 19.78l2.12-2.12M17.66 6.34l2.12-2.12"/></svg>
       Acero en Compresión
@@ -378,7 +438,10 @@ canvas{display:block;border-radius:8px;background:#0d1117;max-width:100%}
     </div>
   </div>
 
-  <div class="aci-note">
+  <div class="aci-note only-prac">
+    <strong style="color:#58a6ff">Método</strong> · Compatibilidad de deformaciones con bloque de Whitney · εu = 0.003 · φ según εt
+  </div>
+  <div class="aci-note only-acad">
     <strong style="color:#58a6ff">Método</strong> · Bloque rectangular equivalente (Whitney) ·
     γ = 0.85 · εu = 0.003 · φ = 0.9
   </div>
@@ -388,7 +451,8 @@ canvas{display:block;border-radius:8px;background:#0d1117;max-width:100%}
 <!-- ══════════════ RESULTS ══════════════ -->
 <div class="panel-results">
 
-  <div class="summary-strip" id="summary-strip">
+  <div class="summary-strip only-prac" id="pr-strip"></div>
+  <div class="summary-strip only-acad" id="summary-strip">
     <div class="scard">
       <div class="scard-lbl">As requerido</div>
       <div class="scard-val" id="s-As">—</div>
@@ -444,17 +508,21 @@ canvas{display:block;border-radius:8px;background:#0d1117;max-width:100%}
           <span><i style="background:#3fb950"></i>Eje neutro (c)</span>
           <span><i style="background:#c9822e"></i>As tracción</span>
           <span><i style="background:#5a7a9e"></i>A's compresión</span>
+          <span class="only-prac"><i style="background:#2ea36a"></i>Estribo</span>
         </div>
       </div>
     </div>
 
     <div class="res-card">
       <div id="msg-content"></div>
+      <div id="pr-sug" class="only-prac"></div>
 
       <div class="res-title">Verificaciones</div>
       <div id="verif-content" style="display:flex;flex-direction:column;gap:5px">
         <div class="empty-hint">Calculando…</div>
       </div>
+
+      <div id="pr-efecto" class="only-prac"></div>
 
       <div class="res-title" style="margin-top:4px">Fórmulas Aplicadas</div>
       <div id="formula-detail"></div>
@@ -664,6 +732,7 @@ let selectedTensionBar = null, selectedCompBar = null;
 let hoverZones = []; // regiones del canvas (As/A's) para el tooltip de barra
 
 function _doCalc() {
+  if (modo === 'practico') return prDoCalc();
   const p = readParams();
   const r = calcViga(p);
   _lastR = r.err ? null : r;
@@ -875,7 +944,8 @@ function renderFormulas(r) {
 ════════════════════════════════════════════════════════ */
 function openAciModal() {
   document.getElementById('aci-modal').style.display = 'flex';
-  if (_lastR) renderAciModalBody(_lastR, _lastP);
+  if (modo === 'practico' && _lastPr) prRenderAci(_lastPr);
+  else if (_lastR) renderAciModalBody(_lastR, _lastP);
   else document.getElementById('aci-modal-body').innerHTML = '<div class="empty-hint">Ingresa datos válidos para ver el detalle.</div>';
 }
 function closeAciModal() {
@@ -996,6 +1066,17 @@ function showToast(msg) {
 }
 
 function addToReport() {
+  if (modo === 'practico') {
+    if (!_lastPr) { showToast('⚠ Ingresa datos válidos antes de agregar.'); return; }
+    const ni = document.getElementById('i-nombre');
+    const nombre = ni.value.trim() || `Viga ${reportList.length + 1}`;
+    reportList.push({ id: Date.now() + '-' + Math.random().toString(36).slice(2), name: nombre,
+      timestamp: new Date().toLocaleString('es'), img: document.getElementById('cviz').toDataURL('image/png'), ...prEntradaReporte() });
+    saveReportList();
+    showToast(`✓ "${nombre}" agregada al reporte (${reportList.length} en total)`);
+    ni.value = '';
+    return;
+  }
   if (!_lastR) { showToast('⚠ Ingresa datos válidos antes de agregar.'); return; }
   const r = _lastR, p = _lastP;
   const nameInput = document.getElementById('i-nombre');
@@ -1043,6 +1124,7 @@ function closeReportModal() {
 }
 
 function reportEntrySummary(e) {
+  if (e.modo === 'practico') return e.filas.map(([k, v]) => `<b>${k}:</b> ${v}`).join('<br>');
   let s = `b=${f1(e.b_cm)}cm · h=${f1(e.h_cm)}cm · f'c=${e.fc}MPa · fy=${e.fy}MPa · Mu=${f1(e.Mu)}kN·m<br>`;
   if (e.needsComp) {
     s += e.cumple
@@ -1082,7 +1164,7 @@ function exportReportPDF() {
       <h3>${i + 1}. ${e.name} <span class="st ${e.cumple ? 'ok' : 'err'}">${e.cumple ? 'CUMPLE' : 'NO CUMPLE'}</span></h3>
       <div class="grid">
         <img src="${e.img}">
-        <table>
+        <table>${e.modo === 'practico' ? e.filas.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('') : `
           <tr><td>Sección</td><td>b = ${f1(e.b_cm)} cm &nbsp;·&nbsp; h = ${f1(e.h_cm)} cm &nbsp;·&nbsp; r = ${f1(e.r_cm)} cm</td></tr>
           <tr><td>Materiales</td><td>f'c = ${e.fc} MPa &nbsp;·&nbsp; fy = ${e.fy} MPa</td></tr>
           <tr><td>Momento</td><td>Mu = ${f1(e.Mu)} kN·m</td></tr>
@@ -1097,7 +1179,7 @@ function exportReportPDF() {
           <tr><td>Diseño</td><td>Simplemente reforzada</td></tr>
           <tr><td>As</td><td>${f2(e.As)} cm² (As mín=${f2(e.As_min)} · As máx=${f2(e.As_max)})</td></tr>
           <tr><td>φMn</td><td>${f1(e.phi_Mmax)} kN·m ≥ Mu</td></tr>
-          <tr><td>c / a</td><td>c = ${f2(e.c)} cm &nbsp;·&nbsp; a = ${f2(e.a)} cm</td></tr>`}
+          <tr><td>c / a</td><td>c = ${f2(e.c)} cm &nbsp;·&nbsp; a = ${f2(e.a)} cm</td></tr>`}`}
         </table>
       </div>
     </div>`).join('');
@@ -1134,6 +1216,12 @@ document.getElementById('report-count').textContent = reportList.length;
    MODAL — COMBINACIÓN DE BARRAS (As y A's)
 ════════════════════════════════════════════════════════ */
 function openBarsModal() {
+  if (modo === 'practico') {
+    if (!_lastPr) { showToast('⚠ Ingresa datos válidos antes de verificar barras.'); return; }
+    document.getElementById('bars-modal').style.display = 'flex';
+    prRenderBarras();
+    return;
+  }
   if (!_lastR) { showToast('⚠ Ingresa datos válidos antes de verificar barras.'); return; }
   document.getElementById('bars-modal').style.display = 'flex';
   renderBarsModal();
@@ -1480,7 +1568,7 @@ function setupCanvasTooltip() {
     const x = (e.clientX - rect.left) * scaleX, y = (e.clientY - rect.top) * scaleY;
     const zone = hoverZones.find(z => x >= z.x && x <= z.x + z.w && y >= z.y && y <= z.y + z.h);
     if (zone) {
-      tip.innerHTML = tooltipContentFor(zone.kind);
+      tip.innerHTML = zone.html || tooltipContentFor(zone.kind);
       tip.style.left = (e.clientX + 16) + 'px';
       tip.style.top = (e.clientY + 16) + 'px';
       tip.style.display = 'block';
@@ -1496,10 +1584,556 @@ function setupCanvasTooltip() {
   });
 }
 
+/* ════════════════════════════════════════════════════════
+   MODO PRÁCTICO — canasto real: estribo + varillas en compresión
+   Compatibilidad de deformaciones (ACI 318-25 §22.2). Unidades internas: N, mm, MPa.
+   El modo académico (todo lo anterior) no usa nada de este bloque.
+════════════════════════════════════════════════════════ */
+/*PR-CALC-INI*/
+const PR_REC_MIN = 4;      // cm — recubrimiento al estribo, viga no expuesta a la intemperie (§20.5.1.3)
+const PR_ESTRIBOS = { in: ['3', '4', '5'], mm: ['6', '8', '10', '12'] };
+const PR_COMP     = { in: ['3', '4', '5', '6', '7', '8'], mm: ['10', '12', '16', '20', '25'] };
+const PR_TRAC     = { in: ['4', '5', '6', '7', '8', '9', '10', '11'], mm: ['12', '16', '20', '25', '32'] };
+function prBar(sys, code) { return (sys === 'mm' ? BAR_CATALOG_MM : BAR_CATALOG_IN).find(x => x.code === code); }
+function prArea(mm) { return Math.PI * mm * mm / 4; }   // mm²
+
+// Fuerzas para una profundidad de eje neutro c (mm)
+function prForces(g, c) {
+  const a = Math.min(g.b1 * c, g.h);
+  const Cc = GAMMA * g.fc * a * g.b;
+  const epsp = EPS_U * (c - g.dp) / c;                              // + compresión, − tracción
+  const fsp = Math.max(-g.fy, Math.min(g.fy, ES * epsp));
+  const Cs = g.Asp * (fsp - (a >= g.dp ? GAMMA * g.fc : 0));        // descuenta el hormigón desplazado
+  const epst = EPS_U * (g.d - c) / c;
+  const fs = Math.max(-g.fy, Math.min(g.fy, ES * epst));
+  const Mn = Cc * (g.d - a / 2) + Cs * (g.d - g.dp);
+  return { c, a, Cc, Cs, epsp, fsp, epst, fs, Mn };
+}
+function prPhi(epst, epsy) {                                        // Tabla 21.2.2
+  if (epst >= epsy + 0.003) return 0.9;
+  if (epst <= epsy) return 0.65;
+  return 0.65 + 0.25 * (epst - epsy) / 0.003;
+}
+// Equilibrio con As y A's conocidos
+function prSolve(g, As) {
+  let lo = 1e-3, hi = g.h;
+  for (let i = 0; i < 48; i++) {
+    const m = (lo + hi) / 2, f = prForces(g, m);
+    if (f.Cc + f.Cs - As * f.fs > 0) hi = m; else lo = m;
+  }
+  const f = prForces(g, (lo + hi) / 2);
+  f.phi = prPhi(f.epst, g.epsy);
+  f.phiMn = f.phi * f.Mn;
+  return f;
+}
+// As necesario para Mu contando con el A's colocado, sin pasar del límite dúctil
+function prAsReq(g, Mu) {
+  const cmax = g.d * EPS_U / (EPS_U + g.epsy + 0.003);
+  const fm = prForces(g, cmax);
+  const Asmax = (fm.Cc + fm.Cs) / g.fy;
+  const M0 = 0.9 * fm.Cc * (g.d - fm.a / 2);                        // φMn máx. sin A's
+  const compNec = Mu > M0;
+  let AspReq = 0;
+  if (compNec) {
+    const net = fm.fsp - GAMMA * g.fc;
+    AspReq = net > 0 && g.d > g.dp ? (Mu - M0) / 0.9 / (net * (g.d - g.dp)) : Infinity;
+  }
+  if (0.9 * fm.Mn < Mu) return { ok: false, As: Asmax, Asmax, cmax, M0, compNec, AspReq };
+  let lo = 1e-3, hi = cmax;
+  for (let i = 0; i < 48; i++) { const m = (lo + hi) / 2; if (0.9 * prForces(g, m).Mn > Mu) hi = m; else lo = m; }
+  const f = prForces(g, hi);
+  return { ok: true, As: Math.max(0, (f.Cc + f.Cs) / g.fy), Asmax, cmax, M0, compNec, AspReq };
+}
+function prGeom(q, dbt, de) {
+  const b = q.b * 10, h = q.h * 10, rec = q.rec * 10;
+  return { b, h, d: h - rec - de - dbt / 2, dp: rec + de + q.dbc / 2, Asp: q.nc * prArea(q.dbc),
+           fc: q.fc, fy: q.fy, b1: beta1(q.fc), epsy: q.fy / ES };
+}
+// Evalúa la viga con un diámetro de tracción concreto. nFix = 0 → cantidad automática
+function prEval(q, dbt, nFix) {
+  const g = prGeom(q, dbt, q.de);
+  if (g.d <= g.dp + 10) return null;
+  const Mu = q.Mu * 1e6;
+  const req = prAsReq(g, Mu);
+  const Asmin = Math.max(0.25 * Math.sqrt(q.fc), 1.4) / q.fy * g.b * g.d;   // §9.6.1.2
+  const area = prArea(dbt);
+  const need = Math.max(req.As, Asmin);
+  const n = nFix || Math.max(2, req.ok ? Math.ceil(need / area - 1e-6) : Math.floor(need / area));
+  const As = n * area;
+  const sec = prSolve(g, As);
+  const avail = g.b - 2 * (q.rec * 10 + q.de);
+  const sMinT = Math.max(25, dbt), sMinC = Math.max(25, q.dbc);             // §25.2.1
+  const sT = n > 1 ? (avail - n * dbt) / (n - 1) : avail;
+  const sC = q.nc > 1 ? (avail - q.nc * q.dbc) / (q.nc - 1) : avail;
+  const r = { q, g, req, Asmin, need, dbt, n, As, sec, avail, sMinT, sMinC, sT, sC };
+  r.cabeT = sT >= sMinT - 1e-6;
+  r.cabeC = sC >= sMinC - 1e-6;
+  r.resiste = sec.phiMn >= Mu * 0.99999;
+  r.ductil = sec.epst >= g.epsy + 0.003 - 1e-9;                             // §9.3.3.1
+  r.minimo = As >= Asmin * 0.99999;
+  r.fluye = sec.epsp >= g.epsy;
+  // Estribos como soporte lateral de A's: solo exigible si A's es necesario por resistencia (§9.7.6.4)
+  r.sMaxE = Math.min(16 * q.dbc, 48 * q.de, Math.min(g.b, g.h));
+  r.deMin = q.dbc > 32.3 ? 12 : 9.5;
+  r.estriboOk = !req.compNec || (q.de >= r.deMin && q.s * 10 <= r.sMaxE + 1e-6);
+  r.seguro = r.cabeT && r.cabeC && r.resiste && r.ductil && r.minimo && r.estriboOk;
+  return r;
+}
+function prCandidatos(q) {
+  const codes = q.dbt ? null : PR_TRAC[q.sys].map(c => prBar(q.sys, c).mm);
+  return (codes || [q.dbt]).map(mm => prEval(q, mm, q.nt)).filter(Boolean);
+}
+// Diseño completo: elige la varilla de tracción con menos exceso entre las que cumplen
+function prDesign(q) {
+  const cs = prCandidatos(q);
+  if (!cs.length) return null;
+  const ok = cs.filter(r => r.seguro);
+  if (ok.length) return ok.reduce((x, y) => (y.As < x.As ? y : x));
+  // Nada cumple: muestra el armado más resistente que sí cabe en una capa
+  if (!q.nt) cs.slice().forEach(r => {
+    const nMax = Math.floor((r.avail + r.sMinT) / (r.dbt + r.sMinT));
+    if (nMax >= 2 && nMax < r.n) cs.push(prEval(q, r.dbt, nMax));
+  });
+  const nota = r => (r.cabeT ? 5 : 0) + (r.ductil ? 2 : 0) + (r.resiste ? 2 : 0) + r.sec.phiMn / (q.Mu * 1e6 + r.sec.phiMn + 1);
+  return cs.reduce((x, y) => (nota(y) > nota(x) ? y : x));
+}
+// Mismo armado como si el estribo no ocupara espacio: mide cuánto afecta a la flexión
+function prSinEstribo(r) {
+  const g = prGeom(r.q, r.dbt, 0);
+  return { g, req: prAsReq(g, r.q.Mu * 1e6), sec: prSolve(g, r.As) };
+}
+
+/* ── Sugerencias: busca el menor cambio de datos que alcanza la meta ── */
+const PR_PESO = { rec: 1, s: 1, de: 1.2, nt: 1.2, dbt: 1.2, nc: 1.5, dbc: 1.5, h: 2, b: 2.5, fc: 4, fy: 5 };
+function prValores(q, meta) {
+  const mm = (l) => l.map(c => prBar(q.sys, c).mm);
+  const rango = (v, min, max) => { const o = []; for (let x = min; x <= max; x += 5) if (x !== v) o.push(x); return o; };
+  const V = {
+    rec: [], s: [], de: mm(PR_ESTRIBOS[q.sys]).filter(x => x >= 9.5 && x !== q.de),
+    dbc: mm(PR_COMP[q.sys]).filter(x => x !== q.dbc), nc: [2, 3, 4, 5, 6].filter(x => x !== q.nc),
+    h: rango(q.h, 25, Math.max(100, Math.ceil(q.h / 5) * 5 + 40)), b: rango(q.b, 20, Math.max(60, Math.ceil(q.b / 5) * 5 + 20)),
+    fc: [21, 28, 35, 42].filter(x => x !== q.fc && (meta === 'fluye' || x > q.fc)),
+    fy: meta === 'fluye' ? [280, 420].filter(x => x < q.fy) : [],
+    dbt: q.dbt ? [0] : [], nt: q.nt ? [0] : [],
+  };
+  for (let x = PR_REC_MIN; x < q.rec; x += 0.5) V.rec.push(x);
+  if (meta === 'seguro') V.s = [25, 20, 15, 10, 7.5, 5].filter(x => x < q.s);
+  return V;
+}
+function prCosto(q, cambio) {
+  let c = 0;
+  for (const k in cambio) c += PR_PESO[k] + (cambio[k] && q[k] ? 4 * Math.abs(cambio[k] - q[k]) / q[k] : 0);
+  return c;
+}
+function prSugerir(q, meta) {
+  const V = prValores(q, meta), K = Object.keys(V);
+  const prueba = cambio => {
+    const q2 = Object.assign({}, q, cambio);
+    if ((cambio.h || cambio.b) && q2.h < q2.b) return null;
+    const r = prDesign(q2);
+    if (!r || !r.seguro || (meta === 'fluye' && !r.fluye)) return null;
+    return { cambio, r, costo: prCosto(q, cambio) };
+  };
+  const mejores = lista => {                                  // la mejor opción por cada conjunto de datos
+    const m = {};
+    lista.filter(Boolean).forEach(o => { const k = Object.keys(o.cambio).join(); if (!m[k] || o.costo < m[k].costo) m[k] = o; });
+    return Object.values(m).sort((x, y) => x.costo - y.costo).slice(0, 3);
+  };
+  let l = [];
+  K.forEach(k => V[k].forEach(v => l.push(prueba({ [k]: v }))));
+  if (l.some(Boolean)) return mejores(l);
+  l = [];
+  K.forEach((k, i) => K.slice(i + 1).forEach(j => V[k].forEach(v => V[j].forEach(w => l.push(prueba({ [k]: v, [j]: w }))))));
+  if (l.some(Boolean)) return mejores(l);
+  l = [];
+  const fys = [0].concat(V.fy), fcs = [0].concat(V.fc);
+  V.h.forEach(h => V.b.forEach(b => fcs.forEach(fc => fys.forEach(fy => {
+    if (!fc && !fy) return;
+    const c = { h, b }; if (fc) c.fc = fc; if (fy) c.fy = fy;
+    l.push(prueba(c));
+  }))));
+  return mejores(l);
+}
+/*PR-CALC-FIN*/
+
+/* ── Interfaz del modo práctico ── */
+const MODO_KEY = 'pcad_vigas_flexion_modo';
+let modo = 'practico';
+try { if (localStorage.getItem(MODO_KEY) === 'academico') modo = 'academico'; } catch (e) {}
+let _lastPr = null, _prSug = [];
+const $id = id => document.getElementById(id);
+
+function setModo(m) {
+  modo = m;
+  try { localStorage.setItem(MODO_KEY, m); } catch (e) {}
+  document.body.classList.toggle('modo-academico', m === 'academico');
+  $id('sw-academico').checked = m === 'academico';
+  closeBarsModal(); closeAciModal();
+  $id('bar-tooltip').style.display = 'none';
+  $id('cviz').width = m === 'academico' ? 420 : 540;
+  prLimpiarParpadeo();
+  recalc();
+}
+
+const PR_CAMPO = { b: 'i-b', h: 'i-h', fc: 'i-fc', fy: 'i-fy', rec: 'pr-rec', de: 'pr-de', s: 'pr-s', nc: 'pr-nc', dbc: 'pr-dbc', nt: 'pr-nt', dbt: 'pr-dbt' };
+const PR_NOMBRE = { b: 'Base b', h: 'Altura h', fc: "f'c", fy: 'fy', rec: 'Recubrimiento al estribo', de: 'Diámetro del estribo',
+  s: 'Separación de estribos', nc: "Cantidad de varillas A's", dbc: "Diámetro de A's", nt: 'Cantidad de varillas As', dbt: 'Diámetro de As' };
+
+function prLlenarBarras() {
+  const sys = $id('pr-sys').value;
+  const fill = (id, codes, def, auto) => {
+    $id(id).innerHTML = (auto ? '<option value="0">Automático</option>' : '') +
+      codes.map(c => { const x = prBar(sys, c); return `<option value="${x.mm}"${c === def ? ' selected' : ''}>${x.label.replace(/"/g, '&quot;')}</option>`; }).join('');
+  };
+  fill('pr-de', PR_ESTRIBOS[sys], sys === 'mm' ? '10' : '3');
+  fill('pr-dbc', PR_COMP[sys], sys === 'mm' ? '12' : '4');
+  fill('pr-dbt', PR_TRAC[sys], null, true);
+}
+function prCambiaSistema() { prLlenarBarras(); recalc(); }
+function prCorto(sys, mm) { const x = (sys === 'mm' ? BAR_CATALOG_MM : BAR_CATALOG_IN).find(y => y.mm === mm); return x ? x.short : 'Ø' + mm; }
+
+function prLeer() {
+  const v = id => parseFloat($id(id).value);
+  return { sys: $id('pr-sys').value, b: v('i-b'), h: v('i-h'), fc: v('i-fc'), fy: v('i-fy'), Mu: v('i-Mu'), rec: v('pr-rec'),
+    de: v('pr-de'), s: v('pr-s'), nc: v('pr-nc'), dbc: v('pr-dbc'), dbt: v('pr-dbt') || 0, nt: $id('pr-nt').value.trim() === '' ? 0 : v('pr-nt') };
+}
+function prValidar(q) {
+  const e = {};
+  if (!(q.b >= 10)) e.b = 'La base b debe ser de al menos 10 cm.';
+  if (!(q.h >= 15)) e.h = 'La altura h debe ser de al menos 15 cm.';
+  if (!(q.rec >= 1.5)) e.rec = 'El recubrimiento al estribo debe ser de al menos 1.5 cm.';
+  if (!(q.s > 0)) e.s = 'Indica la separación de los estribos.';
+  if (!(q.nc >= 2) || q.nc % 1) e.nc = "Para armar el canasto hacen falta al menos 2 varillas arriba (número entero).";
+  if (q.nt !== 0 && (!(q.nt >= 2) || q.nt % 1)) e.nt = 'La cantidad de varillas de tracción debe ser un entero de 2 o más (vacío = automático).';
+  if (!(q.Mu >= 0)) e.Mu = 'Indica el momento Mu (0 o mayor).';
+  return e;
+}
+
+function prLimpiarParpadeo() {
+  document.querySelectorAll('.field.cambiar').forEach(f => f.classList.remove('cambiar', 'primero'));
+  document.querySelectorAll('.cambiar-hint').forEach(h => h.remove());
+}
+function prParpadear(campo, texto, primero) {
+  const f = $id(PR_CAMPO[campo] || 'i-' + campo).closest('.field');
+  f.classList.add('cambiar');
+  if (primero) f.classList.add('primero');
+  const h = document.createElement('div');
+  h.className = 'cambiar-hint';
+  h.textContent = texto;
+  f.appendChild(h);
+}
+function prValorTxt(k, v, sys) {
+  if (k === 'nt' || k === 'dbt') return v ? (k === 'nt' ? String(v) : prCorto(sys, v)) : 'automático';
+  if (k === 'de' || k === 'dbc') return prCorto(sys, v);
+  if (k === 'nc') return String(v);
+  if (k === 'fc' || k === 'fy') return v + ' MPa';
+  return v + ' cm';
+}
+function prAplicar(i) {
+  const o = _prSug[i];
+  if (!o) return;
+  for (const k in o.cambio) $id(PR_CAMPO[k]).value = k === 'nt' ? '' : String(o.cambio[k]);
+  showToast('✓ Cambio aplicado');
+  recalc();
+}
+
+function prSinResultado(html) {
+  _lastPr = null; hoverZones = []; _prSug = [];
+  setDot('err', 'Revisar datos');
+  $id('msg-content').innerHTML = `<div class="msg-box err">${html}</div>`;
+  ['verif-content', 'formula-detail', 'yield-badges', 'pr-strip', 'pr-sug', 'pr-efecto'].forEach(id => { $id(id).innerHTML = ''; });
+  const cv = $id('cviz'); cv.getContext('2d').clearRect(0, 0, cv.width, cv.height);
+}
+
+function prDoCalc() {
+  _lastR = null;
+  prLimpiarParpadeo();
+  const q = prLeer(), errs = prValidar(q), ke = Object.keys(errs);
+  if (ke.length) {
+    ke.forEach((k, i) => prParpadear(k, 'Corrige este dato', i === 0));
+    return prSinResultado(ke.map(k => errs[k]).join('<br>'));
+  }
+  const r = prDesign(q);
+  if (!r) {
+    prParpadear('h', 'Aumenta la altura', true);
+    return prSinResultado('Con este recubrimiento, estribo y varillas no queda peralte efectivo: el acero de arriba y el de abajo se tocan. Aumenta la altura h.');
+  }
+  _lastPr = r;
+  _prSug = r.seguro && r.fluye ? [] : prSugerir(q, r.seguro ? 'fluye' : 'seguro');
+  if (_prSug.length) {
+    Object.keys(_prSug[0].cambio).sort((x, y) => PR_PESO[x] - PR_PESO[y])
+      .forEach((k, i) => prParpadear(k, `${i === 0 ? 'Empieza aquí' : 'Luego'}: ${prValorTxt(k, _prSug[0].cambio[k], q.sys)}`, i === 0));
+  }
+  setDot(r.seguro ? 'ok' : 'err', r.seguro ? 'Listo' : 'No cumple');
+  prRenderResumen(r); prRenderMsg(r); prRenderSugerencias(r); prRenderVerif(r); prRenderEfecto(r); prRenderFormulas(r); prDibujar(r);
+  if ($id('aci-modal').style.display === 'flex') prRenderAci(r);
+  if ($id('bars-modal').style.display === 'flex') prRenderBarras();
+}
+
+const cm2 = v => f2(v / 100), kNm = v => f1(v / 1e6);
+function prEstadoComp(r) { return r.fluye ? 'fluye' : r.sec.epsp <= 0 ? 'traccion' : 'nofluye'; }
+
+function prRenderResumen(r) {
+  const card = (l, v, u, cls) => `<div class="scard"><div class="scard-lbl">${l}</div><div class="scard-val ${cls || ''}">${v}</div><div class="scard-unit">${u}</div></div>`;
+  const q = r.q;
+  $id('pr-strip').innerHTML = [
+    card('As requerido', cm2(r.need), 'cm²', r.req.ok ? '' : 'err'),
+    card('As colocado', cm2(r.As), `cm² · ${r.n}${prCorto(q.sys, r.dbt)}`),
+    card("A's colocado", cm2(r.g.Asp), `cm² · ${q.nc}${prCorto(q.sys, q.dbc)}`),
+    card('c (E.N.)', f2(r.sec.c / 10), 'cm'),
+    card('φMn', kNm(r.sec.phiMn), `kN·m · φ=${f2(r.sec.phi)}`, r.resiste ? 'ok' : 'err'),
+    card("f's", f1(r.sec.fsp), `MPa · ${r.fluye ? 'fluye' : 'no fluye'}`, r.fluye ? 'ok' : 'err'),
+    card('d', f2(r.g.d / 10), 'cm'),
+  ].join('<div class="strip-sep"></div>');
+  const est = prEstadoComp(r), t = r.sec.epst >= r.g.epsy;
+  $id('yield-badges').innerHTML =
+    `<span class="yield-badge ${t ? 'ok' : 'bad blink'}">As ${t ? '✓ FLUYE' : '⚠ NO FLUYE'}</span>` +
+    `<span class="yield-badge ${est === 'fluye' ? 'ok' : 'bad blink'}">A's ${est === 'fluye' ? '✓ FLUYE' : est === 'traccion' ? '⚠ NO FLUYE A COMPRESIÓN' : '⚠ NO FLUYE'}</span>`;
+}
+
+function prRenderMsg(r) {
+  const q = r.q, Mu = f1(q.Mu);
+  let h = r.resiste
+    ? `<div class="msg-box ${r.seguro ? 'ok' : 'err'}">${r.seguro ? '✓' : '⚠'} φMn = ${kNm(r.sec.phiMn)} kN·m ≥ Mu = ${Mu} kN·m${r.seguro ? '' : ', pero hay requisitos que no se cumplen (ver abajo)'}.<br>
+       ${r.req.compNec ? "A's es necesario por resistencia." : "A's no hace falta por resistencia: son varillas de montaje, y su aporte real ya está en el cálculo."}</div>`
+    : `<div class="msg-box err">⚠ No resiste: φMn = ${kNm(r.sec.phiMn)} kN·m &lt; Mu = ${Mu} kN·m.</div>`;
+  const est = prEstadoComp(r);
+  if (est !== 'fluye') {
+    const cNec = r.g.dp * EPS_U / (EPS_U - r.g.epsy) / 10;
+    h += `<div class="msg-box err" style="margin-top:8px">⚠ El acero a compresión NO fluye${est === 'traccion' ? ': el eje neutro queda por encima de A\'s, así que esas varillas trabajan a tracción' : ''}.
+      <div class="msg-sub">ε's = ${f4(r.sec.epsp)} &lt; εy = ${f4(r.g.epsy)} → f's = ${f1(r.sec.fsp)} MPa en lugar de ${q.fy} MPa.
+      Para que fluya con d' = ${f2(r.g.dp / 10)} cm el eje neutro debe bajar hasta c ≥ ${f2(cNec)} cm; ahora está en ${f2(r.sec.c / 10)} cm.<br>
+      ${r.seguro ? "La viga es segura así: φMn ya usa el esfuerzo real f's, no fy. Que A's fluya es cuestión de aprovechar mejor el acero, no un requisito del código." : 'Corrige primero lo que no cumple; la fluencia se revisa después.'}</div></div>`;
+  }
+  $id('msg-content').innerHTML = h;
+}
+
+function prRenderSugerencias(r) {
+  const el = $id('pr-sug');
+  if (r.seguro && r.fluye) { el.innerHTML = ''; return; }
+  const meta = r.seguro ? "Para que A's fluya" : 'Para que la viga cumpla';
+  if (!_prSug.length) {
+    el.innerHTML = `<div class="res-title">${meta}</div><div class="verif-item warn"><div class="vdot"></div><span class="vtext">${r.seguro
+      ? "No hay un cambio razonable de sección, materiales o varillas que haga fluir A's con este Mu. Puedes dejar la viga como está: es segura."
+      : 'No encontré una solución con una sola capa de varillas y dimensiones habituales. Aumenta bastante b y h, o reduce Mu.'}</span></div>`;
+    return;
+  }
+  el.innerHTML = `<div class="res-title">${meta}: cambios sugeridos</div>` + _prSug.map((o, i) => {
+    const ks = Object.keys(o.cambio).sort((x, y) => PR_PESO[x] - PR_PESO[y]);
+    return `<div class="sug ${i === 0 ? 'rec' : ''}">
+      <div class="sug-txt">${i === 0 ? `<b class="sug-tag">${r.seguro ? 'Menor cambio' : 'Recomendado'} · empieza aquí</b>` : ''}
+        ${ks.map(k => `<div>${PR_NOMBRE[k]}: ${prValorTxt(k, r.q[k], r.q.sys)} → <b>${prValorTxt(k, o.cambio[k], r.q.sys)}</b></div>`).join('')}
+        <div class="sug-res">Queda φMn = ${kNm(o.r.sec.phiMn)} kN·m · As = ${cm2(o.r.As)} cm² (ahora ${cm2(r.As)}) · A's ${o.r.fluye ? 'fluye' : 'no fluye'}${r.seguro && o.r.As > 1.15 * r.As ? `<br><b class="nofl">Gasta ${f1((o.r.As / r.As - 1) * 100)} % más acero de tracción: solo conviene si necesitas que A's fluya.</b>` : ''}</div></div>
+      <button onclick="prAplicar(${i})">Aplicar</button></div>`;
+  }).join('') + (r.seguro ? `<div class="aci-note">Son cambios solo por flexión. Si reduces la sección suele subir As: compara el costo y revisa flecha y cortante antes de adoptarlos.</div>` : '');
+}
+
+function prRenderVerif(r) {
+  const it = (c, i, t) => `<div class="verif-item ${c}"><div class="vdot"></div><span class="vtext">${i} ${t}</span></div>`;
+  const chk = (ok, a, b) => it(ok ? 'ok' : 'err', ok ? '✓' : '✗', ok ? a : b);
+  const q = r.q, S = prCorto(q.sys, q.de), L = [];
+  L.push(chk(r.resiste, `φMn = ${kNm(r.sec.phiMn)} ≥ Mu = ${f1(q.Mu)} kN·m`, `φMn = ${kNm(r.sec.phiMn)} &lt; Mu = ${f1(q.Mu)} kN·m${r.req.compNec && isFinite(r.req.AspReq) ? ` — con esta sección harían falta A's ≥ ${cm2(r.req.AspReq)} cm²` : ''}`));
+  L.push(chk(r.ductil, `εt = ${f4(r.sec.epst)} ≥ εty + 0.003 = ${f4(r.g.epsy + 0.003)}: controlada por tracción (§9.3.3.1)`, `εt = ${f4(r.sec.epst)} &lt; ${f4(r.g.epsy + 0.003)}: demasiado As, falla no dúctil (§9.3.3.1). As máx. = ${cm2(r.req.Asmax)} cm²`));
+  L.push(chk(r.minimo, `As = ${cm2(r.As)} ≥ As mín. = ${cm2(r.Asmin)} cm² (§9.6.1.2)`, `As = ${cm2(r.As)} &lt; As mín. = ${cm2(r.Asmin)} cm² (§9.6.1.2)`));
+  L.push(chk(r.cabeT, `As cabe en una capa: ${f1(r.sT)} mm libres (mín. ${f1(r.sMinT)})`, `As no cabe en una capa: ${f1(r.sT)} mm libres (mín. ${f1(r.sMinT)})`));
+  L.push(chk(r.cabeC, `A's cabe en una capa: ${f1(r.sC)} mm libres (mín. ${f1(r.sMinC)})`, `A's no cabe en una capa: ${f1(r.sC)} mm libres (mín. ${f1(r.sMinC)})`));
+  L.push(r.fluye ? it('ok', '✓', `A's fluye: ε's = ${f4(r.sec.epsp)} ≥ εy = ${f4(r.g.epsy)}`) : it('err', '⚠', `A's no fluye: f's = ${f1(r.sec.fsp)} MPa (ε's = ${f4(r.sec.epsp)})`));
+  if (r.req.compNec) {
+    L.push(chk(q.de >= r.deMin, `Estribo ${S}: diámetro suficiente para sujetar A's (§9.7.6.4.2)`, `Estribo ${S} muy delgado para sujetar A's: usa #3 (Ø10 mm) o mayor (§9.7.6.4.2)`));
+    L.push(chk(q.s * 10 <= r.sMaxE + 1e-6, `Estribos @ ${q.s} cm ≤ ${f1(r.sMaxE / 10)} cm (16·db, 48·de o menor lado, §9.7.6.4.3)`, `Estribos @ ${q.s} cm &gt; ${f1(r.sMaxE / 10)} cm (16·db, 48·de o menor lado, §9.7.6.4.3)`));
+    if (q.nc >= 4 || r.sC > 150) L.push(it('warn', '⚠', "Las varillas intermedias de A's necesitan grapas o estribo interior: la herramienta dibuja y revisa solo el estribo exterior (§25.7.2.3)"));
+  } else {
+    L.push(it('info', 'ℹ', `Estribo ${S} @ ${q.s} cm: en esta viga A's es de montaje, no exige separación máxima por pandeo de varillas`));
+  }
+  if (q.rec < PR_REC_MIN) L.push(it('warn', '⚠', `Recubrimiento ${q.rec} cm: el mínimo habitual al estribo en vigas interiores es 4 cm (§20.5.1.3)`));
+  L.push(it('info', 'ℹ', 'La separación de estribos por cortante no se calcula aquí'));
+  $id('verif-content').innerHTML = L.join('');
+}
+
+function prRenderEfecto(r) {
+  const s0 = prSinEstribo(r);
+  const fila = (n, a, b, u) => `<tr><td>${n}</td><td>${a}</td><td>${b}</td><td>${u}</td></tr>`;
+  const dM = (r.sec.phiMn / s0.sec.phiMn - 1) * 100;
+  $id('pr-efecto').innerHTML = `<div class="res-title">¿Afecta el estribo a la flexión?</div>
+    <table class="efecto"><thead><tr><th></th><th>Sin estribo</th><th>Con ${prCorto(r.q.sys, r.q.de)}</th><th></th></tr></thead><tbody>
+    ${fila('d', f2(s0.g.d / 10), f2(r.g.d / 10), 'cm')}${fila("d'", f2(s0.g.dp / 10), f2(r.g.dp / 10), 'cm')}
+    ${fila('As por cálculo', s0.req.ok ? cm2(s0.req.As) : '—', r.req.ok ? cm2(r.req.As) : '—', 'cm²')}
+    ${fila('φMn', kNm(s0.sec.phiMn), kNm(r.sec.phiMn), 'kN·m')}</tbody></table>
+    <div class="aci-note">Sí afecta, de forma indirecta: su diámetro mete las varillas hacia adentro, d baja ${f2(r.q.de / 10)} cm y φMn cambia ${dM >= 0 ? '+' : ''}${f1(dM)} %. El estribo no suma resistencia a flexión; la separación tampoco la cambia.</div>`;
+}
+
+function prRenderFormulas(r) {
+  const q = r.q, g = r.g, s = r.sec, v = t => `<span class="val">${t}</span>`, l = t => `<span class="lbl">${t}</span>`;
+  $id('formula-detail').innerHTML = `<div class="formula-box">
+    ${l('d = h − rec − de − db/2 =')} ${f1(q.h)} − ${f1(q.rec)} − ${f2(q.de / 10)} − ${f2(r.dbt / 20)} = ${v(f2(g.d / 10) + ' cm')}<br>
+    ${l("d' = rec + de + d'b/2 =")} ${f1(q.rec)} + ${f2(q.de / 10)} + ${f2(q.dbc / 20)} = ${v(f2(g.dp / 10) + ' cm')}<br>
+    ${l("A's =")} ${q.nc} · ${f2(prArea(q.dbc) / 100)} = ${v(cm2(g.Asp) + ' cm²')} &nbsp; ${l('As =')} ${r.n} · ${f2(prArea(r.dbt) / 100)} = ${v(cm2(r.As) + ' cm²')}</div>
+  <div class="formula-box" style="margin-top:6px">${l("Equilibrio: 0.85·f'c·β₁·c·b + A's·(f's − 0.85·f'c)* = As·fs")}<br>
+    ${l('c =')} ${v(f2(s.c / 10) + ' cm')} &nbsp; ${l('a = β₁·c =')} ${v(f2(s.a / 10) + ' cm')} &nbsp; ${l('β₁ =')} ${v(f2(g.b1))}<br>
+    ${l("ε's = 0.003·(c − d')/c =")} ${v(f4(s.epsp))} &nbsp; ${l('εy = fy/Es =')} ${v(f4(g.epsy))}<br>
+    ${l("f's = Es·ε's, |f's| ≤ fy =")} ${v(f1(s.fsp) + ' MPa')} ${r.fluye ? v('(fluye)') : '<span class="nofl">(no fluye)</span>'}<br>
+    ${l('εt = 0.003·(d − c)/c =')} ${v(f4(s.epst))} &nbsp; ${l('φ =')} ${v(f2(s.phi))}<br>
+    ${l('Cc =')} ${v(f1(s.Cc / 1000) + ' kN')} &nbsp; ${l('Cs =')} ${v(f1(s.Cs / 1000) + ' kN')}<br>
+    ${l("φMn = φ·[Cc·(d − a/2) + Cs·(d − d')] =")} ${v(kNm(s.phiMn) + ' kN·m')}<br>
+    ${l("* 0.85·f'c se descuenta solo si A's queda dentro del bloque (a ≥ d')")}</div>`;
+}
+
+function prRenderAci(r) {
+  const row = (a, b, c) => `<tr><td>${a}</td><td>${b}</td><td class="aci-ref">${c}</td></tr>`;
+  const cNec = r.g.dp * EPS_U / (EPS_U - r.g.epsy) / 10;
+  $id('aci-modal-body').innerHTML = `<div><div class="aci-h">Modo práctico: fórmulas y referencias</div><div style="overflow-x:auto"><table class="aci-table">
+    <thead><tr><th>Concepto</th><th>Fórmula</th><th>ACI 318-25</th></tr></thead><tbody>
+    ${row('Peralte efectivo con estribo', 'd = h − rec − de − db/2', '§22.2')}
+    ${row('Profundidad de A\'s', "d' = rec + de + d'b/2", '§22.2')}
+    ${row('Compatibilidad de deformaciones', "ε's = 0.003·(c − d')/c", '§22.2.1')}
+    ${row('Bloque rectangular equivalente', "Cc = 0.85·f'c·a·b, a = β₁·c", '§22.2.2.4')}
+    ${row('Factor φ y límite controlado por tracción', 'εt ≥ εty + 0.003 → φ = 0.9', 'Tabla 21.2.2, §9.3.3.1')}
+    ${row('Acero mínimo', "máx(0.25√f'c, 1.4)/fy·b·d", '§9.6.1.2')}
+    ${row('Separación libre entre varillas', 's ≥ máx(db, 25 mm)', '§25.2.1')}
+    ${row("Estribos que sujetan A's (si es necesario por resistencia)", "s ≤ mín(16·d'b, 48·de, menor lado)", '§9.7.6.4')}
+    ${row('Recubrimiento al estribo', '40 mm en vigas interiores', '§20.5.1.3')}</tbody></table></div></div>
+    <div><div class="aci-h">¿Cuándo fluye A's?</div><div class="aci-explain ${r.fluye ? 'ok' : 'warn'}">
+    A's fluye si c ≥ d'·0.003/(0.003 − εy). Aquí: c ≥ <b>${f2(cNec)} cm</b> y el eje neutro está en <b>${f2(r.sec.c / 10)} cm</b>, así que A's <b>${r.fluye ? 'fluye' : 'no fluye'}</b>.
+    <br>Ayuda acercar A's a la cara comprimida (menos recubrimiento, estribo o varilla más delgados), usar un acero de menor fy, o una sección más cargada, que baja el eje neutro.
+    <br>El código no exige que fluya: exige usar el esfuerzo real, que es lo que hace este cálculo.</div></div>`;
+}
+
+function prRenderBarras() {
+  const r = _lastPr, q = r.q, auto = prDesign(Object.assign({}, q, { dbt: 0, nt: 0 }));
+  const filas = PR_TRAC[q.sys].map(c => {
+    const x = prBar(q.sys, c), e = prEval(q, x.mm, 0);
+    if (!e) return '';
+    const best = auto && auto.seguro && auto.dbt === x.mm, uso = r.dbt === x.mm && r.n === e.n;
+    const falla = !e.cabeT ? 'no cabe' : !e.resiste ? 'no resiste' : !e.ductil ? 'no dúctil' : !e.seguro ? 'ver avisos' : '';
+    return `<tr class="${best ? 'best' : ''} ${falla ? 'infeasible' : ''}"><td>${x.label}</td><td>${e.n}</td><td>${cm2(e.As)} cm²</td><td>${f2(e.g.d / 10)} cm</td>
+      <td>${kNm(e.sec.phiMn)} kN·m</td><td>${f1(e.sT)} mm (mín ${f1(e.sMinT)})</td>
+      <td><span class="bars-status ${falla ? 'err' : 'ok'}">${falla ? '✗ ' + falla : '✓ cumple'}</span>${best ? '<span class="bars-star">ÓPTIMA</span>' : ''}</td>
+      <td><button class="bars-select ${uso ? 'used' : ''}" ${falla ? 'disabled' : ''} onclick="prUsarBarra(${x.mm})">${uso ? '✓ En uso' : 'Usar'}</button></td></tr>`;
+  }).join('');
+  $id('bars-modal-body').innerHTML = `<div class="aci-h">Acero de tracción con ${q.nc}${prCorto(q.sys, q.dbc)} arriba y estribo ${prCorto(q.sys, q.de)}</div>
+    <div class="bars-current">Usando ${r.n}${prCorto(q.sys, r.dbt)} = ${cm2(r.As)} cm² ${q.dbt || q.nt ? '(elegida por ti)<button onclick="prUsarBarra(0)">Volver a automático</button>' : '(automática)'}</div>
+    <div style="overflow-x:auto"><table class="bars-table"><thead><tr><th>Barra</th><th>n°</th><th>As</th><th>d</th><th>φMn</th><th>Espac. libre</th><th>Estado</th><th></th></tr></thead><tbody>${filas}</tbody></table></div>
+    <div style="font-size:12.5px;color:#6b7280;line-height:1.6">El ancho disponible descuenta recubrimiento y estribo en ambos lados. Cada diámetro recalcula d. No considera el tamaño del agregado ni varias capas. Las varillas de compresión se cambian en el panel de la izquierda.</div>`;
+}
+function prUsarBarra(mm) { $id('pr-dbt').value = String(mm); $id('pr-nt').value = ''; _doCalc(); }
+
+/* ── Dibujo a escala con estribo ── */
+function prRedondeado(ctx, x, y, w, h, rad) {
+  const k = Math.max(0, Math.min(rad, w / 2, h / 2));
+  ctx.beginPath(); ctx.moveTo(x + k, y);
+  ctx.arcTo(x + w, y, x + w, y + h, k); ctx.arcTo(x + w, y + h, x, y + h, k);
+  ctx.arcTo(x, y + h, x, y, k); ctx.arcTo(x, y, x + w, y, k); ctx.closePath();
+}
+function prDibujar(r) {
+  const cv = $id('cviz'), ctx = cv.getContext('2d'), W = cv.width, H = cv.height, q = r.q;
+  ctx.clearRect(0, 0, W, H); hoverZones = [];
+  const lab = {
+    comp: `A's: ${q.nc}${prCorto(q.sys, q.dbc)} = ${cm2(r.g.Asp)} cm²`,
+    en: `E.N. c = ${f2(r.sec.c / 10)} cm`,
+    est: `Estribo ${prCorto(q.sys, q.de)} @ ${q.s} cm`,
+    tens: `As: ${r.n}${prCorto(q.sys, r.dbt)} = ${cm2(r.As)} cm²`,
+  };
+  ctx.font = 'bold 14px Inter,sans-serif';
+  const mr = Math.max(...Object.values(lab).map(t => ctx.measureText(t).width)) + 44;
+  const ml = 116, mt = 34, mb = 58;
+  const e = Math.min((W - ml - mr) / q.b, (H - mt - mb) / q.h) / 10;      // px por mm
+  const w = r.g.b * e, h = r.g.h * e;
+  const ox = ml + (W - ml - mr - w) / 2, oy = mt + (H - mt - mb - h) / 2;
+
+  // Hormigón
+  ctx.save(); ctx.beginPath(); ctx.rect(ox, oy, w, h); ctx.clip();
+  ctx.fillStyle = '#b0afa6'; ctx.fillRect(ox, oy, w, h);
+  const rng = seededRng(Math.round(q.b * 1000 + q.h));
+  for (let i = 0; i < Math.floor(w * h / 130); i++) {
+    const x = ox + rng() * w, y = oy + rng() * h, z = 2 + rng() * 4, t = 112 + Math.floor(rng() * 60);
+    ctx.fillStyle = `rgba(${t},${t - 3},${t - 8},${0.2 + rng() * 0.3})`;
+    ctx.beginPath(); ctx.ellipse(x, y, z, z * (0.5 + rng() * 0.6), rng() * Math.PI, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.fillStyle = 'rgba(31,111,235,0.28)'; ctx.fillRect(ox, oy, w, r.sec.a * e);
+  ctx.restore();
+  ctx.strokeStyle = '#6b7280'; ctx.lineWidth = 1.6; ctx.strokeRect(ox, oy, w, h);
+
+  // Estribo: línea de eje a rec + de/2, con ganchos a 135° en la esquina superior izquierda
+  const de = Math.max(2.5, q.de * e), rec = q.rec * 10 * e;
+  const sx = ox + rec + q.de * e / 2, sy = oy + rec + q.de * e / 2, sw = w - 2 * (sx - ox), sh = h - 2 * (sy - oy);
+  const rad = 2.5 * q.de * e, gl = Math.min(Math.max(6 * q.de, 75) * e, sw * 0.4, sh * 0.4) * 0.71, off = (q.dbc + q.de) * e * 0.71;
+  const trazo = (color, lw) => {
+    ctx.strokeStyle = color; ctx.lineWidth = lw; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    prRedondeado(ctx, sx, sy, sw, sh, rad); ctx.stroke();
+    [[off * 1.7, 0], [0, off * 1.7]].forEach(([x, y]) => { ctx.beginPath(); ctx.moveTo(sx + x, sy + y); ctx.lineTo(sx + x + gl, sy + y + gl); ctx.stroke(); });
+  };
+  trazo('#14301f', de + 2); trazo('#2ea36a', de);
+  ctx.lineCap = 'butt'; ctx.lineJoin = 'miter';
+
+  // Eje neutro
+  const yc = oy + r.sec.c * e;
+  ctx.strokeStyle = '#3fb950'; ctx.lineWidth = 1.4; ctx.setLineDash([6, 4]);
+  ctx.beginPath(); ctx.moveTo(ox - 8, yc); ctx.lineTo(ox + w + 14, yc); ctx.stroke(); ctx.setLineDash([]);
+
+  // Varillas, apoyadas en la cara interior del estribo
+  const fila = (n, db, y, tono, kind, html) => {
+    const x0 = ox + (q.rec * 10 + q.de + db / 2) * e, L = w - 2 * (x0 - ox), rb = Math.max(3, db * e / 2);
+    for (let i = 0; i < n; i++) drawBar(ctx, x0 + i * L / (n - 1), y, rb, tono);
+    hoverZones.push({ x: x0 - rb - 4, y: y - rb - 4, w: L + 2 * rb + 8, h: 2 * rb + 8, kind, html });
+    return x0 + L + rb;
+  };
+  const yA = oy + r.g.d * e, yP = oy + r.g.dp * e;
+  const tC = `<b>A's — Acero en compresión</b><br>${q.nc} varillas Ø ${f2(q.dbc)} mm = ${cm2(r.g.Asp)} cm²<br>f's = ${f1(r.sec.fsp)} MPa · ${r.fluye ? 'fluye' : 'no fluye'}`;
+  const tT = `<b>As — Acero de tracción</b><br>${r.n} varillas Ø ${f2(r.dbt)} mm = ${cm2(r.As)} cm²<br>fs = ${f1(r.sec.fs)} MPa`;
+  const tE = `<b>Estribo</b><br>Ø ${f2(q.de)} mm cada ${q.s} cm<br>Recubrimiento ${q.rec} cm`;
+  const xA = fila(r.n, r.dbt, yA, 'tens', 'tension', tT), xP = fila(q.nc, q.dbc, yP, 'comp', 'comp', tC);
+
+  // Etiquetas a la derecha, separadas para que no se encimen
+  const E = [
+    { t: lab.comp, x: xP, y: yP, c: r.fluye ? '#8fb3d9' : '#ff7b72', html: tC },
+    { t: lab.en, x: ox + w + 14, y: yc, c: '#3fb950' },
+    { t: lab.est, x: sx + sw + de / 2, y: sy + sh * 0.62, c: '#4cc38a', html: tE },
+    { t: lab.tens, x: xA, y: yA, c: '#e8b06a', html: tT },
+  ].sort((m, n) => m.y - n.y);
+  E.forEach((l, i) => { l.ty = i ? Math.max(l.y, E[i - 1].ty + 22) : l.y; });
+  for (let i = E.length - 1, max = H - 40; i >= 0; i--) { E[i].ty = Math.min(E[i].ty, max); max = E[i].ty - 22; }
+  const xl = ox + w + 32;
+  E.forEach(l => {
+    ctx.strokeStyle = l.c; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(l.x, l.y); ctx.lineTo(xl - 5, l.ty); ctx.stroke();
+    ctx.fillStyle = l.c; ctx.font = 'bold 14px Inter,sans-serif'; ctx.textAlign = 'left'; ctx.fillText(l.t, xl, l.ty + 5);
+    if (l.html) hoverZones.push({ x: xl - 4, y: l.ty - 11, w: ctx.measureText(l.t).width + 8, h: 21, kind: 'x', html: l.html });
+  });
+
+  // Cotas
+  const cota = (carril, y2, txt, col) => {
+    const x = ox - carril * 30;
+    drawArrow(ctx, x, oy, x, y2, col, 1);
+    ctx.save(); ctx.translate(x - 8, Math.max((oy + y2) / 2, oy + 34)); ctx.rotate(-Math.PI / 2);
+    ctx.fillStyle = col; ctx.font = '13px Inter,sans-serif'; ctx.textAlign = 'center'; ctx.fillText(txt, 0, 0); ctx.restore();
+  };
+  cota(1, yP, `d' = ${f1(r.g.dp / 10)} cm`, '#8fb3d9');
+  cota(2, yA, `d = ${f1(r.g.d / 10)} cm`, '#9aa4b2');
+  cota(3, oy + h, `h = ${f1(q.h)} cm`, '#8b949e');
+  drawArrow(ctx, ox, oy + h + 24, ox + w, oy + h + 24, '#6e7681', 1);
+  ctx.fillStyle = '#8b949e'; ctx.textAlign = 'center'; ctx.font = '13px Inter,sans-serif';
+  ctx.fillText(`b = ${f1(q.b)} cm`, ox + w / 2, oy + h + 43);
+}
+
+/* ── Reporte ── */
+function prEntradaReporte() {
+  const r = _lastPr, q = r.q, b = (mm) => prCorto(q.sys, mm);
+  return { modo: 'practico', b_cm: q.b, h_cm: q.h, fc: q.fc, fy: q.fy, Mu: q.Mu, cumple: r.seguro, filas: [
+    ['Sección', `b = ${f1(q.b)} cm · h = ${f1(q.h)} cm · recubrimiento al estribo = ${f1(q.rec)} cm`],
+    ['Materiales', `f'c = ${q.fc} MPa · fy = ${q.fy} MPa`],
+    ['Momento', `Mu = ${f1(q.Mu)} kN·m`],
+    ['As', `${r.n}${b(r.dbt)} = ${cm2(r.As)} cm² (requerido ${cm2(r.need)}) · d = ${f2(r.g.d / 10)} cm`],
+    ["A's", `${q.nc}${b(q.dbc)} = ${cm2(r.g.Asp)} cm² · d' = ${f2(r.g.dp / 10)} cm · ${r.fluye ? 'fluye' : `no fluye (f's = ${f1(r.sec.fsp)} MPa)`}`],
+    ['Estribo', `${b(q.de)} @ ${q.s} cm (cortante no verificado)`],
+    ['Resistencia', `φMn = ${kNm(r.sec.phiMn)} kN·m · φ = ${f2(r.sec.phi)} · c = ${f2(r.sec.c / 10)} cm`],
+  ] };
+}
+
+prLlenarBarras();
 window.addEventListener('resize', recalc);
 onCompChange();
 setupCanvasTooltip();
-recalc();
+setModo(modo);
 </script>
 </body>
 </html>
