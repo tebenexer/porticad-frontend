@@ -193,6 +193,69 @@
   .canvas-tooltip3d .tt-title { font-weight: 700; color: #2dd4bf; margin-bottom: 2px; }
 
   .cards-title { font-size: 12px; font-weight: 700; color: #8b949e; letter-spacing: .6px; text-transform: uppercase; }
+  .mode-tag.tri { background: #2dd4bf22; color: #2dd4bf; }
+
+  /* ── Panel de datos ── */
+  html { color-scheme: dark; }
+  .panel-inputs > * { flex-shrink: 0; }
+  .grp { flex-direction: column; gap: 10px; }
+  .grp .field label { font-size: 12.5px; }
+  .grp .field, .grp .field-2col > *, .grp .field-3col > * { min-width: 0; }
+  .field-2col, .field-3col { align-items: end; }
+  .metodos { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+  .metodos button {
+    grid-column: span 2; background: #161b22; border: 1px solid #30363d; border-radius: 8px; color: #e6edf3;
+    padding: 8px 6px; cursor: pointer; text-align: center; font-family: inherit; transition: border-color .15s, background .15s;
+  }
+  .metodos button:nth-child(-n+2) { grid-column: span 3; }
+  .metodos b { display: block; font-size: 13px; }
+  .metodos span { display: block; font-size: 11px; color: #8b949e; margin-top: 2px; }
+  .metodos button:hover:not(:disabled) { border-color: #2dd4bf; }
+  .metodos button.on { background: #2dd4bf22; border-color: #2dd4bf; }
+  .metodos button.on b { color: #2dd4bf; }
+  .metodos button:disabled { opacity: .4; cursor: not-allowed; }
+  .fila { flex-direction: row; align-items: center; gap: 10px; }
+  .fila label { white-space: nowrap; }
+  .abc-fig { width: 100%; max-height: 130px; background: #161b22; border-radius: 8px; }
+  .ref-card { background: #161b2288; border: 1px solid #21262d; border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+
+  .tri-rows { display: flex; flex-direction: column; gap: 6px; }
+  .tri-row { display: grid; grid-template-columns: minmax(0, 1fr) 118px 62px 24px; gap: 6px; align-items: center; }
+  .tri-row select, .tri-row input, .tri-pie input {
+    background: #161b22; border: 1px solid #30363d; border-radius: 7px; color: #e6edf3; font-size: 15px;
+    padding: 9px 10px; width: 100%; outline: none; min-width: 0;
+  }
+  .tri-row input { font-weight: 600; font-variant-numeric: tabular-nums; }
+  .tri-row select:focus, .tri-row input:focus, .tri-pie input:focus { border-color: #2dd4bf; box-shadow: 0 0 0 3px #2dd4bf22; }
+  .tri-row .res { font-size: 11.5px; text-align: right; color: #8b949e; font-variant-numeric: tabular-nums; }
+  .tri-row .res.mal { color: #ff9d94; font-weight: 700; }
+  .tri-row .del { background: none; border: none; color: #8b949e; font-size: 16px; cursor: pointer; }
+  .tri-row .del:hover { color: #f85149; }
+  .tri-pie { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .tri-pie label { font-size: 12px; color: #8b949e; }
+  .tri-pie input { width: 48px; padding: 5px 6px; font-size: 13px; text-align: center; }
+
+  #triOut { display: flex; flex-direction: column; gap: 8px; }
+  .lado-tit { font-size: 12.5px; color: #8b949e; }
+  .lados { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .lados button {
+    background: #161b22; border: 1px solid #30363d; border-radius: 8px; color: #e6edf3; padding: 9px 6px;
+    font: 600 14px inherit; font-family: inherit; cursor: pointer;
+  }
+  .lados button:hover { border-color: #2dd4bf; }
+  .lados button.on { background: #2dd4bf22; border-color: #2dd4bf; color: #2dd4bf; }
+  .lados.falta button { border-color: #f0b429; }
+  .tri-xyz { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+  .tri-xyz div { background: #161b22; border-radius: 8px; padding: 8px; text-align: center; }
+  .tri-xyz i { font-style: normal; font-size: 11px; color: #8b949e; display: block; }
+  .tri-xyz b { font-size: 17px; font-variant-numeric: tabular-nums; }
+  .tri-xyz i.alto { color: #f0b429; }
+  .aviso { font-size: 12.5px; line-height: 1.45; padding: 8px 10px; border-radius: 7px; }
+  .aviso.ok { background: #2dd4bf18; color: #2dd4bf; }
+  .aviso.medio { background: #f0b42918; color: #f0b429; }
+  .aviso.mal { background: #f8514922; color: #ff9d94; }
+  .aviso.info { background: #161b22; color: #8b949e; }
+  #triOut canvas { width: 100%; height: 120px; display: block; border-radius: 8px; background: #161b22; }
 </style>
 <script src="/analytics.js" defer></script>
 </head>
@@ -244,103 +307,143 @@
   <!-- ═══ PANEL INPUTS ═══ -->
   <div class="panel-inputs">
 
-    <div class="input-group">
-      <div class="sec-title">Agregar / editar estación <span id="editingBadge" style="display:none; color:#f0b429;">✎ editando</span></div>
+    <div class="input-group" id="formBox">
+      <div class="sec-title"><span id="formTitulo">Nuevo punto</span> <span id="editingBadge" style="display:none; color:#f0b429;">✎ editando</span></div>
 
-      <div class="field">
-        <label>Nombre de la estación</label>
-        <input type="text" id="fName" placeholder="E1">
+      <div class="metodos" id="metodos">
+        <button type="button" data-m="abc" onclick="setMode('abc')"><b>Base A·B·C</b><span>crear las 3 referencias</span></button>
+        <button type="button" data-m="tri" onclick="setMode('tri')"><b>3+ referencias</b><span>el más preciso</span></button>
+        <button type="button" data-m="interseccion" onclick="setMode('interseccion')"><b>2 referencias</b><span>y el desnivel</span></button>
+        <button type="button" data-m="base" onclick="setMode('base')"><b>1 referencia</b><span>sobre un eje</span></button>
+        <button type="button" data-m="origen" onclick="setMode('origen')"><b>Coordenadas</b><span>conocidas</span></button>
+      </div>
+      <select id="fMode" style="display:none" aria-hidden="true" tabindex="-1">
+        <option value="abc"></option><option value="tri"></option><option value="interseccion"></option>
+        <option value="base"></option><option value="origen"></option>
+      </select>
+
+      <div class="field fila" id="grpNombre">
+        <label for="fName">Nombre del punto</label>
+        <input type="text" id="fName" placeholder="D" autocomplete="off">
       </div>
 
-      <div class="field">
-        <label>Cómo se calcula</label>
-        <select id="fMode" onchange="onModeChange()">
-          <option value="origen">Origen / punto conocido (fijo)</option>
-          <option value="base">Con 1 referencia (distancia + desnivel)</option>
-          <option value="interseccion">Con 2 referencias (trilateración)</option>
-        </select>
+      <!-- Modo: BASE A·B·C -->
+      <div id="grpAbc" class="grp" style="display:none;">
+        <svg viewBox="0 0 320 128" class="abc-fig" aria-hidden="true">
+          <path d="M70 100H250M70 100V22" stroke="#38bdf8" stroke-width="2.5" fill="none" id="abcEjes"/>
+          <path d="M70 88h12v12" stroke="#6e7681" fill="none"/>
+          <path d="M70 100L205 48M250 100L205 48M70 22L205 48" stroke="#2dd4bf" stroke-dasharray="4 4" fill="none"/>
+          <g fill="#38bdf8"><circle cx="70" cy="100" r="5"/><circle cx="250" cy="100" r="5"/><circle cx="70" cy="22" r="5"/></g>
+          <circle cx="205" cy="48" r="6" fill="#2dd4bf"/>
+          <g fill="#e6edf3" font-size="12" font-weight="700"><text x="52" y="114">A</text><text x="258" y="114">B</text><text x="52" y="20">C</text><text x="214" y="46" fill="#2dd4bf">D</text></g>
+          <g fill="#8b949e" font-size="11"><text x="140" y="117">horizontal</text><text x="6" y="66" id="abcTxtC">vertical</text></g>
+        </svg>
+        <div class="field">
+          <label for="abcA">Punto A</label>
+          <select id="abcA"></select>
+        </div>
+        <div class="field-3col">
+          <div class="field"><label for="abcNA">Nombre A</label><input type="text" id="abcNA" autocomplete="off"></div>
+          <div class="field"><label for="abcNB">Nombre B</label><input type="text" id="abcNB" autocomplete="off"></div>
+          <div class="field"><label for="abcNC">Nombre C</label><input type="text" id="abcNC" autocomplete="off"></div>
+        </div>
+        <div class="field-2col">
+          <div class="field"><label for="abcAB">A → B, a nivel <em>(m)</em></label><input type="text" inputmode="decimal" id="abcAB" oninput="abcRevisar()" autocomplete="off"></div>
+          <div class="field"><label for="abcAC">A → C <em>(m)</em></label><input type="text" inputmode="decimal" id="abcAC" oninput="abcRevisar()" autocomplete="off"></div>
+        </div>
+        <div class="field-2col">
+          <div class="field"><label for="abcDir">C está…</label>
+            <select id="abcDir" onchange="abcRevisar()">
+              <option value="+z">Arriba, a plomo</option>
+              <option value="-z">Abajo, a plomo</option>
+              <option value="+y">Izquierda, a nivel</option>
+              <option value="-y">Derecha, a nivel</option>
+            </select>
+          </div>
+          <div class="field"><label for="abcBC">B → C <em>(opcional)</em></label><input type="text" inputmode="decimal" id="abcBC" oninput="abcRevisar()" autocomplete="off" placeholder="ver escuadra"></div>
+        </div>
+        <div id="abcEscuadra"></div>
+      </div>
+
+      <!-- Modo: 3 O MÁS REFERENCIAS -->
+      <div id="grpTri" class="grp" style="display:none;">
+        <div class="hint">Distancia real con la cinta en línea recta, desde cada referencia hasta <b id="triNom">D</b>.</div>
+        <div id="triRows" class="tri-rows"></div>
+        <div class="tri-pie">
+          <button type="button" class="btn small" id="triMas" onclick="triAgregarFila()">+ Medida de control</button>
+          <label>Precisión de la cinta ± <input type="text" inputmode="decimal" id="triSigma" value="5" oninput="triCalcular()" autocomplete="off"> mm</label>
+        </div>
+        <div id="triOut"></div>
       </div>
 
       <!-- Modo: ORIGEN -->
-      <div id="grpOrigen">
-        <div class="hint">Punto fijo o de coordenadas ya conocidas (por ejemplo, tomadas con GPS). <b>Tip:</b> si ya conocés las coordenadas reales de las dos primeras estaciones, cargá ambas en este modo — así toda la red queda orientada a coordenadas reales desde el arranque, en vez de depender del eje X automático de la 2ª estación (ver modo "Con 1 referencia").</div>
-        <div class="field-3col" style="margin-top:8px;">
-          <div class="field"><label>X0</label><input type="number" id="oX" value="0" step="0.01"></div>
-          <div class="field"><label>Y0</label><input type="number" id="oY" value="0" step="0.01"></div>
-          <div class="field"><label>Z0</label><input type="number" id="oZ" value="0" step="0.01"></div>
+      <div id="grpOrigen" class="grp" style="display:none;">
+        <div class="field-3col">
+          <div class="field"><label for="oX">X</label><input type="number" id="oX" value="0" step="any"></div>
+          <div class="field"><label for="oY">Y</label><input type="number" id="oY" value="0" step="any"></div>
+          <div class="field"><label for="oZ">Z</label><input type="number" id="oZ" value="0" step="any"></div>
         </div>
+        <div class="hint">Para un punto fijo o de coordenadas ya conocidas (por ejemplo, con GPS). Si conoces las de tus primeras estaciones, cárgalas así y toda la red queda orientada a coordenadas reales.</div>
       </div>
 
       <!-- Modo: BASE (1 referencia) -->
-      <div id="grpBase" style="display:none;">
-        <div class="field">
-          <label>Estación de referencia</label>
-          <select id="bRef"></select>
+      <div id="grpBase" class="grp" style="display:none;">
+        <div class="field-2col">
+          <div class="field"><label for="bRef">Desde</label><select id="bRef"></select></div>
+          <div class="field"><label for="bDir">Dirección</label>
+            <select id="bDir" onchange="onDirChange()">
+              <option value="+x">Eje X +</option><option value="-x">Eje X −</option>
+              <option value="+y">Eje Y +</option><option value="-y">Eje Y −</option>
+              <option value="+z">Vertical, arriba</option><option value="-z">Vertical, abajo</option>
+            </select>
+          </div>
         </div>
-        <div class="field" style="margin-top:8px;">
-          <label>Tipo de distancia medida</label>
+        <div class="field" id="bTipoWrap">
+          <label for="bTipo">Tipo de distancia medida</label>
           <select id="bTipo" onchange="onDistTypeChange('b')">
-            <option value="horizontal">Horizontal (directa)</option>
+            <option value="horizontal">Horizontal (a nivel)</option>
             <option value="inclinada">Inclinada (real, se descuenta el desnivel)</option>
           </select>
         </div>
-        <div class="field-2col" style="margin-top:8px;">
-          <div class="field"><label id="bDistLabel">Distancia horizontal <em>(m)</em></label><input type="number" id="bDist" min="0" step="0.001"></div>
-          <div class="field"><label>Desnivel Δh <em>(m, + = más alta)</em></label><input type="number" id="bDh" value="0" step="0.001"></div>
+        <div class="field-2col">
+          <div class="field"><label id="bDistLabel" for="bDist">Distancia horizontal <em>(m)</em></label><input type="number" id="bDist" min="0" step="any"></div>
+          <div class="field" id="bDhWrap"><label for="bDh">Desnivel Δh <em>(m, + sube)</em></label><input type="number" id="bDh" value="0" step="any"></div>
         </div>
-        <div class="hint">Usá este modo solo si <b>no</b> conocés las coordenadas reales de esta estación. Como todavía no hay una segunda referencia para triangular, se ubica automáticamente sobre el eje X positivo desde la referencia elegida (define la dirección base, arbitraria, del levantamiento). Si en cambio sí conocés sus coordenadas reales (GPS u otra referencia), usá mejor el modo "Origen". A partir de la 3ª estación en adelante ya podés usar "Con 2 referencias" para que la posición quede resuelta solo con distancias.</div>
+        <div class="hint">El punto se coloca justo sobre el eje elegido, desde la referencia.</div>
       </div>
 
       <!-- Modo: INTERSECCIÓN (2 referencias) -->
-      <div id="grpInter" style="display:none;">
-        <div class="field">
-          <label>Referencia A</label>
-          <select id="iRefA"></select>
+      <div id="grpInter" class="grp" style="display:none;" oninput="interEnVivo()" onchange="interEnVivo()">
+        <div class="ref-card">
+          <div class="field-2col">
+            <div class="field"><label for="iRefA">Referencia A</label><select id="iRefA"></select></div>
+            <div class="field"><label for="iTipoA">Tipo de distancia</label>
+              <select id="iTipoA" onchange="onDistTypeChange('iA')"><option value="horizontal">Horizontal</option><option value="inclinada">Inclinada (real)</option></select></div>
+          </div>
+          <div class="field-2col">
+            <div class="field"><label id="iDistALabel" for="iDistA">Distancia a A <em>(m)</em></label><input type="number" id="iDistA" min="0" step="any"></div>
+            <div class="field"><label for="iDh">Desnivel desde A <em>(m, + sube)</em></label><input type="number" id="iDh" value="0" step="any"></div>
+          </div>
         </div>
-        <div class="field" style="margin-top:8px;">
-          <label>Tipo de distancia a A</label>
-          <select id="iTipoA" onchange="onDistTypeChange('iA')">
-            <option value="horizontal">Horizontal (directa)</option>
-            <option value="inclinada">Inclinada (real)</option>
-          </select>
+        <div class="ref-card">
+          <div class="field-2col">
+            <div class="field"><label for="iRefB">Referencia B</label><select id="iRefB"></select></div>
+            <div class="field"><label for="iTipoB">Tipo de distancia</label>
+              <select id="iTipoB" onchange="onDistTypeChange('iB')"><option value="horizontal">Horizontal</option><option value="inclinada">Inclinada (real)</option></select></div>
+          </div>
+          <div class="field-2col">
+            <div class="field"><label id="iDistBLabel" for="iDistB">Distancia a B <em>(m)</em></label><input type="number" id="iDistB" min="0" step="any"></div>
+            <div class="field"><label id="iDh2Label" for="iDh2">Desnivel desde B <em>(opcional)</em></label><input type="number" id="iDh2" step="any"></div>
+          </div>
         </div>
-        <div class="field" style="margin-top:8px;">
-          <label id="iDistALabel">Distancia horizontal a A <em>(m)</em></label>
-          <input type="number" id="iDistA" min="0" step="0.001">
-        </div>
-        <div class="field" style="margin-top:8px;">
-          <label>Referencia B</label>
-          <select id="iRefB"></select>
-        </div>
-        <div class="field" style="margin-top:8px;">
-          <label>Tipo de distancia a B</label>
-          <select id="iTipoB" onchange="onDistTypeChange('iB')">
-            <option value="horizontal">Horizontal (directa)</option>
-            <option value="inclinada">Inclinada (real)</option>
-          </select>
-        </div>
-        <div class="field" style="margin-top:8px;">
-          <label id="iDistBLabel">Distancia horizontal a B <em>(m)</em></label>
-          <input type="number" id="iDistB" min="0" step="0.001">
-        </div>
-        <div class="field" style="margin-top:8px;">
-          <label>Desnivel Δh desde A <em>(m, + = esta estación está más alta)</em></label>
-          <input type="number" id="iDh" value="0" step="0.001">
-        </div>
-        <div class="field" style="margin-top:8px;">
-          <label id="iDh2Label">Desnivel Δh desde B <em>(opcional, m — para verificar cierre)</em></label>
-          <input type="number" id="iDh2" placeholder="opcional" step="0.001">
-        </div>
-        <div class="hint">Con 2 distancias hay dos ubicaciones posibles (izquierda/derecha de la línea A→B). Si alguna distancia es inclinada, se usa el desnivel correspondiente para calcular la horizontal real (Pitágoras) antes de triangular — si es la distancia a B, el Δh desde B pasa a ser obligatorio. Calculá y elegí la ubicación correcta.</div>
-        <button type="button" class="btn primary ghost" style="margin-top:8px;" onclick="calcularIntersecciones()">🔍 Calcular opciones</button>
-        <div id="candidatesWrap" class="candidate-cards" style="margin-top:8px;"></div>
+        <div id="candidatesWrap" class="candidate-cards"></div>
       </div>
 
-      <div id="formMsg" class="formMsg"></div>
+      <div id="formMsg" class="formMsg" role="status"></div>
 
-      <div style="display:flex; gap:8px; margin-top:4px;">
-        <button type="button" class="btn primary ghost" id="btnAdd" onclick="submitForm()">➕ Agregar estación</button>
-        <button type="button" class="btn ghost" id="btnCancelEdit" style="display:none; flex:0 0 auto;" onclick="cancelEdit()">Cancelar</button>
+      <div style="display:flex; gap:8px;">
+        <button type="button" class="btn primary ghost" id="btnAdd" onclick="submitForm()">➕ Agregar punto</button>
+        <button type="button" class="btn ghost" id="btnCancelEdit" style="display:none; flex:0 0 auto; width:auto;" onclick="cancelEdit()">Cancelar</button>
       </div>
     </div>
 
@@ -353,7 +456,7 @@
           </thead>
           <tbody id="stationsBody"></tbody>
         </table>
-        <div class="station-empty" id="stationsEmpty">Todavía no agregaste estaciones. Empezá agregando el punto de origen (por ejemplo, Estación 1 en 0,0,0).</div>
+        <div class="station-empty" id="stationsEmpty">Todavía no hay puntos. Empieza creando la base A·B·C.</div>
       </div>
     </div>
 
@@ -387,10 +490,10 @@
     <div class="viewer-wrap">
       <canvas id="viewer3d"></canvas>
       <div id="tip3d" class="canvas-tooltip3d"></div>
-      <div class="viewer-note">Arrastrá para rotar · rueda del mouse para zoom · pasá el puntero sobre un punto para ver su detalle</div>
+      <div class="viewer-note">Arrastra para rotar · rueda del mouse para zoom · pasa el puntero sobre un punto para ver su detalle</div>
     </div>
 
-    <div class="cards-title">Notas y cierre de altura</div>
+    <div class="cards-title">Control de calidad</div>
     <div id="closureNotes" style="font-size:13px; color:#8b949e; display:flex; flex-direction:column; gap:4px;"></div>
 
   </div>
@@ -406,7 +509,7 @@ function escapeHtml(s) {
   return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
 
-let stations = [];   // {id, name, mode, origin:{x,y,z}, base:{...}, inter:{...}, x,y,z,error,closure}
+let stations = [];   // {id, name, mode, origin:{x,y,z}, base:{refId,dist,distType,dh,dir}, inter:{...}, tri:{obs:[{refId,dist}],sigma,side}, x,y,z,error,closure,fit}
 let nextId = 1;
 let editingId = null;
 let pendingCandidates = null; // {refA, refB, distA, distB, dh, dh2, sol}
@@ -444,70 +547,216 @@ function resolveHorizontal(dist, dh, tipo) {
   return { h: Math.sqrt(dist * dist - dh * dh), error: null };
 }
 
+// Coloca s a partir de sus referencias ya calculadas (byId). Deja s.error si no se puede.
+function colocar(s, byId) {
+  if (s.mode === 'origen') {
+    s.x = s.origin.x; s.y = s.origin.y; s.z = s.origin.z;
+  } else if (s.mode === 'base') {
+    const ref = byId.get(s.base.refId), dir = s.base.dir || '+x', sg = dir[0] === '-' ? -1 : 1;
+    const dh = dir[1] === 'z' ? sg * s.base.dist : (s.base.dh || 0);
+    const r = dir[1] === 'z' ? { h: 0, error: null } : resolveHorizontal(s.base.dist, dh, s.base.distType || 'horizontal');
+    if (r.error) { s.error = r.error; return; }
+    s.x = ref.x + (dir[1] === 'x' ? sg * r.h : 0);
+    s.y = ref.y + (dir[1] === 'y' ? sg * r.h : 0);
+    s.z = ref.z + dh;
+  } else if (s.mode === 'interseccion') {
+    const refA = byId.get(s.inter.refAId), refB = byId.get(s.inter.refBId);
+    const dhA = s.inter.dh || 0, dhB = s.inter.dh2;
+    const rA = resolveHorizontal(s.inter.distA, dhA, s.inter.distTypeA || 'horizontal');
+    const typeB = s.inter.distTypeB || 'horizontal';
+    if (rA.error) { s.error = rA.error + ' (referencia A)'; return; }
+    if (typeB === 'inclinada' && (dhB === null || dhB === undefined)) {
+      s.error = 'Falta el desnivel desde B (obligatorio para distancia inclinada a B)'; return;
+    }
+    const rB = typeB === 'inclinada' ? resolveHorizontal(s.inter.distB, dhB, 'inclinada') : { h: s.inter.distB, error: null };
+    if (rB.error) { s.error = rB.error + ' (referencia B)'; return; }
+    const sol = circleIntersect(refA, refB, rA.h, rB.h);
+    if (!sol) { s.error = 'Distancias incompatibles: no hay intersección posible'; return; }
+    const pt = s.inter.side === 2 ? sol.p2 : sol.p1;
+    s.x = pt.x; s.y = pt.y;
+    const z1 = refA.z + dhA;
+    if (dhB !== null && dhB !== undefined) {
+      const z2 = refB.z + dhB;
+      s.z = (z1 + z2) / 2;
+      s.closure = Math.abs(z1 - z2);
+    } else {
+      s.z = z1;
+    }
+  } else if (s.mode === 'tri') {
+    const fit = triAjuste(s.tri.obs.map(o => byId.get(o.refId)), s.tri.obs.map(o => o.dist), s.tri.sigma);
+    if (fit.error) { s.error = fit.error; return; }
+    const c = fit.cands[s.tri.side === 2 ? 1 : 0];
+    s.x = c.p.x; s.y = c.p.y; s.z = c.p.z;
+    s.fit = { rms: c.rms, max: Math.max(...c.res.map(Math.abs)), pm: c.pm };
+  }
+}
+
+function refsDe(s) {
+  if (s.mode === 'base') return [s.base.refId];
+  if (s.mode === 'interseccion') return [s.inter.refAId, s.inter.refBId];
+  if (s.mode === 'tri') return s.tri.obs.map(o => o.refId);
+  return [];
+}
+
+// Calcula cada punto cuando sus referencias ya están listas, sin depender del orden de la lista.
 function recomputeAll() {
   const byId = new Map();
-  stations.forEach(s => {
-    s.error = null;
-    s.closure = null;
-    if (s.mode === 'origen') {
-      s.x = s.origin.x; s.y = s.origin.y; s.z = s.origin.z;
-    } else if (s.mode === 'base') {
-      const ref = byId.get(s.base.refId);
-      if (!ref) { s.error = 'Referencia no encontrada (fue eliminada)'; }
-      else {
-        const dh = s.base.dh || 0;
-        const r = resolveHorizontal(s.base.dist, dh, s.base.distType || 'horizontal');
-        if (r.error) { s.error = r.error; }
-        else {
-          s.x = ref.x + r.h; s.y = ref.y;
-          s.z = ref.z + dh;
-        }
-      }
-    } else if (s.mode === 'interseccion') {
-      const refA = byId.get(s.inter.refAId);
-      const refB = byId.get(s.inter.refBId);
-      if (!refA || !refB) { s.error = 'Referencia no encontrada (fue eliminada)'; }
-      else {
-        const dhA = s.inter.dh || 0;
-        const dhB = s.inter.dh2;
-        const rA = resolveHorizontal(s.inter.distA, dhA, s.inter.distTypeA || 'horizontal');
-        const typeB = s.inter.distTypeB || 'horizontal';
-        if (rA.error) {
-          s.error = rA.error + ' (referencia A)';
-        } else if (typeB === 'inclinada' && (dhB === null || dhB === undefined)) {
-          s.error = 'Falta el desnivel desde B (obligatorio para distancia inclinada a B)';
-        } else {
-          const rB = typeB === 'inclinada' ? resolveHorizontal(s.inter.distB, dhB, 'inclinada') : { h: s.inter.distB, error: null };
-          if (rB.error) {
-            s.error = rB.error + ' (referencia B)';
-          } else {
-            const sol = circleIntersect(refA, refB, rA.h, rB.h);
-            if (!sol) { s.error = 'Distancias incompatibles: no hay intersección posible'; }
-            else {
-              const pt = s.inter.side === 2 ? sol.p2 : sol.p1;
-              s.x = pt.x; s.y = pt.y;
-              const z1 = refA.z + dhA;
-              if (dhB !== null && dhB !== undefined) {
-                const z2 = refB.z + dhB;
-                s.z = (z1 + z2) / 2;
-                s.closure = Math.abs(z1 - z2);
-              } else {
-                s.z = z1;
-              }
-            }
-          }
-        }
-      }
-    }
-    if (!s.error) byId.set(s.id, s);
+  let faltan = stations.slice(), avanza = true;
+  faltan.forEach(s => { s.error = null; s.closure = null; s.fit = null; });
+  while (faltan.length && avanza) {
+    avanza = false;
+    faltan = faltan.filter(s => {
+      if (!refsDe(s).every(id => byId.has(id))) return true;
+      colocar(s, byId);
+      if (!s.error) byId.set(s.id, s);
+      avanza = true;
+      return false;
+    });
+  }
+  faltan.forEach(s => {
+    s.error = refsDe(s).every(id => stations.some(t => t.id === id))
+      ? 'Una de sus referencias tiene un error' : 'Referencia no encontrada (fue eliminada)';
   });
 }
+
+/*TRI-INI*/
+// ────────────────────────── Ajuste con 3 o más referencias ──────────────────────────
+// Busca el punto P que hace mínima la suma de (|P-Ri| - di)²: el más cercano a TODAS las medidas.
+// Distancias reales (en línea recta, en el espacio). Sin DOM: se prueba en Node extrayendo este bloque.
+
+const v3 = {
+  sub: (a, b) => ({ x: a.x - b.x, y: a.y - b.y, z: a.z - b.z }),
+  add: (a, b, k) => ({ x: a.x + b.x * k, y: a.y + b.y * k, z: a.z + b.z * k }),
+  dot: (a, b) => a.x * b.x + a.y * b.y + a.z * b.z,
+  cross: (a, b) => ({ x: a.y * b.z - a.z * b.y, y: a.z * b.x - a.x * b.z, z: a.x * b.y - a.y * b.x }),
+  len: a => Math.hypot(a.x, a.y, a.z),
+};
+
+// Primer trío de referencias que forma un triángulo de verdad (no alineado). null si no hay.
+function triTrio(refs) {
+  for (let i = 0; i < refs.length; i++)
+    for (let j = i + 1; j < refs.length; j++)
+      for (let k = j + 1; k < refs.length; k++) {
+        const u = v3.sub(refs[j], refs[i]), w = v3.sub(refs[k], refs[i]), q = v3.sub(refs[k], refs[j]);
+        const n = v3.cross(u, w), area = v3.len(n);
+        const L = [v3.len(u), v3.len(w), v3.len(q)].sort((a, b) => b - a);
+        if (L[2] > 1e-6 && area / (L[0] * L[1]) > 0.05)
+          return { idx: [i, j, k], n: { x: n.x / area, y: n.y / area, z: n.z / area } };
+      }
+  return null;
+}
+
+// Arranque: solución cerrada con el trío, del lado pedido (1 = hacia la normal, 2 = al contrario).
+function triSemilla(refs, d, trio, side) {
+  const [i, j, k] = trio.idx, A = refs[i];
+  const u = v3.sub(refs[j], A), L = v3.len(u), ex = { x: u.x / L, y: u.y / L, z: u.z / L };
+  const ey = v3.cross(trio.n, ex), w = v3.sub(refs[k], A);
+  const cx = v3.dot(w, ex), cy = v3.dot(w, ey);
+  const px = (d[i] ** 2 - d[j] ** 2 + L * L) / (2 * L);
+  const py = (d[i] ** 2 - d[k] ** 2 + cx * cx + cy * cy - 2 * cx * px) / (2 * cy);
+  const h2 = d[i] ** 2 - px * px - py * py;
+  const h = Math.max(Math.sqrt(Math.max(0, h2)), 0.05 * d[i]);
+  return v3.add(v3.add(v3.add(A, ex, px), ey, py), trio.n, side === 2 ? -h : h);
+}
+
+function triCosto(refs, d, p) {
+  return refs.reduce((s, r, i) => s + (v3.len(v3.sub(p, r)) - d[i]) ** 2, 0);
+}
+
+// Newton amortiguado: la amortiguación crece hasta que el paso baja el error.
+function triMinimo(refs, d, p) {
+  let lam = 1e-6, cost = triCosto(refs, d, p);
+  for (let it = 0; it < 200; it++) {
+    let gx = 0, gy = 0, gz = 0, xx = 0, yy = 0, zz = 0, xy = 0, xz = 0, yz = 0;
+    refs.forEach((r, i) => {
+      const e = v3.sub(p, r), l = Math.max(v3.len(e), 1e-9);
+      const ux = e.x / l, uy = e.y / l, uz = e.z / l, res = l - d[i], c = res / l;
+      gx += res * ux; gy += res * uy; gz += res * uz;
+      xx += ux * ux + c * (1 - ux * ux); yy += uy * uy + c * (1 - uy * uy); zz += uz * uz + c * (1 - uz * uz);
+      xy += ux * uy * (1 - c); xz += ux * uz * (1 - c); yz += uy * uz * (1 - c);
+    });
+    let paso = null;
+    while (lam < 1e12) {
+      const a = xx + lam, b = yy + lam, c = zz + lam;
+      const m2 = a * b - xy * xy;
+      const det = a * (b * c - yz * yz) - xy * (xy * c - yz * xz) + xz * (xy * yz - b * xz);
+      if (a > 0 && m2 > 0 && det > 0) {
+        const s = {
+          x: -(gx * (b * c - yz * yz) + gy * (xz * yz - xy * c) + gz * (xy * yz - xz * b)) / det,
+          y: -(gx * (yz * xz - xy * c) + gy * (a * c - xz * xz) + gz * (xy * xz - a * yz)) / det,
+          z: -(gx * (xy * yz - b * xz) + gy * (xy * xz - a * yz) + gz * m2) / det,
+        };
+        const q = v3.add(p, s, 1), cq = triCosto(refs, d, q);
+        if (cq <= cost) { paso = v3.len(s); p = q; cost = cq; lam = Math.max(lam / 5, 1e-12); break; }
+      }
+      lam *= 5;
+    }
+    if (paso === null || paso < 1e-10) break;
+  }
+  return p;
+}
+
+// Lado hacia el que apunta la dirección n respecto al plano de las referencias.
+function triLado(refs, trio, side) {
+  const s = side === 2 ? -1 : 1, n = trio.n;
+  if (Math.abs(n.z) > 0.8) return { tipo: 'alto', txt: n.z * s > 0 ? 'Arriba' : 'Abajo', i: trio.idx[0], j: trio.idx[1] };
+  // Se mira a lo largo del lado del triángulo más horizontal (normalmente A→B)
+  const [i, j, k] = trio.idx, u = v3.sub(refs[j], refs[i]), w = v3.sub(refs[k], refs[i]);
+  const usaB = Math.hypot(u.x, u.y) > 0.3 * v3.len(u), e = usaB ? u : w;
+  return { tipo: 'lateral', txt: (e.x * n.y - e.y * n.x) * s > 0 ? 'Izquierda' : 'Derecha', i, j: usaB ? j : k };
+}
+
+// Devuelve { error } o { trio, cands:[{side, p, res[], rms, pm:{x,y,z}, lado}], unico, auto }
+//  res = distancia calculada - medida (m); pm = ± por la precisión de la cinta (sigma, m)
+//  unico = no hay dos lados; auto = lado que las medidas de control señalan (o null si hay que elegir)
+function triAjuste(refs, d, sigma) {
+  if (refs.length < 3) return { error: 'Hacen falta al menos 3 referencias.' };
+  const trio = triTrio(refs);
+  if (!trio) return { error: 'Las referencias están casi en línea recta: elige una que no esté alineada con las otras.' };
+  const resolver = (dd, side) => triMinimo(refs, dd, triSemilla(refs, dd, trio, side));
+  let cands = [1, 2].map(side => {
+    const p = resolver(d, side);
+    const res = refs.map((r, i) => v3.len(v3.sub(p, r)) - d[i]);
+    const pm = { x: 0, y: 0, z: 0 };
+    d.forEach((_, i) => {
+      const m = { x: 0, y: 0, z: 0 };
+      [sigma, -sigma].forEach(e => {
+        const q = v3.sub(resolver(d.map((v, k) => k === i ? v + e : v), side), p);
+        for (const c in m) m[c] = Math.max(m[c], Math.abs(q[c]));
+      });
+      for (const c in m) pm[c] += m[c] ** 2;
+    });
+    for (const c in pm) pm[c] = Math.sqrt(pm[c]);
+    return { side, p, res, rms: Math.sqrt(res.reduce((s, r) => s + r * r, 0) / res.length), pm, lado: triLado(refs, trio, side) };
+  });
+  const unico = v3.len(v3.sub(cands[0].p, cands[1].p)) < 0.002;
+  let auto = null;
+  if (unico) auto = 1;
+  else {
+    const [a, b] = cands, mejor = a.rms <= b.rms ? a : b, otro = mejor === a ? b : a;
+    if (otro.rms > 3 * Math.max(sigma, mejor.rms)) auto = mejor.side;
+  }
+  return { trio, cands, unico, auto };
+}
+
+// Medida equivocada: la única que, al quitarla, deja a las demás de acuerdo. Hacen falta 5 o más:
+// con 4, quitar cualquiera deja 3 distancias, que cierran siempre. Devuelve su índice o -1.
+function triCulpable(refs, d, sigma) {
+  if (refs.length < 5) return -1;
+  const sin = refs.map((_, i) => {
+    const f = triAjuste(refs.filter((_, k) => k !== i), d.filter((_, k) => k !== i), sigma);
+    return f.error ? null : Math.min(...f.cands.map(c => Math.max(...c.res.map(Math.abs))));
+  });
+  const buenas = sin.map((v, i) => v !== null && v <= 2 * sigma ? i : -1).filter(i => i >= 0);
+  return buenas.length === 1 && !sin.includes(null) ? buenas[0] : -1;
+}
+/*TRI-FIN*/
 
 // ────────────────────────── Persistencia ──────────────────────────
 
 function stationsToPlainData() {
   return { nextId, stations: stations.map(s => ({
-    id: s.id, name: s.name, mode: s.mode, origin: s.origin, base: s.base, inter: s.inter
+    id: s.id, name: s.name, mode: s.mode, origin: s.origin, base: s.base, inter: s.inter, tri: s.tri
   })) };
 }
 
@@ -592,7 +841,7 @@ function archivoCargar(input) {
   reader.onload = () => {
     let ok = false;
     try { ok = applyLoadedData(JSON.parse(reader.result)); } catch (e) { ok = false; }
-    if (!ok) { alert('No se pudo leer el archivo. Verificá que sea un archivo .t3d válido, exportado desde TopoCAD3D.'); return; }
+    if (!ok) { alert('No se pudo leer el archivo. Verifica que sea un archivo .t3d válido, exportado desde TopoCAD3D.'); return; }
     archivoActual = file.name;
     resetMeasure();
     recomputeAll();
@@ -637,16 +886,32 @@ function _descargarArchivo(nombre) {
 
 // ────────────────────────── Formulario ──────────────────────────
 
+const GRUPOS = { abc: 'grpAbc', tri: 'grpTri', interseccion: 'grpInter', base: 'grpBase', origen: 'grpOrigen' };
+const MIN_REFS = { base: 1, interseccion: 2, tri: 3 };
+
 function onModeChange() {
   const mode = document.getElementById('fMode').value;
-  document.getElementById('grpOrigen').style.display = mode === 'origen' ? 'block' : 'none';
-  document.getElementById('grpBase').style.display = mode === 'base' ? 'block' : 'none';
-  document.getElementById('grpInter').style.display = mode === 'interseccion' ? 'block' : 'none';
+  for (const m in GRUPOS) document.getElementById(GRUPOS[m]).style.display = m === mode ? 'flex' : 'none';
+  document.getElementById('grpNombre').style.display = mode === 'abc' ? 'none' : 'flex';
   document.getElementById('btnAdd').style.display = mode === 'interseccion' ? 'none' : 'inline-block';
+  document.getElementById('btnAdd').textContent = editingId ? '💾 Guardar cambios' : mode === 'abc' ? '➕ Crear base' : '➕ Agregar punto';
   document.getElementById('candidatesWrap').innerHTML = '';
   pendingCandidates = null;
+  triPrev = null;
   hideMsg();
   refreshRefSelects();
+  if (mode === 'abc') abcPreparar();
+  if (mode === 'tri') { triPorDefecto(); triPintarFilas(); triCalcular(); }
+  else render3D();
+  if (mode === 'interseccion') interEnVivo();
+}
+
+function onDirChange() {
+  const z = document.getElementById('bDir').value[1] === 'z';
+  document.getElementById('bTipoWrap').style.display = z ? 'none' : 'flex';
+  document.getElementById('bDhWrap').style.display = z ? 'none' : 'flex';
+  if (z) document.getElementById('bDistLabel').innerHTML = 'Distancia vertical <em>(m)</em>';
+  else onDistTypeChange('b');
 }
 
 function onDistTypeChange(which) {
@@ -658,16 +923,16 @@ function onDistTypeChange(which) {
   } else if (which === 'iA') {
     const tipo = document.getElementById('iTipoA').value;
     document.getElementById('iDistALabel').innerHTML = tipo === 'inclinada'
-      ? 'Distancia inclinada a A <em>(real, m)</em>'
-      : 'Distancia horizontal a A <em>(m)</em>';
+      ? 'Distancia real a A <em>(m)</em>'
+      : 'Distancia a A <em>(m)</em>';
   } else if (which === 'iB') {
     const tipo = document.getElementById('iTipoB').value;
     document.getElementById('iDistBLabel').innerHTML = tipo === 'inclinada'
-      ? 'Distancia inclinada a B <em>(real, m)</em>'
-      : 'Distancia horizontal a B <em>(m)</em>';
+      ? 'Distancia real a B <em>(m)</em>'
+      : 'Distancia a B <em>(m)</em>';
     document.getElementById('iDh2Label').innerHTML = tipo === 'inclinada'
-      ? 'Desnivel Δh desde B <em>(obligatorio: descuenta la inclinación)</em>'
-      : 'Desnivel Δh desde B <em>(opcional, m — para verificar cierre)</em>';
+      ? 'Desnivel desde B <em>(necesario)</em>'
+      : 'Desnivel desde B <em>(opcional)</em>';
   }
 }
 
@@ -675,8 +940,16 @@ function validStations() {
   return stations.filter(s => !s.error);
 }
 
+// Puntos que pueden servir de referencia: al editar, ni el propio punto ni los que dependen de él.
+function refsPosibles() {
+  const fuera = new Set(editingId ? [editingId] : []);
+  let n;
+  do { n = fuera.size; stations.forEach(s => { if (refsDe(s).some(id => fuera.has(id))) fuera.add(s.id); }); } while (fuera.size > n);
+  return validStations().filter(s => !fuera.has(s.id));
+}
+
 function refreshRefSelects() {
-  const valid = validStations();
+  const valid = refsPosibles();
   const opts = valid.map(s => `<option value="${s.id}">${escapeHtml(s.name)}  (${fmt(s.x,2)}, ${fmt(s.y,2)}, ${fmt(s.z,2)})</option>`).join('');
   ['bRef', 'iRefA', 'iRefB'].forEach(id => {
     const sel = document.getElementById(id);
@@ -685,11 +958,17 @@ function refreshRefSelects() {
     if ([...sel.options].some(o => o.value === prev)) sel.value = prev;
   });
 
-  const modeSel = document.getElementById('fMode');
-  const baseOpt = modeSel.querySelector('option[value="base"]');
-  const interOpt = modeSel.querySelector('option[value="interseccion"]');
-  baseOpt.disabled = valid.length < 1;
-  interOpt.disabled = valid.length < 2;
+  // Con 2 referencias, que A y B no arranquen siendo la misma
+  const a = document.getElementById('iRefA'), b = document.getElementById('iRefB');
+  if (valid.length > 1 && a.value === b.value) b.value = String(valid.find(s => String(s.id) !== a.value).id);
+
+  const mode = document.getElementById('fMode').value;
+  document.querySelectorAll('#metodos button').forEach(btn => {
+    const m = btn.dataset.m, min = MIN_REFS[m] || 0;
+    btn.classList.toggle('on', m === mode);
+    btn.disabled = valid.length < min || (m === 'abc' && !!editingId);
+    btn.title = valid.length < min ? 'Necesita al menos ' + min + (min > 1 ? ' puntos' : ' punto') + ' de referencia' : '';
+  });
 }
 
 function showMsg(text, kind) {
@@ -702,20 +981,33 @@ function hideMsg() {
   el.className = 'formMsg';
 }
 
+// Sigue la serie del último punto: C → D, E7 → E8, Poste 3 → Poste 4
 function nextDefaultName() {
+  const existe = n => stations.some(s => s.name === n);
+  const ult = stations.length ? stations[stations.length - 1].name : '';
+  let m;
+  if (/^[A-Y]$/.test(ult)) {
+    for (let c = ult.charCodeAt(0) + 1; c <= 90; c++) if (!existe(String.fromCharCode(c))) return String.fromCharCode(c);
+  } else if ((m = ult.match(/^(.*?)(\d+)$/))) {
+    let k = parseInt(m[2], 10) + 1;
+    while (existe(m[1] + k)) k++;
+    return m[1] + k;
+  }
   let n = stations.length + 1;
-  while (stations.some(s => s.name === ('E' + n))) n++;
+  while (existe('E' + n)) n++;
   return 'E' + n;
 }
 
-function resetForm() {
+function resetForm(modo) {
   editingId = null;
   document.getElementById('editingBadge').style.display = 'none';
   document.getElementById('btnCancelEdit').style.display = 'none';
-  document.getElementById('btnAdd').textContent = '➕ Agregar estación';
   document.getElementById('fName').value = nextDefaultName();
   const validCount = validStations().length;
-  document.getElementById('fMode').value = validCount < 2 ? 'origen' : 'interseccion';
+  if (!modo || validCount < (MIN_REFS[modo] || 0)) modo = validCount >= 3 ? 'tri' : validCount === 2 ? 'interseccion' : validCount ? 'base' : 'abc';
+  document.getElementById('fMode').value = modo;
+  document.getElementById('formTitulo').textContent = 'Nuevo punto';
+  document.getElementById('bDir').value = '+x';
   document.getElementById('oX').value = 0; document.getElementById('oY').value = 0; document.getElementById('oZ').value = 0;
   document.getElementById('bTipo').value = 'horizontal';
   document.getElementById('bDist').value = ''; document.getElementById('bDh').value = 0;
@@ -727,7 +1019,7 @@ function resetForm() {
   pendingCandidates = null;
   hideMsg();
   onModeChange();
-  onDistTypeChange('b');
+  onDirChange();
   onDistTypeChange('iA');
   onDistTypeChange('iB');
 }
@@ -739,6 +1031,7 @@ function editStation(id) {
   if (!s) return;
   editingId = id;
   document.getElementById('editingBadge').style.display = 'inline';
+  document.getElementById('formTitulo').textContent = 'Punto ' + s.name;
   document.getElementById('btnCancelEdit').style.display = 'inline-block';
   document.getElementById('fName').value = s.name;
   document.getElementById('fMode').value = s.mode;
@@ -747,14 +1040,13 @@ function editStation(id) {
     document.getElementById('oX').value = s.origin.x;
     document.getElementById('oY').value = s.origin.y;
     document.getElementById('oZ').value = s.origin.z;
-    document.getElementById('btnAdd').textContent = '💾 Guardar cambios';
   } else if (s.mode === 'base') {
     document.getElementById('bRef').value = s.base.refId;
     document.getElementById('bTipo').value = s.base.distType || 'horizontal';
-    onDistTypeChange('b');
+    document.getElementById('bDir').value = s.base.dir || '+x';
+    onDirChange();
     document.getElementById('bDist').value = s.base.dist;
     document.getElementById('bDh').value = s.base.dh;
-    document.getElementById('btnAdd').textContent = '💾 Guardar cambios';
   } else if (s.mode === 'interseccion') {
     document.getElementById('iRefA').value = s.inter.refAId;
     document.getElementById('iTipoA').value = s.inter.distTypeA || 'horizontal';
@@ -767,23 +1059,35 @@ function editStation(id) {
     document.getElementById('iDh').value = s.inter.dh;
     document.getElementById('iDh2').value = s.inter.dh2 === undefined || s.inter.dh2 === null ? '' : s.inter.dh2;
     calcularIntersecciones(s.inter.side);
+  } else if (s.mode === 'tri') {
+    triRows = s.tri.obs.map(o => ({ refId: o.refId, dist: String(o.dist) }));
+    triSide = s.tri.side;
+    document.getElementById('triSigma').value = s.tri.sigma * 1000;
+    triPintarFilas();
+    triCalcular();
   }
+  document.querySelector('.panel-inputs').scrollTo({ top: 0, behavior: 'smooth' });
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
 function deleteStation(id) {
+  const usan = stations.filter(s => refsDe(s).includes(id)).map(s => s.name);
+  if (usan.length && !confirm('Este punto es referencia de ' + usan.join(', ') + '. Si lo eliminas, no se podrán calcular. ¿Eliminar?')) return;
   stations = stations.filter(s => s.id !== id);
-  if (editingId === id) resetForm();
   recomputeAll();
   renderAll();
+  saveToStorage();
+  if (!editingId || editingId === id) resetForm(document.getElementById('fMode').value);
 }
 
 function submitForm() {
   const mode = document.getElementById('fMode').value;
   const name = document.getElementById('fName').value.trim() || nextDefaultName();
   hideMsg();
+  if (mode === 'abc') { abcGuardar(); return; }
+  if (stations.some(s => s.name === name && s.id !== editingId)) { showMsg('Ya hay un punto llamado ' + name + '.'); return; }
 
-  let entry = { id: editingId || nextId, name, mode, origin: null, base: null, inter: null };
+  let entry = { id: editingId || nextId, name, mode, origin: null, base: null, inter: null, tri: null };
 
   if (mode === 'origen') {
     entry.origin = {
@@ -795,13 +1099,19 @@ function submitForm() {
     const refId = parseInt(document.getElementById('bRef').value, 10);
     const dist = parseFloat(document.getElementById('bDist').value);
     const distType = document.getElementById('bTipo').value;
-    const dh = parseFloat(document.getElementById('bDh').value) || 0;
-    if (!refId) { showMsg('Elegí una estación de referencia.'); return; }
-    if (!(dist > 0)) { showMsg('Ingresá una distancia mayor a 0.'); return; }
-    if (distType === 'inclinada' && !(dist > Math.abs(dh))) { showMsg('El desnivel no puede ser mayor o igual que la distancia inclinada.'); return; }
-    entry.base = { refId, dist, distType, dh };
+    const dir = document.getElementById('bDir').value, vert = dir[1] === 'z';
+    const dh = vert ? 0 : parseFloat(document.getElementById('bDh').value) || 0;
+    if (!refId) { showMsg('Elige una estación de referencia.'); return; }
+    if (!(dist > 0)) { showMsg('Escribe una distancia mayor a 0.'); return; }
+    if (!vert && distType === 'inclinada' && !(dist > Math.abs(dh))) { showMsg('El desnivel no puede ser mayor o igual que la distancia inclinada.'); return; }
+    entry.base = { refId, dist, distType, dh, dir };
+  } else if (mode === 'tri') {
+    const L = triLeer();
+    if (!L.fit) { showMsg(L.error || 'Escribe al menos 3 distancias.'); return; }
+    if (!triPrev || !triPrev.side) { showMsg('Indica de qué lado queda el punto.'); return; }
+    entry.tri = { obs: L.obs, sigma: L.sigma, side: triPrev.side };
   } else {
-    showMsg('Usá "Calcular opciones" y elegí una de las dos ubicaciones.');
+    showMsg('Elige una de las dos ubicaciones.');
     return;
   }
 
@@ -816,11 +1126,275 @@ function finalizeSave(entry) {
     stations.push(entry);
     nextId = Math.max(nextId, entry.id + 1);
   }
+  guardarYSeguir(entry.mode);
+}
+
+// Guarda y deja el formulario listo para el siguiente punto con el mismo método.
+function guardarYSeguir(modo) {
+  editingId = null;
   recomputeAll();
   renderAll();
   saveToStorage();
-  resetForm();
+  resetForm(modo);
+  enfocarPrimero();
 }
+
+// ────────────────────────── Panel: 3 o más referencias ──────────────────────────
+
+let triRows = [];       // [{refId, dist (texto)}] filas del panel
+let triSide = null;     // 1 | 2 | null (sin elegir)
+let triPrev = null;     // resultado en vivo { fit, side, obs, sigma }; el visor 3D lo dibuja
+const MAX_REFS = 8;
+
+// Acepta coma o punto decimal. NaN si no es un número.
+function num(v) {
+  const t = String(v).trim().replace(',', '.');
+  return /^[+-]?(\d+\.?\d*|\.\d+)$/.test(t) ? parseFloat(t) : NaN;
+}
+function mm(v, signo) { return (signo && v > 0.0005 ? '+' : '') + fmt(v * 1000 + 0, Math.abs(v) < 0.00995 ? 1 : 0); }
+
+function triPorDefecto() {
+  const valid = refsPosibles();
+  const ult = [...stations].reverse().find(s => s.mode === 'tri' && s.tri && s.tri.obs.every(o => valid.some(v => v.id === o.refId)));
+  if (ult) {
+    triRows = ult.tri.obs.map(o => ({ refId: o.refId, dist: '' }));
+    document.getElementById('triSigma').value = ult.tri.sigma * 1000;
+    triSide = ult.tri.side;
+    return;
+  }
+  const t = triTrio(valid);
+  triRows = (t ? t.idx.map(i => valid[i]) : valid.slice(0, 3)).map(s => ({ refId: s.id, dist: '' }));
+  triSide = null;
+}
+
+function triPintarFilas() {
+  const valid = refsPosibles();
+  triRows.forEach(r => { if (!valid.some(s => s.id === r.refId)) r.refId = null; });
+  document.getElementById('triRows').innerHTML = triRows.map((r, i) => `
+    <div class="tri-row">
+      <select aria-label="Referencia ${i + 1}" onchange="triCambiarRef(${i}, this.value)">
+        <option value="">— elegir —</option>
+        ${valid.map(s => `<option value="${s.id}" ${s.id === r.refId ? 'selected' : ''}>${escapeHtml(s.name)}</option>`).join('')}
+      </select>
+      <input type="text" inputmode="decimal" autocomplete="off" placeholder="metros" aria-label="Distancia desde la referencia ${i + 1}"
+        value="${escapeHtml(r.dist)}" oninput="triRows[${i}].dist = this.value; triCalcular()">
+      <span class="res"></span>
+      ${triRows.length > 3 ? `<button type="button" class="del" title="Quitar esta medida" onclick="triQuitarFila(${i})">×</button>` : '<span></span>'}
+    </div>`).join('');
+  const libres = valid.filter(s => !triRows.some(r => r.refId === s.id)).length;
+  const mas = document.getElementById('triMas');
+  mas.disabled = !libres || triRows.length >= MAX_REFS;
+  mas.title = libres ? 'Medir también desde otra referencia: comprueba y mejora el resultado' : 'No quedan más puntos para usar de referencia';
+}
+
+function triEnfocar(i) {
+  const el = document.querySelectorAll('#triRows input')[i];
+  if (el) el.focus();
+}
+function triCambiarRef(i, v) {
+  triRows[i].refId = parseInt(v, 10) || null;
+  if (i < 3) triSide = null; // cambia el plano: el lado elegido ya no vale
+  triPintarFilas(); triCalcular(); triEnfocar(i);
+}
+function triAgregarFila() {
+  const libre = refsPosibles().find(s => !triRows.some(r => r.refId === s.id));
+  if (!libre) return;
+  triRows.push({ refId: libre.id, dist: '' });
+  triPintarFilas(); triCalcular(); triEnfocar(triRows.length - 1);
+}
+function triQuitarFila(i) {
+  triRows.splice(i, 1);
+  if (i < 3) triSide = null;
+  triPintarFilas(); triCalcular();
+}
+function triElegirLado(side) { triSide = side; triCalcular(); }
+
+function triLeer() {
+  const obs = triRows.filter(r => r.dist.trim() !== '').map(r => ({ refId: r.refId, dist: num(r.dist) }));
+  const sigma = num(document.getElementById('triSigma').value) / 1000;
+  if (triRows.some(r => r.dist.trim() !== '' && !r.refId)) return { error: 'Elige la referencia de cada distancia.' };
+  if (obs.some(o => !(o.dist > 0))) return { error: 'Hay una distancia que no es un número mayor que 0.' };
+  if (new Set(obs.map(o => o.refId)).size !== obs.length) return { error: 'Hay una referencia repetida.' };
+  if (!(sigma > 0)) return { error: 'La precisión de la cinta debe ser mayor que 0.' };
+  if (obs.length < 3) return { faltan: 3 - obs.length };
+  const refs = obs.map(o => stations.find(s => s.id === o.refId));
+  const fit = triAjuste(refs, obs.map(o => o.dist), sigma);
+  return fit.error ? { error: fit.error } : { fit, obs, sigma, refs };
+}
+
+function triCalcular() {
+  const out = document.getElementById('triOut');
+  const chips = document.querySelectorAll('#triRows .res');
+  chips.forEach(c => { c.textContent = ''; c.className = 'res'; });
+  hideMsg();
+  document.getElementById('triNom').textContent = document.getElementById('fName').value.trim() || 'el punto';
+  const L = triLeer();
+  triPrev = null;
+  if (!L.fit) {
+    out.innerHTML = L.error ? `<div class="aviso mal">${L.error}</div>`
+      : `<div class="aviso info">${L.faltan === 3 ? 'Escribe las 3 distancias' : L.faltan === 2 ? 'Faltan 2 distancias' : 'Falta 1 distancia'}. El resultado aparece solo.</div>`;
+    render3D();
+    return;
+  }
+  const { fit, obs, sigma, refs } = L;
+  const elegido = triSide || fit.auto;
+  const side = fit.unico ? (elegido || 1) : elegido;
+  const c = fit.cands.find(k => k.side === (side || 1));
+  triPrev = { fit, obs, sigma, side };
+
+  let html = '';
+  if (!fit.unico) {
+    const l = c.lado, a = escapeHtml(refs[l.i].name), b = escapeHtml(refs[l.j].name);
+    html += `<div class="lado-tit">${l.tipo === 'lateral' ? `Parado en <b>${a}</b> mirando hacia <b>${b}</b>, ¿a qué lado queda?` : '¿Queda arriba o abajo de las referencias?'}</div>
+      <div class="lados ${side ? '' : 'falta'}">${[...fit.cands].sort((x, y) => orden(x) - orden(y)).map(k =>
+        `<button type="button" class="${k.side === side ? 'on' : ''}" onclick="triElegirLado(${k.side})">${flecha(k.lado.txt)}</button>`).join('')}</div>`;
+    if (fit.auto && side !== fit.auto)
+      html += `<div class="aviso mal">Las medidas de control encajan mejor en el otro lado (${fit.cands[fit.auto - 1].lado.txt.toLowerCase()}).</div>`;
+    if (l.tipo === 'lateral') html += '<canvas width="340" height="120"></canvas>';
+  }
+
+  if (side) {
+    const mal = Math.max(...c.res.map(Math.abs)) > 3 * sigma;
+    const culpable = mal ? triCulpable(refs, obs.map(o => o.dist), sigma) : -1;
+    const pmTxt = v => mal ? 'sin cerrar' : `± ${mm(v)} mm`, alto = v => mal || v > 10 * sigma ? 'alto' : '';
+    html += `<div class="tri-xyz">${['x', 'y', 'z'].map(k =>
+      `<div><i>${k.toUpperCase()}</i><b>${fmt(c.p[k] + 0, 3)}</b><i class="${alto(c.pm[k])}">${pmTxt(c.pm[k])}</i></div>`).join('')}</div>`;
+    html += triVeredicto(c, refs, sigma, culpable);
+    let k = 0;
+    triRows.forEach((r, i) => {
+      if (r.dist.trim() === '') return;
+      const n = k++, e = c.res[n];
+      chips[i].textContent = mm(e, true) + ' mm';
+      chips[i].title = 'Diferencia entre la distancia al punto ajustado y la medida';
+      if (n === culpable) chips[i].classList.add('mal');
+    });
+  }
+  out.innerHTML = html;
+  const cv = out.querySelector('canvas');
+  if (cv) {
+    const otro = fit.cands.find(k => k !== c);
+    drawCandidatePreview(cv, refs[c.lado.i], refs[c.lado.j], c.p, otro.p, !side);
+  }
+  render3D();
+}
+
+function flecha(t) { return { Izquierda: '← Izquierda', Derecha: 'Derecha →', Arriba: '↑ Arriba', Abajo: '↓ Abajo' }[t]; }
+function orden(k) { return k.lado.txt === 'Izquierda' || k.lado.txt === 'Arriba' ? 0 : 1; }
+
+function triVeredicto(c, refs, sigma, culpable) {
+  const max = Math.max(...c.res.map(Math.abs));
+  let h;
+  if (max > 3 * sigma) {
+    const que = culpable >= 0 ? `La de <b>${escapeHtml(refs[culpable].name)}</b> es la que no encaja con las demás: vuelve a medirla o quítala.`
+      : refs.length === 3 ? 'Vuelve a medir las tres.'
+      : `Alguna está mal, pero con ${refs.length} no se puede saber cuál. Vuelve a medirlas${refs.length === 4 ? ' o agrega una quinta' : ''}.`;
+    return `<div class="aviso mal">Las medidas no cierran (hasta ${mm(max)} mm). Este es el punto más cercano a todas. ${que}</div>`;
+  }
+  if (max > 1.5 * sigma)
+    h = `<div class="aviso medio">Punto aproximado: las medidas difieren hasta ${mm(max)} mm.</div>`;
+  else if (refs.length > 3)
+    h = `<div class="aviso ok">✓ Las ${refs.length} medidas coinciden: diferencia máxima ${mm(max)} mm.</div>`;
+  else
+    h = '<div class="aviso info">Tres distancias casi siempre cierran, aunque una esté mal medida. Con una medida de control desde otro punto se detecta el error.</div>';
+  const flojo = ['x', 'y', 'z'].reduce((a, b) => c.pm[a] >= c.pm[b] ? a : b);
+  if (c.pm[flojo] > 10 * sigma)
+    h += `<div class="aviso medio">Posición débil en ${flojo.toUpperCase()}: un error de ${fmt(sigma * 1000, 0)} mm en la cinta mueve el punto unos ${mm(c.pm[flojo])} mm. Mejora con referencias más separadas entre sí, o con una fuera del plano de las otras.</div>`;
+  return h;
+}
+
+// ────────────────────────── Panel: base A·B·C ──────────────────────────
+
+function abcPreparar() {
+  const valid = validStations();
+  document.getElementById('abcA').innerHTML = '<option value="">Nuevo, en 0, 0, 0</option>' +
+    valid.map(s => `<option value="${s.id}">Usar ${escapeHtml(s.name)} (${fmt(s.x,2)}, ${fmt(s.y,2)}, ${fmt(s.z,2)})</option>`).join('');
+  const libres = [];
+  for (let i = 0; libres.length < 3; i++) {
+    const n = i < 26 ? String.fromCharCode(65 + i) : 'R' + (i - 25);
+    if (!stations.some(s => s.name === n)) libres.push(n);
+  }
+  ['abcNA', 'abcNB', 'abcNC'].forEach((id, i) => document.getElementById(id).value = libres[i]);
+  ['abcAB', 'abcAC', 'abcBC'].forEach(id => document.getElementById(id).value = '');
+  abcRevisar();
+}
+
+function abcRevisar() {
+  const dir = document.getElementById('abcDir').value;
+  document.getElementById('abcTxtC').textContent = dir[1] === 'z' ? 'vertical' : 'escuadra';
+  const ab = num(document.getElementById('abcAB').value), ac = num(document.getElementById('abcAC').value);
+  const bcT = document.getElementById('abcBC').value.trim(), bc = num(bcT);
+  const el = document.getElementById('abcEscuadra');
+  el.innerHTML = '';
+  if (!(ab > 0) || !(ac > 0) || !bcT) return;
+  if (!(bc > 0) || bc >= ab + ac || bc <= Math.abs(ab - ac)) {
+    el.innerHTML = '<div class="aviso mal">Con esa distancia B → C no se forma un triángulo. Revisa las tres medidas.</div>'; return;
+  }
+  const ang = Math.acos((ab * ab + ac * ac - bc * bc) / (2 * ab * ac)) * 180 / Math.PI;
+  const dif = bc - Math.hypot(ab, ac), mal = Math.abs(dif) > 0.01;
+  el.innerHTML = `<div class="aviso ${mal ? 'medio' : 'ok'}">${mal ? '' : '✓ '}Ángulo en A: ${fmt(ang, 2)}°. B → C a escuadra: ${fmt(Math.hypot(ab, ac), 3)} m (${mm(dif, true)} mm).${mal ? ' Corrige B o C antes de seguir: la base se guarda a 90° exactos.' : ''}</div>`;
+}
+
+function abcGuardar() {
+  const aId = parseInt(document.getElementById('abcA').value, 10) || null;
+  const ab = num(document.getElementById('abcAB').value), ac = num(document.getElementById('abcAC').value);
+  const nom = id => document.getElementById(id).value.trim();
+  if (!(ab > 0)) { showMsg('Escribe la distancia de A a B.'); document.getElementById('abcAB').focus(); return; }
+  if (!(ac > 0)) { showMsg('Escribe la distancia de A a C.'); document.getElementById('abcAC').focus(); return; }
+  const nombres = (aId ? [] : [nom('abcNA')]).concat(nom('abcNB'), nom('abcNC'));
+  if (nombres.some(n => !n)) { showMsg('Falta el nombre de un punto.'); return; }
+  if (new Set(nombres).size !== nombres.length || nombres.some(n => stations.some(s => s.name === n))) {
+    showMsg('Ya hay un punto con uno de esos nombres.'); return;
+  }
+  const nuevo = (name, mode, extra) => {
+    const e = Object.assign({ id: nextId++, name, mode, origin: null, base: null, inter: null, tri: null }, extra);
+    stations.push(e);
+    return e.id;
+  };
+  const refId = aId || nuevo(nom('abcNA'), 'origen', { origin: { x: 0, y: 0, z: 0 } });
+  nuevo(nom('abcNB'), 'base', { base: { refId, dist: ab, distType: 'horizontal', dh: 0, dir: '+x' } });
+  nuevo(nom('abcNC'), 'base', { base: { refId, dist: ac, distType: 'horizontal', dh: 0, dir: document.getElementById('abcDir').value } });
+  guardarYSeguir('tri');
+}
+
+function setMode(m) {
+  document.getElementById('fMode').value = m;
+  onModeChange();
+  enfocarPrimero();
+}
+
+function enfocarPrimero() {
+  if (matchMedia('(pointer: coarse)').matches) return; // en el móvil taparía el panel con el teclado
+  const id = { abc: 'abcAB', interseccion: 'iDistA', base: 'bDist', origen: 'oX' }[document.getElementById('fMode').value];
+  if (id) { const el = document.getElementById(id); el.focus({ preventScroll: true }); el.select(); }
+  else triEnfocar(0);
+}
+
+function interEnVivo() {
+  const listo = ['iDistA', 'iDistB'].every(id => document.getElementById(id).value !== '');
+  if (listo) calcularIntersecciones();
+  else { document.getElementById('candidatesWrap').innerHTML = ''; pendingCandidates = null; hideMsg(); }
+}
+
+// Enter: pasa a la siguiente distancia vacía y, si no falta ninguna, agrega el punto.
+document.getElementById('formBox').addEventListener('keydown', e => {
+  if (e.key !== 'Enter' || e.target.tagName !== 'INPUT') return;
+  e.preventDefault();
+  const mode = document.getElementById('fMode').value;
+  const ids = { abc: ['abcAB', 'abcAC'], interseccion: ['iDistA', 'iDistB'] }[mode];
+  const campos = mode === 'tri' ? [...document.querySelectorAll('#triRows input')].slice(0, 3) : (ids || []).map(id => document.getElementById(id));
+  const vacio = campos.find(c => c.value.trim() === '');
+  if (vacio) { vacio.focus(); return; }
+  if (mode === 'interseccion') {
+    const b = document.querySelector('#candidatesWrap button');
+    if (b) b.focus();
+    return;
+  }
+  submitForm();
+});
+document.getElementById('fName').addEventListener('input', () => {
+  if (document.getElementById('fMode').value === 'tri')
+    document.getElementById('triNom').textContent = document.getElementById('fName').value.trim() || 'el punto';
+});
 
 // ────────────────────────── Intersección (trilateración) ──────────────────────────
 
@@ -839,9 +1413,9 @@ function calcularIntersecciones(forceSide) {
   const wrap = document.getElementById('candidatesWrap');
   wrap.innerHTML = '';
 
-  if (!refAId || !refBId) { showMsg('Elegí las dos estaciones de referencia.'); return; }
+  if (!refAId || !refBId) { showMsg('Elige las dos estaciones de referencia.'); return; }
   if (refAId === refBId) { showMsg('Referencia A y B deben ser distintas.'); return; }
-  if (!(distA > 0) || !(distB > 0)) { showMsg('Ingresá ambas distancias, mayores a 0.'); return; }
+  if (!(distA > 0) || !(distB > 0)) { showMsg('Escribe ambas distancias, mayores a 0.'); return; }
 
   const refA = stations.find(s => s.id === refAId);
   const refB = stations.find(s => s.id === refBId);
@@ -851,7 +1425,7 @@ function calcularIntersecciones(forceSide) {
   if (rA.error) { showMsg(rA.error + ' (referencia A).'); return; }
 
   if (distTypeB === 'inclinada' && dh2 === null) {
-    showMsg('La distancia a B es inclinada: ingresá el desnivel Δh desde B (es obligatorio en ese caso).');
+    showMsg('La distancia a B es inclinada: escribe el desnivel Δh desde B (es obligatorio en ese caso).');
     return;
   }
   const rB = distTypeB === 'inclinada' ? resolveHorizontal(distB, dh2, 'inclinada') : { h: distB, error: null };
@@ -859,7 +1433,7 @@ function calcularIntersecciones(forceSide) {
 
   const sol = circleIntersect(refA, refB, rA.h, rB.h);
   if (!sol) {
-    showMsg('Distancias incompatibles: con esos valores las dos circunferencias no se cruzan (revisá las distancias o la distancia real entre ' + refA.name + ' y ' + refB.name + ').');
+    showMsg('Distancias incompatibles: con esos valores las dos circunferencias no se cruzan (revisa las distancias o la distancia real entre ' + refA.name + ' y ' + refB.name + ').');
     return;
   }
 
@@ -891,7 +1465,7 @@ function calcularIntersecciones(forceSide) {
     const note = document.createElement('div');
     note.className = 'hint';
     note.style.marginTop = '2px';
-    note.textContent = 'Cierre de altura entre ambas referencias: ' + fmt(closure, 3) + ' m' + (closure > 0.02 ? ' ⚠ diferencia notable, revisá las lecturas' : ' ✓');
+    note.textContent = 'Cierre de altura entre ambas referencias: ' + fmt(closure, 3) + ' m' + (closure > 0.02 ? ' ⚠ diferencia notable, revisa las lecturas' : ' ✓');
     wrap.appendChild(note);
   }
 
@@ -900,7 +1474,8 @@ function calcularIntersecciones(forceSide) {
   }
 }
 
-function drawCandidatePreview(canvas, refA, refB, chosen, other) {
+// sinElegir: los dos lados se pintan iguales
+function drawCandidatePreview(canvas, refA, refB, chosen, other, sinElegir) {
   const ctx = canvas.getContext('2d');
   const dpr = window.devicePixelRatio || 1;
   const w = canvas.width, h = canvas.height;
@@ -930,11 +1505,12 @@ function drawCandidatePreview(canvas, refA, refB, chosen, other) {
     ctx.fillText(o2.label, o2.p.x, o2.p.y - 8);
   });
 
-  ctx.fillStyle = '#6e7681';
+  ctx.fillStyle = sinElegir ? '#f0b429' : '#6e7681';
   ctx.beginPath(); ctx.arc(o.x, o.y, 4, 0, Math.PI * 2); ctx.fill();
 
-  ctx.fillStyle = '#2dd4bf';
-  ctx.beginPath(); ctx.arc(c.x, c.y, 6, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = sinElegir ? '#f0b429' : '#2dd4bf';
+  ctx.beginPath(); ctx.arc(c.x, c.y, sinElegir ? 4 : 6, 0, Math.PI * 2); ctx.fill();
+  if (sinElegir) return;
   ctx.strokeStyle = '#0d1117'; ctx.lineWidth = 2; ctx.stroke();
 }
 
@@ -942,6 +1518,7 @@ function chooseCandidate(side) {
   if (!pendingCandidates) return;
   const { refA, refB, distA, distB, distTypeA, distTypeB, dh, dh2 } = pendingCandidates;
   const name = document.getElementById('fName').value.trim() || nextDefaultName();
+  if (stations.some(s => s.name === name && s.id !== editingId)) { showMsg('Ya hay un punto llamado ' + name + '.'); return; }
   const entry = {
     id: editingId || nextId,
     name,
@@ -967,7 +1544,7 @@ function renderTable() {
   body.innerHTML = stations.map(s => `
     <tr class="${s.error ? 'err-row' : ''}">
       <td>${escapeHtml(s.name)}</td>
-      <td><span class="mode-tag ${s.mode}">${s.mode === 'origen' ? 'Origen' : s.mode === 'base' ? '1 ref.' : '2 ref.'}</span></td>
+      <td><span class="mode-tag ${s.mode}">${s.mode === 'origen' ? 'Origen' : s.mode === 'base' ? '1 ref.' : s.mode === 'tri' ? s.tri.obs.length + ' ref.' : '2 ref.'}</span></td>
       <td>${s.error ? '—' : fmt(s.x, 3)}</td>
       <td>${s.error ? '—' : fmt(s.y, 3)}</td>
       <td>${s.error ? '—' : fmt(s.z, 3)}</td>
@@ -982,14 +1559,16 @@ function renderTable() {
 
 function renderClosureNotes() {
   const el = document.getElementById('closureNotes');
-  const withClosure = stations.filter(s => s.closure !== null && s.closure !== undefined);
-  if (!withClosure.length) {
-    el.innerHTML = '<div>Agregá un "Δh desde B" opcional en estaciones por intersección para ver el cierre de altura (control de calidad).</div>';
-    return;
-  }
-  el.innerHTML = withClosure.map(s =>
-    `<div>${escapeHtml(s.name)}: cierre de altura = ${fmt(s.closure, 3)} m ${s.closure > 0.02 ? '⚠' : '✓'}</div>`
-  ).join('');
+  const notas = stations.filter(s => !s.error).map(s => {
+    if (s.fit) {
+      const mal = s.fit.max > 3 * s.tri.sigma, pm = Math.max(s.fit.pm.x, s.fit.pm.y, s.fit.pm.z);
+      return `<div>${escapeHtml(s.name)}: diferencia máxima entre medidas = ${mm(s.fit.max)} mm ${mal ? '⚠' : s.tri.obs.length > 3 ? '✓' : '(sin medida de control)'}${mal ? '' : ` · posición ± ${mm(pm)} mm`}</div>`;
+    }
+    if (s.closure !== null && s.closure !== undefined)
+      return `<div>${escapeHtml(s.name)}: cierre de altura = ${fmt(s.closure, 3)} m ${s.closure > 0.02 ? '⚠' : '✓'}</div>`;
+    return '';
+  }).join('');
+  el.innerHTML = notas || '<div>Aquí aparece el control de calidad de los puntos medidos con 3 o más referencias, o con desnivel desde B.</div>';
 }
 
 function renderAll() {
@@ -1031,11 +1610,11 @@ function computeMeasure() {
   const A = stations.find(s => s.id === measA && !s.error);
   const B = stations.find(s => s.id === measB && !s.error);
   if (!A || !B) {
-    out.innerHTML = '<div class="hint">Elegí dos estaciones (o tocá "Elegir en el visor 3D" y hacé clic sobre dos puntos) para medir la distancia y el desnivel real entre ellas.</div>';
+    out.innerHTML = '<div class="hint">Elige dos estaciones (o toca "Elegir en el visor 3D" y haz clic sobre dos puntos) para medir la distancia y el desnivel real entre ellas.</div>';
     return;
   }
   if (A.id === B.id) {
-    out.innerHTML = '<div class="hint">Elegí dos estaciones distintas.</div>';
+    out.innerHTML = '<div class="hint">Elige dos estaciones distintas.</div>';
     return;
   }
   const dx = B.x - A.x, dy = B.y - A.y, dz = B.z - A.z;
@@ -1058,8 +1637,8 @@ function updateMeasureBtn() {
   const btn = document.getElementById('btnMeasurePick');
   if (!btn) return;
   if (!measureMode) { btn.textContent = '🎯 Elegir en el visor 3D'; return; }
-  if (measA === null) btn.textContent = '✕ Detener — hacé clic en el punto A del visor';
-  else if (measB === null) btn.textContent = '✕ Detener — hacé clic en el punto B del visor';
+  if (measA === null) btn.textContent = '✕ Detener — haz clic en el punto A del visor';
+  else if (measB === null) btn.textContent = '✕ Detener — haz clic en el punto B del visor';
   else btn.textContent = '✕ Detener — clic en otra estación para medir un nuevo par';
 }
 
@@ -1098,13 +1677,15 @@ function resetMeasure() {
 
 function exportCSV() {
   if (!stations.length) return;
-  const rows = [['Nombre', 'Modo', 'X', 'Y', 'Z', 'Error']];
+  const rows = [['Nombre', 'Modo', 'X', 'Y', 'Z', 'Error', 'Diferencia max (mm)', 'Precision XYZ (mm)']];
   stations.forEach(s => rows.push([
     s.name, s.mode,
     s.error ? '' : s.x.toFixed(3),
     s.error ? '' : s.y.toFixed(3),
     s.error ? '' : s.z.toFixed(3),
-    s.error || ''
+    s.error || '',
+    s.fit ? (s.fit.max * 1000).toFixed(1) : '',
+    s.fit ? ['x', 'y', 'z'].map(k => (s.fit.pm[k] * 1000).toFixed(1)).join(' / ') : ''
   ]));
   const csv = rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\r\n');
   const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8;' });
@@ -1173,11 +1754,14 @@ function render3D() {
     ctx.fillStyle = '#6e7681';
     ctx.font = '13px sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('Agregá estaciones para ver el levantamiento en 3D', cssW / 2, cssH / 2);
+    ctx.fillText('Agrega puntos para ver el levantamiento en 3D', cssW / 2, cssH / 2);
     return;
   }
 
-  const xs = valid.map(s => s.x), ys = valid.map(s => s.y), zs = valid.map(s => s.z);
+  // Punto en curso (panel de 3+ referencias): el lado elegido o, si falta elegir, los dos
+  const enCurso = triPrev ? triPrev.fit.cands.filter(c => triPrev.side ? c.side === triPrev.side : true) : [];
+  const todos = valid.concat(enCurso.map(c => c.p));
+  const xs = todos.map(s => s.x), ys = todos.map(s => s.y), zs = todos.map(s => s.z);
   const cx = (Math.min(...xs) + Math.max(...xs)) / 2;
   const cy = (Math.min(...ys) + Math.max(...ys)) / 2;
   const cz = (Math.min(...zs) + Math.max(...zs)) / 2;
@@ -1208,8 +1792,7 @@ function render3D() {
   const byId = new Map(valid.map(s => [s.id, s]));
   valid.forEach(s => {
     const refs = [];
-    if (s.mode === 'base') refs.push(s.base.refId);
-    if (s.mode === 'interseccion') refs.push(s.inter.refAId, s.inter.refBId);
+    refs.push(...refsDe(s));
     refs.forEach(rid => {
       const ref = byId.get(rid);
       if (!ref) return;
@@ -1218,7 +1801,22 @@ function render3D() {
       ctx.beginPath(); ctx.moveTo(p1.sx, p1.sy); ctx.lineTo(p2.sx, p2.sy); ctx.stroke();
     });
   });
+  ctx.strokeStyle = '#f0b429aa';
+  enCurso.forEach(c => triPrev.obs.forEach(o => {
+    const ref = byId.get(o.refId);
+    if (!ref) return;
+    const p1 = project3D(c.p, cx, cy, cz, cssW, cssH, scale), p2 = project3D(ref, cx, cy, cz, cssW, cssH, scale);
+    ctx.beginPath(); ctx.moveTo(p1.sx, p1.sy); ctx.lineTo(p2.sx, p2.sy); ctx.stroke();
+  }));
   ctx.setLineDash([]);
+  enCurso.forEach(c => {
+    const p = project3D(c.p, cx, cy, cz, cssW, cssH, scale);
+    ctx.strokeStyle = '#f0b429'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(p.sx, p.sy, 7, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = '#f0b429'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
+    const nom = document.getElementById('fName').value.trim();
+    ctx.fillText(triPrev.side ? nom : nom + ' · ' + c.lado.txt.toLowerCase(), p.sx, p.sy - 13);
+  });
 
   // Puntos, ordenados por profundidad (pintor's algorithm aproximado usando 'factor')
   const projected = valid.map(s => ({ s, p: project3D(s, cx, cy, cz, cssW, cssH, scale) }));
