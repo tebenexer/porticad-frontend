@@ -45,6 +45,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>PortiCAD Web</title>
+<script>(function(){var t=null;try{t=localStorage.getItem('porticad-theme');}catch(e){}document.documentElement.setAttribute('data-ini-tema',t==='dark'?'dark':'light');})();</script>
 <link rel="icon" href="/favicon.png" type="image/png" />
 <link rel="shortcut icon" href="/favicon.png" />
 <style>
@@ -545,11 +546,22 @@
   .un-box select { font-family:var(--mono); font-size:13px; background:var(--bg); color:var(--text); border:1px solid var(--border); border-radius:5px; padding:6px 7px; cursor:pointer; }
   #inicio-app .un-box { display:flex; flex-wrap:wrap; gap:14px 64px; }
   #inicio-app .un-col { grid-template-columns:repeat(2,170px); margin-bottom:0; }
+  :root { --ini-card: #fff; --ini-linea: #cdd1d8; --ini-linea2: #d9dce2; --ini-tenue: #6f7686; --ini-tinta: #000; }
+  /* Modo oscuro: solo la pantalla de inicio (la app de análisis no cambia) */
+  html[data-ini-tema="dark"] #inicio-app {
+    color-scheme: dark;
+    --bg: #12161c; --surface: #1a2028; --surface2: #232b35; --border: #3a4450; --border2: #5a6675;
+    --blue: #2f7fd6; --blue-dim: #1c3350; --blue-text: #9cc8f7; --red: #f08070; --text: #e8ebf0; --muted: #a3adbb;
+    --ini-card: #1c232c; --ini-linea: #36404c; --ini-linea2: #2d3641; --ini-tenue: #8791a0; --ini-tinta: #fff;
+  }
+  html[data-ini-tema="dark"] #inicio-app h1 span, html[data-ini-tema="dark"] .ini-blank b { color: #6cb0f5; }
+  html[data-ini-tema="dark"] .mt-home-ico { background: #0f141a; }
   #inicio-app {
     position: fixed; inset: 0; z-index: 9000; display: none; overflow-y: auto;
     background: var(--bg); font-family: 'Segoe UI', system-ui, sans-serif; color: var(--text);
   }
   #inicio-app.open { display: block; }
+  #ini-unidades:empty { min-height: 73px; }
   .ini-wrap { max-width: 1000px; margin: 0 auto; padding: 34px 28px 40px; }
   .ini-head { display: flex; align-items: center; gap: 14px; margin-bottom: 26px; }
   .ini-head h1 { font-size: 26px; font-weight: 600; letter-spacing: -0.3px; }
@@ -557,7 +569,7 @@
   .ini-head p { font-size: 14px; color: var(--muted); margin-top: 2px; }
   .ini-close {
     margin-left: auto; width: 34px; height: 34px; border-radius: 8px; border: 1px solid var(--border);
-    background: #fff; color: var(--muted); font-size: 17px; cursor: pointer; line-height: 1;
+    background: var(--ini-card); color: var(--muted); font-size: 17px; cursor: pointer; line-height: 1;
   }
   .ini-close:hover { color: var(--text); border-color: var(--border2); }
   .ini-sec { font-size: 12.5px; text-transform: uppercase; letter-spacing: 0.7px; color: var(--muted);
@@ -565,13 +577,13 @@
   .ini-sec small { text-transform: none; letter-spacing: 0; font-size: 12px; opacity: .85; }
   .ini-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px; margin-bottom: 30px; }
   .ini-card {
-    position: relative; text-align: left; padding: 0; background: #fff; border: 1px solid #cdd1d8; border-radius: 12px;
+    position: relative; text-align: left; padding: 0; background: var(--ini-card); border: 1px solid var(--ini-linea); border-radius: 12px;
     cursor: pointer; overflow: hidden; font: inherit; color: inherit;
     box-shadow: 0 1px 2px rgba(16,24,40,0.06); transition: transform .12s, box-shadow .12s, border-color .12s;
   }
   .ini-card:hover { transform: translateY(-2px); border-color: var(--blue); box-shadow: 0 6px 16px rgba(16,24,40,0.12); }
   .ini-card:focus-visible { outline: 2px solid rgba(26,111,209,0.6); outline-offset: 2px; }
-  .ini-thumb { aspect-ratio: 8 / 5; background: #fff; display: flex; align-items: center; justify-content: center; border-bottom: 1px solid #e3e6eb; }
+  .ini-thumb { aspect-ratio: 8 / 5; background: var(--ini-card); display: flex; align-items: center; justify-content: center; border-bottom: 1px solid var(--ini-linea2); }
   .ini-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .ini-blank { font-size: 15px; color: var(--muted); text-align: center; line-height: 1.5; }
   .ini-blank b { display: block; font-size: 22px; color: var(--blue); font-weight: 600; }
@@ -579,11 +591,11 @@
   .ini-meta strong { display: block; font-size: 14.5px; font-weight: 600; }
   .ini-meta span { font-size: 12.5px; color: var(--muted); }
   .ini-card.vacio { cursor: default; border-style: dashed; background: transparent; box-shadow: none; }
-  .ini-card.vacio:hover { transform: none; border-color: #cdd1d8; box-shadow: none; }
-  .ini-card.vacio .ini-thumb { background: transparent; border-bottom: 1px dashed #d3d6dc; color: #a2a8b4; font-size: 13px; text-align: center; padding: 0 20px; }
+  .ini-card.vacio:hover { transform: none; border-color: var(--ini-linea); box-shadow: none; }
+  .ini-card.vacio .ini-thumb { background: transparent; border-bottom: 1px dashed var(--ini-linea2); color: var(--ini-tenue); font-size: 13px; text-align: center; padding: 0 20px; }
   .ini-del {
-    position: absolute; top: 8px; right: 8px; width: 26px; height: 26px; border-radius: 6px; border: 1px solid #d3d6dc;
-    background: rgba(255,255,255,0.95); color: var(--muted); font-size: 14px; line-height: 1; cursor: pointer; display: none;
+    position: absolute; top: 8px; right: 8px; width: 26px; height: 26px; border-radius: 6px; border: 1px solid var(--ini-linea2);
+    background: var(--ini-card); color: var(--muted); font-size: 14px; line-height: 1; cursor: pointer; display: none;
   }
   .ini-card:hover .ini-del, .ini-del:focus-visible { display: block; }
   .ini-del:hover { color: var(--red); border-color: var(--red); }
@@ -594,11 +606,9 @@
     font: 600 14px 'Segoe UI', system-ui, sans-serif; border: 1px solid var(--blue); background: var(--blue); color: #fff;
   }
   .ini-btn:hover { filter: brightness(1.1); }
-  .ini-btn.sec { background: #fff; color: var(--blue-text); border-color: var(--border); }
+  .ini-btn.sec { background: var(--ini-card); color: var(--blue-text); border-color: var(--border); }
   .ini-btn:focus-visible { outline: 2px solid rgba(26,111,209,0.6); outline-offset: 2px; }
-  #ini-btn-mt { margin-left: auto; }
   .ini-head .ini-close { margin-left: 0; }
-  #ini-mt-volver { margin-left: auto; }
   .ini-wrap.mt { max-width: none; height: 100%; display: flex; flex-direction: column; padding: 18px 16px 12px; }
   .ini-wrap.mt .ini-head { margin-bottom: 14px; flex-shrink: 0; }
   #ini-mt { flex: 1; min-height: 0; display: flex; flex-direction: column; }
@@ -607,10 +617,10 @@
   .mt-cats button {
     display: flex; align-items: center; gap: 9px; flex-shrink: 0; width: 100%; padding: 8px 10px; text-align: left; cursor: pointer;
     font: 600 12.5px 'Segoe UI', system-ui, sans-serif; line-height: 1.2; color: var(--text);
-    background: #fff; border: 1px solid #cdd1d8; border-left: 6px solid var(--c); border-radius: 8px;
+    background: var(--ini-card); border: 1px solid var(--ini-linea); border-left: 6px solid var(--c); border-radius: 8px;
   }
   .mt-cats button small { margin-left: auto; font-weight: 400; color: var(--muted); }
-  .mt-cats button:hover, .mt-cats button.aqui { background: color-mix(in srgb, var(--c) 18%, #fff); border-color: var(--c); }
+  .mt-cats button:hover, .mt-cats button.aqui { background: color-mix(in srgb, var(--c) 18%, var(--ini-card)); border-color: var(--c); }
   .mt-cats button:focus-visible { outline: 2px solid rgba(26,111,209,0.6); outline-offset: 1px; }
   .mt-view { flex: 1; min-width: 0; height: 100%; overflow: hidden; }
   .mt-track { display: flex; height: 100%; transition: transform .35s cubic-bezier(.22,.8,.3,1); }
@@ -618,16 +628,16 @@
     column-gap: 12px; row-gap: 32px; justify-content: center; align-content: start; padding: 26px 8px 8px; }
   .mt-zona {
     position: relative; margin: -24px -5px -6px; border-radius: 16px; pointer-events: none;
-    background: color-mix(in srgb, var(--c) 17%, #fff); border: 1.5px solid color-mix(in srgb, var(--c) 60%, #fff);
+    background: color-mix(in srgb, var(--c) 17%, var(--ini-card)); border: 1.5px solid color-mix(in srgb, var(--c) 60%, var(--ini-card));
   }
   .mt-zona b { position: absolute; top: 4px; left: 12px; right: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    font-size: 11.5px; letter-spacing: .05em; text-transform: uppercase; color: color-mix(in srgb, var(--c) 45%, #000); }
+    font-size: 11.5px; letter-spacing: .05em; text-transform: uppercase; color: color-mix(in srgb, var(--c) 45%, var(--ini-tinta)); }
   .mt-zona.pulso { animation: mt-pulso 1.4s ease-out; }
   @keyframes mt-pulso { 0%, 45% { box-shadow: 0 0 0 5px var(--c); } 100% { box-shadow: 0 0 0 0 transparent; } }
   @media (prefers-reduced-motion: reduce) { .mt-track { transition: none; } }
   .mt-arrow {
     flex: 0 0 48px; height: min(260px, 45vh); border-radius: 24px; cursor: pointer; display: flex; align-items: center; justify-content: center;
-    background: #fff; border: 1px solid #cdd1d8; color: var(--blue); box-shadow: 0 4px 14px rgba(16,24,40,0.10);
+    background: var(--ini-card); border: 1px solid var(--ini-linea); color: var(--blue); box-shadow: 0 4px 14px rgba(16,24,40,0.10);
     transition: background .15s, color .15s, border-color .15s, box-shadow .15s;
   }
   .mt-arrow svg { width: 36px; height: 36px; }
@@ -639,7 +649,7 @@
   .mt-dots button[aria-current="true"] { width: 30px; background: var(--blue); }
   .mt-home-tile {
     position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 8px; padding: 10px;
-    min-height: 0; overflow: hidden; background: #fff; border: 1px solid #cdd1d8; border-radius: 14px; text-decoration: none; color: var(--text);
+    min-height: 0; overflow: hidden; background: var(--ini-card); border: 1px solid var(--ini-linea); border-radius: 14px; text-decoration: none; color: var(--text);
     box-shadow: 0 1px 2px rgba(16,24,40,0.06); transition: box-shadow .12s, border-color .12s;
   }
   .mt-home-tile:hover { border-color: var(--blue); box-shadow: 0 6px 16px rgba(16,24,40,0.14); }
@@ -651,11 +661,22 @@
   .mt-page.bajo .mt-home-ico { width: 56px; height: 56px; border-radius: 14px; }
   .mt-page.bajo .mt-home-ico svg { width: 32px; height: 32px; }
   .mt-page.bajo span.d { display: none; }
+  /* Interruptor de modo claro / oscuro de la pantalla de inicio */
+  .ini-tema { margin-left: auto; display: inline-flex; align-items: center; gap: 9px; height: 38px; font-size: 13.5px; color: var(--muted); cursor: pointer; user-select: none; }
+  .ini-tema input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .ini-tema i { position: relative; flex-shrink: 0; width: 50px; height: 26px; border-radius: 13px; background: var(--ini-card); border: 1px solid var(--border2); transition: background .15s; }
+  .ini-tema i::before { content: ''; position: absolute; top: 2px; left: 2px; width: 20px; height: 20px; border-radius: 50%; background: var(--blue); transition: transform .18s; }
+  .ini-tema input:checked + i::before { transform: translateX(24px); }
+  .ini-tema svg { position: absolute; top: 5px; width: 14px; height: 14px; fill: none; stroke: var(--muted); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .ini-tema svg.sol { left: 5px; } .ini-tema svg.luna { right: 5px; }
+  .ini-tema input:not(:checked) + i .sol, .ini-tema input:checked + i .luna { stroke: #fff; }
+  .ini-tema input:focus-visible + i { outline: 2px solid rgba(26,111,209,0.6); outline-offset: 2px; }
   @media (max-width: 560px) {
     .ini-wrap { padding: 20px 14px 30px; }
     .ini-head { gap: 8px; }
     .ini-head h1 { font-size: 20px; }
     .ini-head p { font-size: 12.5px; }
+    .ini-tema span { display: none; }
     .ini-btn { padding: 0 10px; font-size: 13px; white-space: nowrap; }
     .mt-pager { gap: 6px; flex-wrap: wrap; align-content: stretch; }
     .mt-cats { flex: 0 0 100%; align-self: auto; flex-direction: row; justify-content: flex-start; overflow-x: auto; margin: 0; padding-bottom: 4px; }
@@ -1397,6 +1418,50 @@ _fbAuth.onAuthStateChanged(user => {
 </script>
 </head>
 <body>
+
+<!-- ═══════════════ PANTALLA DE INICIO ═══════════════ -->
+<!-- Va la primera del <body> y ya abierta (class="open"): así el navegador la pinta antes que la app de análisis. -->
+<div id="inicio-app" class="open" role="dialog" aria-modal="true" aria-labelledby="ini-titulo">
+  <div class="ini-wrap">
+    <div class="ini-head">
+      <div>
+        <h1 id="ini-titulo">Porti<span>CAD</span> 2D</h1>
+        <p id="ini-sub">Elige cómo empezar</p>
+      </div>
+      <label class="ini-tema" title="Cambiar entre modo claro y oscuro">
+        <span id="ini-tema-tx">Modo claro</span>
+        <input type="checkbox" id="ini-tema" role="switch" aria-label="Modo oscuro" onchange="iniTema(this.checked ? 'dark' : 'light', true)"><i><svg class="sol" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19"/></svg><svg class="luna" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/></svg></i>
+      </label>
+      <button type="button" class="ini-btn" id="ini-btn-mt">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+        Multi-Tools
+      </button>
+      <button type="button" class="ini-btn sec" id="ini-mt-volver" hidden>← Inicio</button>
+      <button class="ini-close" onclick="window.inicioCerrar && inicioCerrar()" aria-label="Cerrar inicio" title="Cerrar (Esc)">✕</button>
+    </div>
+    <div id="ini-mt" hidden></div>
+    <div id="ini-principal">
+    <div class="ini-sec">Unidades <small>Elige con qué trabajar y cómo ver los resultados</small></div>
+    <div id="ini-unidades" style="margin-bottom:28px;"></div>
+    <div class="ini-sec">Empezar</div>
+    <div class="ini-grid" id="ini-empezar"><div class="ini-card vacio"><div class="ini-thumb"></div><div class="ini-meta"><strong>En blanco</strong><span>Pizarra vacía</span></div></div><div class="ini-card vacio"><div class="ini-thumb"></div><div class="ini-meta"><strong>Viga simplemente apoyada</strong><span>Carga puntual al centro</span></div></div><div class="ini-card vacio"><div class="ini-thumb"></div><div class="ini-meta"><strong>Pórtico de 2 niveles</strong><span>Cargas distribuidas y puntual</span></div></div></div>
+    <div class="ini-sec">Proyectos recientes <small>Guardados solo en este navegador</small></div>
+    <div class="ini-grid" id="ini-recientes"><div class="ini-card vacio"><div class="ini-thumb"></div><div class="ini-meta"><strong>Proyecto 1</strong><span>Se guarda solo al trabajar</span></div></div><div class="ini-card vacio"><div class="ini-thumb"></div><div class="ini-meta"><strong>Proyecto 2</strong><span>Se guarda solo al trabajar</span></div></div><div class="ini-card vacio"><div class="ini-thumb"></div><div class="ini-meta"><strong>Proyecto 3</strong><span>Se guarda solo al trabajar</span></div></div></div>
+    </div>
+  </div>
+</div>
+<script>
+// Modo claro / oscuro del inicio. Preferencia compartida con las herramientas (localStorage 'porticad-theme').
+function iniTema(t, guardar) {
+  const o = t === 'dark';
+  document.documentElement.setAttribute('data-ini-tema', o ? 'dark' : 'light');
+  document.getElementById('ini-tema').checked = o;
+  document.getElementById('ini-tema-tx').textContent = o ? 'Modo oscuro' : 'Modo claro';
+  if (guardar) { try { localStorage.setItem('porticad-theme', t); } catch (e) {} }
+}
+iniTema(document.documentElement.getAttribute('data-ini-tema'));
+</script>
+
 
 <!-- ═══════════════════ TOPBAR ═══════════════════ -->
 <div class="topbar">
@@ -12139,34 +12204,6 @@ document.addEventListener('DOMContentLoaded', function() {
     </div>
     <div id="ap-angulo-hint" style="margin-top:8px;font-size:10.5px;color:var(--muted);line-height:1.4;">
       Solo cambia el dibujo — el cálculo no depende del ángulo en este tipo.
-    </div>
-  </div>
-</div>
-
-
-<!-- ═══════════════ PANTALLA DE INICIO ═══════════════ -->
-<div id="inicio-app" role="dialog" aria-modal="true" aria-labelledby="ini-titulo">
-  <div class="ini-wrap">
-    <div class="ini-head">
-      <div>
-        <h1 id="ini-titulo">Porti<span>CAD</span> 2D</h1>
-        <p id="ini-sub">Elige cómo empezar</p>
-      </div>
-      <button type="button" class="ini-btn" id="ini-btn-mt">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
-        Multi-Tools
-      </button>
-      <button type="button" class="ini-btn sec" id="ini-mt-volver" hidden>← Inicio</button>
-      <button class="ini-close" onclick="inicioCerrar()" aria-label="Cerrar inicio" title="Cerrar (Esc)">✕</button>
-    </div>
-    <div id="ini-mt" hidden></div>
-    <div id="ini-principal">
-    <div class="ini-sec">Unidades <small>Elige con qué trabajar y cómo ver los resultados</small></div>
-    <div id="ini-unidades" style="margin-bottom:28px;"></div>
-    <div class="ini-sec">Empezar</div>
-    <div class="ini-grid" id="ini-empezar"></div>
-    <div class="ini-sec">Proyectos recientes <small>Guardados solo en este navegador</small></div>
-    <div class="ini-grid" id="ini-recientes"></div>
     </div>
   </div>
 </div>
