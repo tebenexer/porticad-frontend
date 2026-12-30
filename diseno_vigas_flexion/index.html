@@ -221,7 +221,9 @@ body:not(.modo-academico) .only-acad{display:none!important}
 body.vc-on .main,body.vc-on .vc-oculta{display:none!important}
 body.vc-on .vc{display:grid;grid-template-columns:350px 1fr;flex:1;min-height:0}
 #btn-viga[aria-pressed=true]{background:#1f6feb!important;color:#fff!important}
-#vc-form{background:var(--k-panel);border-right:1px solid var(--k-linea);overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:14px}
+#vc-form{background:var(--k-panel);border-right:1px solid var(--k-linea);overflow-y:auto;display:flex;flex-direction:column}
+#vc-panes{padding:18px 16px}
+#vc-res.solo-arm>:not(#vc-arm){display:none}
 #vc-form h3{margin:0}
 #vc-form .field label{display:flex;flex-wrap:wrap;gap:5px}
 #vc-form .field input,#vc-form .field select{flex:1 0 100%;min-width:0}
@@ -546,7 +548,15 @@ body.vc-on .vc{display:grid;grid-template-columns:350px 1fr;flex:1;min-height:0}
 </div>
 
 <div class="vc" id="vc">
-  <form id="vc-form" onsubmit="return false"></form>
+  <form id="vc-form" onsubmit="return false">
+    <div class="tabs" role="tablist" aria-label="Datos de la viga completa" id="vc-tabs">
+      <button type="button" role="tab" id="vt-seccion" aria-controls="vp-seccion" aria-selected="true"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="1.5"/><path d="M2 3v18M9 7h6M9 17h6"/></svg>Sección</button>
+      <button type="button" role="tab" id="vt-tramos" aria-controls="vp-tramos" aria-selected="false" tabindex="-1"><svg viewBox="0 0 24 24"><path d="M2 8h20M5 8l-3 6h6zM12 8l-3 6h6zM19 8l-3 6h6zM2 19h20"/></svg>Tramos</button>
+      <button type="button" role="tab" id="vt-cargas" aria-controls="vp-cargas" aria-selected="false" tabindex="-1"><svg viewBox="0 0 24 24"><path d="M3 18h18M12 3v10M8 9l4 4 4-4"/></svg>Cargas</button>
+      <button type="button" role="tab" id="vt-armado" aria-controls="vp-armado" aria-selected="false" tabindex="-1"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="3"/><circle cx="8" cy="7" r="1"/><circle cx="16" cy="7" r="1"/><circle cx="8" cy="17" r="1"/><circle cx="12" cy="17" r="1"/><circle cx="16" cy="17" r="1"/></svg>Armado</button>
+    </div>
+    <div id="vc-panes"></div>
+  </form>
   <div class="vc-main">
     <h2 id="vc-tit" tabindex="-1">Viga completa</h2>
     <div class="msg-box err" id="vc-err" role="alert" hidden></div>
@@ -3362,10 +3372,13 @@ function vcForm() {
   const ex = [['apoyo', 'Apoyo simple'], ['empotrado', 'Empotrado'], ['libre', 'Libre (voladizo)']];
   const ds = [[0, 'Automático']].concat(PR_TRAC[sys].map(c => { const x = prBar(sys, c); return [x.mm, x.short]; }));
   const vol = i => (i === 0 && v.izq === 'libre') || (i === n - 1 && v.der === 'libre');
-  $id('vc-form').innerHTML = `
+  $id('vc-panes').innerHTML = `
+  <div class="pane" role="tabpanel" id="vp-seccion" aria-labelledby="vt-seccion">
   <section class="input-group"><h3 class="sec-title">Sección</h3>
     <div class="row2"><div class="field"><label>Base b <em>${U.L}</em>${vcIn('b', 's', getV('i-b'), 'Base b')}</label></div><div class="field"><label>Altura h <em>${U.L}</em>${vcIn('h', 's', getV('i-h'), 'Altura h')}</label></div></div>
     <button type="button" class="vc-b" onclick="vcCerrar('materiales')">Cambiar materiales y estribo</button></section>
+  </div>
+  <div class="pane" role="tabpanel" id="vp-tramos" aria-labelledby="vt-tramos">
   <section class="input-group"><h3 class="sec-title">Apoyos</h3>
     <div class="field"><label>Extremo izquierdo${vcSel('izq', ex, v.izq, 'Extremo izquierdo')}</label></div>
     <div class="field"><label>Extremo derecho${vcSel('der', ex, v.der, 'Extremo derecho')}</label></div>
@@ -3376,6 +3389,8 @@ function vcForm() {
     <div class="vc-f"><button type="button" class="vc-b" onclick="vcMas()" ${n >= 8 ? 'disabled' : ''}>+ Tramo</button><button type="button" class="vc-b" onclick="vcVoladizo()" ${v.der === 'libre' || n >= 8 ? 'disabled' : ''}>+ Voladizo</button></div>
     <label class="chk-row"><input type="checkbox" data-c="peso" ${v.peso ? 'checked' : ''}> Sumar el peso propio</label>
     <div class="aci-note">Cargas de servicio. Aquí se mayoran: 1.4D y 1.2D + 1.6L, con la viva en los tramos que más daño hacen.</div></section>
+  </div>
+  <div class="pane" role="tabpanel" id="vp-cargas" aria-labelledby="vt-cargas">
   <section class="input-group"><h3 class="sec-title">Otras cargas fijas</h3>
     ${v.cargas.map((c, i) => `<fieldset class="vc-carga"><legend>Carga ${i + 1}</legend><button type="button" class="vc-x" aria-label="Quitar la carga ${i + 1}" onclick="vcQuitarCarga(${i})">✕</button>
       <div class="row2"><div class="field"><label>Tipo${vcSel(`cargas.${i}.tipo`, [['P', 'Puntual'], ['W', 'Distribuida']], c.tipo, 'Tipo')}</label></div><div class="field"><label>Tramo${vcSel(`cargas.${i}.t`, v.tramos.map((_, k) => [k, k + 1]), c.t, 'Tramo')}</label></div>
@@ -3386,9 +3401,27 @@ function vcForm() {
     <div class="field"><label>Carga puntual que recorre la viga <em>${fu}</em>${vcIn('P', 'F', v.P, 'Carga móvil', 'min="0"')}</label></div>
     <label class="chk-row"><input type="checkbox" data-c="conMovil" ${v.conMovil ? 'checked' : ''}> Contarla al elegir el armado</label>
     <div class="aci-note">Se mayora con 1.6, como carga viva, sin impacto. Quita la marca para ver dónde fallaría una viga que no se armó para ella.</div></section>
+  </div>
+  <div class="pane" role="tabpanel" id="vp-armado" aria-labelledby="vt-armado">
   <section class="input-group"><h3 class="sec-title">Varillas</h3>
-    <div class="row2"><div class="field"><label>Abajo${vcSel('dbi', ds, v.dbi, 'Varilla de abajo')}</label></div><div class="field"><label>Bastones arriba${vcSel('dbs', ds, v.dbs, 'Varilla de los bastones')}</label></div></div></section>`;
+    <div class="row2"><div class="field"><label>Abajo${vcSel('dbi', ds, v.dbi, 'Varilla de abajo')}</label></div><div class="field"><label>Bastones arriba${vcSel('dbs', ds, v.dbs, 'Varilla de los bastones')}</label></div></div>
+    <button type="button" class="vc-b" onclick="vcIrArmado()">Cambiar cantidades y separaciones</button></section>
+  </div>`;
+  vcTab(VC.tab);
 }
+// Pestañas del panel: Sección, Tramos, Cargas y Armado
+const VC_TABS = ['seccion', 'tramos', 'cargas', 'armado'];
+function vcTab(t, foco) {
+  VC.tab = t = t || 'seccion';
+  VC_TABS.forEach(x => { const b = $id('vt-' + x), on = x === t; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; $id('vp-' + x).hidden = !on; if (on && foco) b.focus(); });
+}
+VC_TABS.forEach(t => $id('vt-' + t).addEventListener('click', () => { vcTab(t); $id('vc-form').scrollTop = 0; }));
+$id('vc-tabs').addEventListener('keydown', e => {
+  const i = VC_TABS.indexOf(VC.tab), n = { ArrowRight: i + 1, ArrowLeft: i + 3, Home: 0, End: 3 }[e.key];
+  if (n !== undefined) { e.preventDefault(); vcTab(VC_TABS[n % 4], true); }
+});
+const vcTabDe = m => /cantidad|separación de los estribos/.test(m) ? 'armado' : /^(El largo del t|El t|Las cargas del t)ramo|ancho de los apoyos/.test(m) ? 'tramos' : /^La carga/.test(m) ? 'cargas' : 'seccion';
+function vcIrArmado() { const i = document.querySelector('#vc-arm input'); if (i) { i.scrollIntoView({ block: 'center' }); i.focus({ preventScroll: true }); } }
 function vcPoner(ruta, val) { const p = ruta.split('.'), u = p.pop(); p.reduce((o, k) => o[k], vcV)[u] = val; }
 function vcLeerCampo(e) {
   const el = e.target, c = el.dataset.c; if (!c) return;
@@ -3434,8 +3467,10 @@ function vcCalc() {
   const q = prLeer(), e = vcValidar(vcV, q);
   let r = null;
   if (!e.length) { r = vcDisenar(vcV, q, vcSS()); if (r.err) { e.push(r.err); r = null; } }
+  VC_TABS.forEach(t => $id('vt-' + t).classList.toggle('avisa', e.some(m => vcTabDe(m) === t)));
   VC.r = r;
-  $id('vc-res').hidden = !r;
+  const arm = !r && $id('vt-armado').classList.contains('avisa');   // deja a la vista la casilla que hay que corregir
+  $id('vc-res').hidden = !r && !arm; $id('vc-res').classList.toggle('solo-arm', arm);
   $id('vc-err').hidden = !!r; $id('vc-err').innerHTML = e.join('<br>');
   setDot(r && r.cumple ? 'ok' : 'err', r ? (r.cumple ? 'Listo' : 'No cumple') : 'Revisar datos');
   if (!r) return vcPausa();
