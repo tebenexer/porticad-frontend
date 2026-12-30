@@ -214,7 +214,32 @@ body:not(.modo-academico) .only-acad{display:none!important}
 .dc-btn .scard-lbl{text-transform:none;letter-spacing:0;font-size:12px}
 .scard-val.bajo{color:#79b8ff}
 #dc-pop{position:fixed;z-index:800;width:380px;max-width:calc(100vw - 16px);background:#161b22;border:1px solid #484f58;border-radius:10px;padding:16px 18px;box-shadow:0 14px 40px #000c;font-size:13.5px;line-height:1.55;color:#e6edf3}
-#dc-pop[hidden]{display:none}
+#dc-pop[hidden],#ab-pop[hidden]{display:none}
+#ab-pop{position:fixed;z-index:700;width:372px;max-width:calc(100vw - 16px);max-height:calc(100vh - 16px);overflow:auto;background:#161b22;border:1px solid #484f58;border-radius:10px;padding:16px;box-shadow:0 14px 40px #000c;font-size:13.5px;line-height:1.5;color:#e6edf3;outline:none}
+.ab-cab{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.ab-cab h3{margin:0;font-size:15px}
+#ab-pop button{font:600 13px var(--sans);color:#e6edf3;background:#21262d;border:1px solid #30363d;border-radius:7px;padding:7px 12px;cursor:pointer}
+#ab-pop button:hover:not(:disabled){border-color:#58a6ff}
+#ab-pop button:focus-visible{outline:2px solid #58a6ff;outline-offset:1px}
+#ab-pop button:disabled{opacity:.45;cursor:default}
+.ab-areas{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0 0}
+.ab-areas span{display:block;font-size:12px;color:#8b949e}
+.ab-areas b{font-size:19px;font-variant-numeric:tabular-nums}
+.ab-areas small{font-size:12px;color:#8b949e;font-weight:400}
+.ab-est{margin:8px 0 0;font-size:13px}.ab-est.ok{color:#3fb950}.ab-est.err{color:#ff7b72}
+.ab-cant{display:flex;align-items:center;gap:8px;margin:12px 0;padding:12px 0;border:solid #30363d;border-width:1px 0}
+.ab-cant output{min-width:26px;text-align:center;font-size:18px;font-weight:700}
+#ab-pop .ab-mm{width:36px;height:36px;padding:0;font-size:18px}
+.ab-cant .ab-sug{margin-left:auto}
+.ab-t{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.ab-t th{font-size:12px;font-weight:500;color:#8b949e;text-align:left;padding:0 6px 6px}
+.ab-t td{padding:3px 6px;border-top:1px solid #21262d}
+.ab-t td:first-child{padding-left:0}
+#ab-pop .ab-t button{width:100%;text-align:left;padding:7px 10px;white-space:nowrap}
+#ab-pop .ab-t tr.uso button{border-color:#58a6ff;background:#1f6feb33}
+.ab-t .no{color:#ff7b72;font-size:12px}.ab-t .si{color:#3fb950;font-size:12px}
+.ab-pie{margin-top:12px;font-size:12px;color:#8b949e}
+@media(max-width:900px){#ab-pop{left:8px!important;right:8px;top:auto!important;bottom:8px;width:auto;max-height:56vh}}
 .dc-cab{display:flex;align-items:center;gap:14px}
 .dc-cab .scard-val{font-size:28px}
 .dc-cab strong,.dc-cab span{display:block}
@@ -383,6 +408,7 @@ body:not(.modo-academico) .only-acad{display:none!important}
      font-size:13px;box-shadow:0 8px 24px rgba(0,0,0,0.5);z-index:2000;"></div>
 
 <div id="bar-tooltip"></div>
+<div id="ab-pop" role="dialog" aria-labelledby="ab-tit" tabindex="-1" hidden></div>
 <div id="dc-pop" role="tooltip" hidden></div>
 
 <!-- ══════════════ MODAL: REPORTE ACUMULADO DE VIGAS ══════════════ -->
@@ -968,6 +994,7 @@ function _doCalc() {
   renderDatosResumen();
   if (modo === 'practico') prDoCalc(); else acDoCalc();
   if (GUIA.abierta) { $id('g-error').hidden = true; guiaDibujo(); } else marcarTabs();
+  if (AB.kind) abRender();
 }
 function acDoCalc() {
   const p = readParams();
@@ -1190,7 +1217,7 @@ function openAciModal() {
 function closeAciModal() {
   document.getElementById('aci-modal').style.display = 'none';
 }
-document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeAciModal(); closeReportModal(); closeBarsModal(); togglePopUnidades(false); toggleAjustes(false); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeAciModal(); closeReportModal(); closeBarsModal(); togglePopUnidades(false); toggleAjustes(false); abCerrar(); } });
 
 function renderAciModalBody(r, p) {
   const eps_y = r.fy / ES;
@@ -1931,17 +1958,27 @@ function tooltipContentFor(kind) {
 function setupCanvasTooltip() {
   const cv = document.getElementById('cviz');
   const tip = document.getElementById('bar-tooltip');
-  cv.addEventListener('mousemove', e => {
+  const zonaEn = e => {
     const rect = cv.getBoundingClientRect();
     const scaleX = cv.width / CV_D / rect.width, scaleY = cv.height / CV_D / rect.height;
     const x = (e.clientX - rect.left) * scaleX, y = (e.clientY - rect.top) * scaleY;
-    const zone = hoverZones.find(z => x >= z.x && x <= z.x + z.w && y >= z.y && y <= z.y + z.h);
+    return hoverZones.find(z => x >= z.x && x <= z.x + z.w && y >= z.y && y <= z.y + z.h);
+  };
+  cv.addEventListener('click', e => {
+    const z = zonaEn(e);
+    if (!z || z.kind === 'x') return abCerrar();
+    tip.style.display = 'none';
+    if (z.kind === 'estribo') { abCerrar(); verTab('armado'); $id('pr-de').focus(); } else abAbrir(z.kind);
+  });
+  cv.addEventListener('mousemove', e => {
+    const zone = zonaEn(e);
     if (zone) {
-      tip.innerHTML = zone.html || tooltipContentFor(zone.kind);
+      const clic = zone.kind !== 'x';
+      tip.innerHTML = (zone.html || tooltipContentFor(zone.kind)) + (clic ? '<br><span class="sub">Haz clic para cambiarlo</span>' : '');
       tip.style.display = 'block';                       // visible antes de medir, para que no se salga de la pantalla
       tip.style.left = Math.max(8, Math.min(e.clientX + 16, innerWidth - tip.offsetWidth - 8)) + 'px';
       tip.style.top = (e.clientY + 16 + tip.offsetHeight > innerHeight - 8 ? Math.max(8, e.clientY - tip.offsetHeight - 16) : e.clientY + 16) + 'px';
-      cv.style.cursor = 'pointer';
+      cv.style.cursor = clic ? 'pointer' : 'default';
     } else {
       tip.style.display = 'none';
       cv.style.cursor = 'default';
@@ -2139,7 +2176,7 @@ function setModo(m) {
   try { localStorage.setItem(MODO_KEY, m); } catch (e) {}
   document.body.classList.toggle('modo-academico', m === 'academico');
   $id('sw-academico').checked = m === 'academico';
-  closeBarsModal(); closeAciModal();
+  closeBarsModal(); closeAciModal(); abCerrar();
   $id('bar-tooltip').style.display = 'none';
   lienzo(); hoverZones = [];
   prLimpiarParpadeo();
@@ -2460,15 +2497,15 @@ function prDibujar(r) {
   // Los cuatro lados del estribo; las varillas van antes y tienen prioridad donde se tocan
   const m = de / 2 + 4;
   [[sx, sy, sw, 0], [sx, sy + sh, sw, 0], [sx, sy, 0, sh], [sx + sw, sy, 0, sh]]
-    .forEach(([x, y, a, l]) => hoverZones.push({ x: x - m, y: y - m, w: a + 2 * m, h: l + 2 * m, kind: 'x', html: tE }));
+    .forEach(([x, y, a, l]) => hoverZones.push({ x: x - m, y: y - m, w: a + 2 * m, h: l + 2 * m, kind: 'estribo', html: tE }));
   hoverZones.push({ x: ox, y: oy, w, h: r.sec.c * e, kind: 'x', html: compresionTxt(r.sec.a / 10, r.sec.c / 10, r.g.b1, q.fc, r.sec.Cc / 1000) });
 
   // Etiquetas a la derecha, separadas para que no se encimen
   const E = [
-    { t: lab.comp, x: xP, y: yP, c: r.fluye ? '#8fb3d9' : '#ff7b72', html: tC },
+    { t: lab.comp, x: xP, y: yP, c: r.fluye ? '#8fb3d9' : '#ff7b72', html: tC, kind: 'comp' },
     { t: lab.en, x: ox + w + 14, y: yc, c: '#3fb950' },
-    { t: lab.est, x: sx + sw + de / 2, y: sy + sh * 0.62, c: '#4cc38a', html: tE },
-    { t: lab.tens, x: xA, y: yA, c: '#e8b06a', html: tT },
+    { t: lab.est, x: sx + sw + de / 2, y: sy + sh * 0.62, c: '#4cc38a', html: tE, kind: 'estribo' },
+    { t: lab.tens, x: xA, y: yA, c: '#e8b06a', html: tT, kind: 'tension' },
   ].sort((m, n) => m.y - n.y);
   E.forEach((l, i) => { l.ty = i ? Math.max(l.y, E[i - 1].ty + 22) : l.y; });
   for (let i = E.length - 1, max = H - 40; i >= 0; i--) { E[i].ty = Math.min(E[i].ty, max); max = E[i].ty - 22; }
@@ -2477,7 +2514,7 @@ function prDibujar(r) {
     ctx.strokeStyle = l.c; ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(l.x, l.y); ctx.lineTo(xl - 5, l.ty); ctx.stroke();
     ctx.fillStyle = l.c; ctx.font = 'bold 14px Inter,sans-serif'; ctx.textAlign = 'left'; ctx.fillText(l.t, xl, l.ty + 5);
-    if (l.html) hoverZones.push({ x: xl - 4, y: l.ty - 11, w: ctx.measureText(l.t).width + 8, h: 21, kind: 'x', html: l.html });
+    if (l.html) hoverZones.push({ x: xl - 4, y: l.ty - 11, w: ctx.measureText(l.t).width + 8, h: 21, kind: l.kind, html: l.html });
   });
 
   // Cotas
@@ -2508,6 +2545,99 @@ function prEntradaReporte() {
     ['Resistencia', `φMn = ${kNm(r.sec.phiMn)} ${U.M} · φ = ${f2(r.sec.phi)} · c = ${qL(r.sec.c / 10, 2)}`],
   ] };
 }
+
+/* ── Elegir varillas con un clic en el dibujo ── */
+const AB = { kind: null };
+// Datos de la lista, iguales para los dos modos. Áreas en cm²; n = cantidad en uso; filas[].n = cantidad sugerida
+function abDatos() {
+  const T = AB.kind === 'tension';
+  if (modo === 'practico') {
+    const r = _lastPr;
+    if (!r) return null;
+    const q = r.q, Mu = q.Mu * 1e6;
+    if (T) {
+      const auto = prDesign(Object.assign({}, q, { dbt: 0, nt: 0 }));
+      const filas = PR_TRAC[q.sys].map(c => {
+        const x = prBar(q.sys, c), e = prEval(q, x.mm, 0);
+        return e && { mm: x.mm, short: x.short, n: e.n, A: e.As / 100, falla: !e.cabeT ? 'no cabe' : !e.resiste ? 'no resiste' : !e.ductil ? 'no dúctil' : '', best: !!auto && auto.seguro && auto.dbt === x.mm };
+      }).filter(Boolean);
+      const mal = !r.cabeT ? 'No cabe en una capa: usa menos varillas o más gruesas, o aumenta b' : !r.ductil ? 'Es demasiado acero: la falla no sería dúctil'
+        : !r.minimo ? 'Queda por debajo del acero mínimo del código' : !r.resiste ? 'No resiste el momento Mu' : '';
+      return { T, filas, n: r.n, mm: r.dbt, short: prCorto(q.sys, r.dbt), col: r.As / 100, nec: r.need / 100, mal, auto: !q.dbt && !q.nt,
+        nota: !r.req.ok ? 'Con esta sección y A\'s no alcanza: es el máximo dúctil' : r.req.As < r.Asmin ? 'Manda el mínimo del código' : '' };
+    }
+    const filas = PR_COMP[q.sys].map(c => {
+      const x = prBar(q.sys, c), g = prGeom(Object.assign({}, q, { dbc: x.mm }), r.dbt, q.de), A = prArea(x.mm);
+      const a = prAsReq(g, Mu).AspReq, n = Math.max(2, isFinite(a) ? Math.ceil(a / A - 1e-6) : 2);
+      return { mm: x.mm, short: x.short, n, A: n * A / 100, falla: !isFinite(a) ? 'no aporta' : (r.avail - n * x.mm) / (n - 1) < Math.max(25, x.mm) - 1e-6 ? 'no cabe' : '' };
+    });
+    const nec = r.req.compNec ? r.req.AspReq / 100 : 0;
+    if (nec) { const ok = filas.filter(f => !f.falla); if (ok.length) ok.reduce((x, y) => (y.A < x.A ? y : x)).best = true; }
+    return { T, filas, n: q.nc, mm: q.dbc, short: prCorto(q.sys, q.dbc), col: r.g.Asp / 100, nec,
+      mal: !r.cabeC ? 'No cabe en una capa: usa menos varillas o más gruesas' : r.g.Asp / 100 < nec * 0.99999 ? 'Falta acero en compresión para este momento' : '',
+      nota: nec ? '' : 'Por resistencia no hace falta: 2 varillas de montaje' };
+  }
+  const r = _lastR, p = _lastP;
+  if (!r) return null;
+  const doble = r.needsComp && r.doubly && !r.doubly.err;
+  if (!T && !doble && !(p.hasComp && !r.needsComp)) return null;
+  const nec = T ? r.As : doble ? r.doubly.Asp : p.Asp_cm2, rec = T ? r.r_cm : p.dp_cm, sel = T ? selectedTensionBar : selectedCompBar;
+  const combos = findBarCombos(nec, r.b_cm, rec), best = bestBarCombo(combos);
+  const filas = combos.map(c => ({ mm: c.mm, short: c.short, n: c.n, A: c.As_prov, falla: c.feasible ? '' : 'no cabe', best: !!best && best.code === c.code }));
+  const cabe = !sel || (sel.avail_mm - sel.n * sel.mm) / (sel.n - 1) >= sel.sMin - 1e-6;
+  return { T, filas, n: sel ? sel.n : 0, mm: sel ? sel.mm : 0, short: sel ? sel.short : '', col: sel ? sel.As_prov : 0, nec,
+    mal: !sel ? 'Elige una varilla de la lista' : !cabe ? 'No cabe en una capa: usa menos varillas o más gruesas, o aumenta b' : sel.As_prov < nec * 0.99999 ? 'Falta acero: el área colocada es menor que la necesaria'
+      : T && sel.As_prov < r.As_min * 0.99999 ? 'Queda por debajo del acero mínimo del código' : '',
+    auto: !!sel && !!best && sel.code === best.code && sel.n === best.n, nota: r.needsComp && !doble ? 'Cálculo incompleto: revisa los avisos' : '' };
+}
+// mm = 0 → automático; n = 0 → cantidad sugerida
+function abPon(mm, n) {
+  const d = abDatos();
+  if (!d) return;
+  if (modo === 'practico') {
+    if (d.T) { $id('pr-dbt').value = mm ? String(mm) : ''; $id('pr-nt').value = n || ''; }
+    else { $id('pr-dbc').value = String(mm); $id('pr-nc').value = n || d.filas.find(f => f.mm === mm).n; }
+    clearTimeout(_deb); _doCalc();
+    return;
+  }
+  const r = _lastR, combos = findBarCombos(d.nec, r.b_cm, d.T ? r.r_cm : _lastP.dp_cm);
+  const c = mm ? combos.find(x => x.mm === mm) : bestBarCombo(combos), k = c && (n || c.n);
+  const sel = c && { ...c, n: k, As_prov: k * c.area, excess: (k * c.area / d.nec - 1) * 100, sReal: (c.avail_mm - k * c.mm) / (k - 1) };
+  if (d.T) selectedTensionBar = sel; else selectedCompBar = sel;
+  drawSection(_lastR, _lastP);
+  abRender();
+}
+function abRender() {
+  const el = $id('ab-pop'), d = abDatos();
+  if (!d) return abCerrar();
+  const foco = el.contains(document.activeElement) ? document.activeElement.dataset.f : null;
+  const f = d.filas.find(x => x.mm === d.mm), dif = d.nec > 0 && d.col ? (d.col / d.nec - 1) * 100 : null;
+  el.innerHTML = `<div class="ab-cab"><h3 id="ab-tit">${d.T ? 'As — Acero de tracción' : "A's — Acero en compresión"}</h3><button data-f="x" aria-label="Cerrar" onclick="abCerrar()">✕</button></div>
+    <div class="ab-areas"><div><span>Área necesaria</span>${d.nec > 0 ? `<b>${nA(d.nec)}</b> <small>${uDe('A')}</small>` : '<b>Ninguna</b>'}</div>
+      <div><span>Área colocada${d.n ? ` · ${d.n}${d.short}` : ''}</span><b>${d.n ? nA(d.col) : '—'}</b> <small>${uDe('A')}${dif === null ? '' : ` (${dif >= 0 ? '+' : ''}${f1(dif)} %)`}</small></div></div>
+    <p class="ab-est ${d.mal ? 'err' : 'ok'}" role="status">${d.mal ? '✗ ' + d.mal : '✓ ' + (d.T ? 'As' : "A's") + ' cumple'}</p>
+    ${d.nota ? `<p class="ab-pie" style="margin-top:4px">${d.nota}</p>` : ''}
+    ${f ? `<div class="ab-cant"><span>Cantidad</span><button class="ab-mm" data-f="-" aria-label="Quitar una varilla" ${d.n <= 2 ? 'disabled' : ''} onclick="abPon(${d.mm},${d.n - 1})">−</button><output>${d.n}</output><button class="ab-mm" data-f="+" aria-label="Añadir una varilla" ${d.n >= 30 ? 'disabled' : ''} onclick="abPon(${d.mm},${d.n + 1})">+</button>
+      ${f.n === d.n ? `<span class="ab-sug" style="color:#8b949e">Es la sugerida</span>` : `<button class="ab-sug" data-f="s" onclick="abPon(${d.mm},${f.n})">Usar sugerida: ${f.n}</button>`}</div>` : ''}
+    <table class="ab-t"><thead><tr><th>Varilla</th><th>Sugerida</th><th>Área, ${uDe('A')}</th><th></th></tr></thead><tbody>
+    ${d.filas.map(x => `<tr class="${x.mm === d.mm ? 'uso' : ''}"><td><button data-f="${x.mm}" aria-pressed="${x.mm === d.mm}" onclick="abPon(${x.mm},0)">${x.short}${x.short[0] === '#' ? ` · ${nB(x.mm)} ${uB()}` : ''}</button></td>
+      <td>${x.n}</td><td>${nA(x.A)}</td><td class="${x.falla ? 'no' : 'si'}">${x.falla || (x.best ? 'recomendada' : '')}</td></tr>`).join('')}</tbody></table>
+    ${d.auto === undefined ? '' : `<div class="ab-pie">${d.auto ? (d.mal ? 'Elegida automáticamente.' : 'Elegida automáticamente: la que cumple con menos exceso.') : '<button data-f="a" onclick="abPon(0,0)">Volver a automático</button>'}</div>`}`;
+  if (foco) { const b = [...el.querySelectorAll('[data-f]')].find(x => x.dataset.f === foco); (b && !b.disabled ? b : el).focus(); }
+}
+function abAbrir(kind) {
+  const el = $id('ab-pop'), c = $id('cviz');
+  AB.kind = kind; el.hidden = false;
+  abRender();
+  if (!AB.kind) return;
+  if (innerWidth <= 900) c.scrollIntoView({ block: 'start' });
+  const b = c.getBoundingClientRect();                       // al lado del dibujo, para ver el cambio
+  el.style.left = Math.max(8, Math.min(b.right + 8, innerWidth - el.offsetWidth - 8)) + 'px';
+  el.style.top = Math.max(8, Math.min(b.top, innerHeight - el.offsetHeight - 8)) + 'px';
+  el.focus({ preventScroll: true });
+}
+function abCerrar() { AB.kind = null; $id('ab-pop').hidden = true; }
+document.addEventListener('pointerdown', e => { if (AB.kind && !e.target.closest('#ab-pop,#cviz')) abCerrar(); });
 
 /* ── Factor demanda/capacidad (Mu/φMn) y qué implica ── */
 // Los tramos por debajo de 1 son criterio de práctica; el código solo exige Mu ≤ φMn (§9.5.1.1)
@@ -2635,7 +2765,7 @@ function guiaError(paso) {
 }
 function abrirGuia() {
   GUIA.abierta = true; GUIA.foco = document.activeElement;
-  closeBarsModal(); closeAciModal(); closeReportModal(); togglePopUnidades(false); toggleAjustes(false); prLimpiarParpadeo();
+  closeBarsModal(); closeAciModal(); closeReportModal(); togglePopUnidades(false); toggleAjustes(false); abCerrar(); prLimpiarParpadeo();
   TABS.forEach(t => $id('g-campos').appendChild($id('pane-' + t)));
   document.querySelectorAll('.topbar,.main').forEach(e => { e.inert = true; });
   $id('guia').hidden = false;
