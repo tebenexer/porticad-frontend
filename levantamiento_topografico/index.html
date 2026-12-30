@@ -253,6 +253,17 @@
   .abc-fig { width: 100%; max-height: 130px; background: var(--panel); border-radius: 8px; }
   .ref-card { background: color-mix(in srgb, var(--panel) 53%, transparent); border: 1px solid var(--borde2); border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
 
+  /* Botón ±: el teclado numérico de muchos celulares no trae el signo menos */
+  .signo { display: flex; }
+  .signo button {
+    flex: 0 0 34px; background: var(--borde2); border: 1px solid var(--borde); border-right: none; border-radius: 7px 0 0 7px;
+    color: var(--texto); font-size: 18px; font-weight: 700; cursor: pointer; touch-action: manipulation;
+  }
+  .signo button:hover { color: var(--teal); }
+  .field .signo input { border-radius: 0 7px 7px 0; min-width: 0; flex: 1; }
+  .field-3col.xyz { grid-template-columns: 1fr; } /* coordenadas largas (UTM) enteras a la vista */
+  @media (pointer: coarse) { .signo button { flex-basis: 44px; min-height: 44px; } }
+
   .tri-rows { display: flex; flex-direction: column; gap: 6px; }
   .tri-row { display: grid; grid-template-columns: minmax(0, 1fr) 118px 62px 24px; gap: 6px; align-items: center; }
   .tri-row select, .tri-row input, .tri-pie input {
@@ -413,10 +424,10 @@
 
       <!-- Modo: ORIGEN -->
       <div id="grpOrigen" class="grp" style="display:none;">
-        <div class="field-3col">
-          <div class="field"><label for="oX">X</label><input type="number" id="oX" value="0" step="any"></div>
-          <div class="field"><label for="oY">Y</label><input type="number" id="oY" value="0" step="any"></div>
-          <div class="field"><label for="oZ">Z</label><input type="number" id="oZ" value="0" step="any"></div>
+        <div class="field-3col xyz">
+          <div class="field"><label for="oX">X</label><span class="signo"><button type="button" data-signo="oX" aria-label="Cambiar el signo" title="Cambiar entre positivo y negativo">±</button><input type="text" inputmode="decimal" id="oX" value="0" autocomplete="off"></span></div>
+          <div class="field"><label for="oY">Y</label><span class="signo"><button type="button" data-signo="oY" aria-label="Cambiar el signo" title="Cambiar entre positivo y negativo">±</button><input type="text" inputmode="decimal" id="oY" value="0" autocomplete="off"></span></div>
+          <div class="field"><label for="oZ">Z</label><span class="signo"><button type="button" data-signo="oZ" aria-label="Cambiar el signo" title="Cambiar entre positivo y negativo">±</button><input type="text" inputmode="decimal" id="oZ" value="0" autocomplete="off"></span></div>
         </div>
         <div class="hint">Para un punto fijo o de coordenadas ya conocidas (por ejemplo, con GPS). Si conoces las de tus primeras estaciones, cárgalas así y toda la red queda orientada a coordenadas reales.</div>
       </div>
@@ -442,7 +453,7 @@
         </div>
         <div class="field-2col">
           <div class="field"><label id="bDistLabel" for="bDist">Distancia horizontal <em>(m)</em></label><input type="number" id="bDist" min="0" step="any"></div>
-          <div class="field" id="bDhWrap"><label for="bDh">Desnivel Δh <em>(m, + sube)</em></label><input type="number" id="bDh" value="0" step="any"></div>
+          <div class="field" id="bDhWrap"><label for="bDh">Desnivel Δh <em>(m, + sube)</em></label><span class="signo"><button type="button" data-signo="bDh" aria-label="Cambiar el signo" title="Cambiar entre positivo y negativo">±</button><input type="text" inputmode="decimal" id="bDh" value="0" autocomplete="off"></span></div>
         </div>
         <div class="hint">El punto se coloca justo sobre el eje elegido, desde la referencia.</div>
       </div>
@@ -457,7 +468,7 @@
           </div>
           <div class="field-2col">
             <div class="field"><label id="iDistALabel" for="iDistA">Distancia a A <em>(m)</em></label><input type="number" id="iDistA" min="0" step="any"></div>
-            <div class="field"><label for="iDh">Desnivel desde A <em>(m, + sube)</em></label><input type="number" id="iDh" value="0" step="any"></div>
+            <div class="field"><label for="iDh">Desnivel desde A <em>(m, + sube)</em></label><span class="signo"><button type="button" data-signo="iDh" aria-label="Cambiar el signo" title="Cambiar entre positivo y negativo">±</button><input type="text" inputmode="decimal" id="iDh" value="0" autocomplete="off"></span></div>
           </div>
         </div>
         <div class="ref-card">
@@ -468,7 +479,7 @@
           </div>
           <div class="field-2col">
             <div class="field"><label id="iDistBLabel" for="iDistB">Distancia a B <em>(m)</em></label><input type="number" id="iDistB" min="0" step="any"></div>
-            <div class="field"><label id="iDh2Label" for="iDh2">Desnivel desde B <em>(opcional)</em></label><input type="number" id="iDh2" step="any"></div>
+            <div class="field"><label id="iDh2Label" for="iDh2">Desnivel desde B <em>(opcional)</em></label><span class="signo"><button type="button" data-signo="iDh2" aria-label="Cambiar el signo" title="Cambiar entre positivo y negativo">±</button><input type="text" inputmode="decimal" id="iDh2" autocomplete="off"></span></div>
           </div>
         </div>
         <div id="candidatesWrap" class="candidate-cards"></div>
@@ -1151,18 +1162,20 @@ function submitForm() {
 
   if (mode === 'origen') {
     entry.origin = {
-      x: parseFloat(document.getElementById('oX').value) || 0,
-      y: parseFloat(document.getElementById('oY').value) || 0,
-      z: parseFloat(document.getElementById('oZ').value) || 0,
+      x: numSigno('oX'),
+      y: numSigno('oY'),
+      z: numSigno('oZ'),
     };
+    if (Object.values(entry.origin).some(isNaN)) { showMsg('Hay una coordenada que no es un número.'); return; }
   } else if (mode === 'base') {
     const refId = parseInt(document.getElementById('bRef').value, 10);
     const dist = parseFloat(document.getElementById('bDist').value);
     const distType = document.getElementById('bTipo').value;
     const dir = document.getElementById('bDir').value, vert = dir[1] === 'z';
-    const dh = vert ? 0 : parseFloat(document.getElementById('bDh').value) || 0;
+    const dh = vert ? 0 : numSigno('bDh');
     if (!refId) { showMsg('Elige una estación de referencia.'); return; }
     if (!(dist > 0)) { showMsg('Escribe una distancia mayor a 0.'); return; }
+    if (isNaN(dh)) { showMsg('El desnivel no es un número.'); return; }
     if (!vert && distType === 'inclinada' && !(dist > Math.abs(dh))) { showMsg('El desnivel no puede ser mayor o igual que la distancia inclinada.'); return; }
     entry.base = { refId, dist, distType, dh, dir };
   } else if (mode === 'tri') {
@@ -1208,8 +1221,13 @@ const MAX_REFS = 8;
 
 // Acepta coma o punto decimal. NaN si no es un número.
 function num(v) {
-  const t = String(v).trim().replace(',', '.');
+  const t = String(v).trim().replace(',', '.').replace(/^[−–]/, '-');
   return /^[+-]?(\d+\.?\d*|\.\d+)$/.test(t) ? parseFloat(t) : NaN;
+}
+// Campos que admiten negativos: vacío = 0, NaN si no es un número
+function numSigno(id) {
+  const t = document.getElementById(id).value.trim();
+  return t === '' ? 0 : num(t);
 }
 function mm(v, signo) { return (signo && v > 0.0005 ? '+' : '') + fmt(v * 1000 + 0, Math.abs(v) < 0.00995 ? 1 : 0); }
 
@@ -1429,6 +1447,20 @@ function enfocarPrimero() {
   else triEnfocar(0);
 }
 
+// Botón ±: cambia el signo; con el campo en 0 o vacío deja el menos puesto para seguir escribiendo.
+document.querySelectorAll('[data-signo]').forEach(b => {
+  const el = document.getElementById(b.dataset.signo);
+  b.addEventListener('pointerdown', e => e.preventDefault()); // no cierra el teclado del celular
+  b.addEventListener('click', () => {
+    const t = el.value.trim();
+    el.value = /^[-−–]/.test(t) ? t.slice(1) : '-' + (/^\+?0?$/.test(t) ? '' : t.replace(/^\+/, ''));
+    el.focus();
+    el.setSelectionRange(el.value.length, el.value.length);
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  el.addEventListener('focus', () => { if (el.value === '0') el.select(); });
+});
+
 function interEnVivo() {
   const listo = ['iDistA', 'iDistB'].every(id => document.getElementById(id).value !== '');
   if (listo) calcularIntersecciones();
@@ -1466,13 +1498,19 @@ function calcularIntersecciones(forceSide) {
   const distB = parseFloat(document.getElementById('iDistB').value);
   const distTypeA = document.getElementById('iTipoA').value;
   const distTypeB = document.getElementById('iTipoB').value;
-  const dh = parseFloat(document.getElementById('iDh').value) || 0;
-  const dh2raw = document.getElementById('iDh2').value;
-  const dh2 = dh2raw === '' ? null : parseFloat(dh2raw);
+  const dh = numSigno('iDh');
+  const dh2raw = document.getElementById('iDh2').value.trim();
+  const dh2 = dh2raw === '' ? null : numSigno('iDh2');
 
   const wrap = document.getElementById('candidatesWrap');
   wrap.innerHTML = '';
 
+  if (isNaN(dh) || Number.isNaN(dh2)) {
+    pendingCandidates = null;
+    // Con solo el signo todavía se está escribiendo: no es un error
+    if (!['iDh', 'iDh2'].some(id => /^[+\-−]$/.test(document.getElementById(id).value.trim()))) showMsg('El desnivel no es un número.');
+    return;
+  }
   if (!refAId || !refBId) { showMsg('Elige las dos estaciones de referencia.'); return; }
   if (refAId === refBId) { showMsg('Referencia A y B deben ser distintas.'); return; }
   if (!(distA > 0) || !(distB > 0)) { showMsg('Escribe ambas distancias, mayores a 0.'); return; }
