@@ -264,6 +264,18 @@ body.vc-on .vc{display:grid;grid-template-columns:350px 1fr;flex:1;min-height:0}
 @media(max-width:900px){body.vc-on .vc{display:block}#vc-form{border:0}.vc-main{padding:16px}.vc-sim{top:0;padding:8px 10px}#vc-lec{gap:6px 14px}#vc-lec .scard{min-width:88px}}
 #dc-pop{position:fixed;z-index:800;width:380px;max-width:calc(100vw - 16px);background:var(--k-panel);border:1px solid var(--k-borde2);border-radius:10px;padding:16px 18px;box-shadow:0 14px 40px var(--k-sombra);font-size:13.5px;line-height:1.55;color:var(--k-tx)}
 #dc-pop[hidden],#ab-pop[hidden]{display:none}
+#vs-pop{position:fixed;z-index:600;width:372px;max-width:calc(100vw - 16px);max-height:calc(100vh - 16px);overflow:auto;background:var(--k-panel);border:1px solid var(--k-borde2);border-radius:10px;padding:14px 16px;box-shadow:0 14px 40px var(--k-sombra);font-size:13px;color:var(--k-tx)}
+#vs-pop[hidden]{display:none}#vs-pop:focus{outline:none}
+#vs-pop h3{font-size:15px;margin:0}
+.vs-top{display:flex;justify-content:space-between;align-items:center}
+#vs-pop input[type=range]{width:100%;margin:8px 0 4px;accent-color:var(--k-azul)}
+#vs-pop svg{display:block;width:100%;font-family:Inter,sans-serif}
+#vs-pop table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;margin-top:6px}
+#vs-pop th{color:var(--k-tx3);font-weight:500;text-align:left}#vs-pop th,#vs-pop td{padding:5px 8px 5px 0;border-top:1px solid var(--k-linea)}
+#vs-pop thead th{border:0}#vs-pop p{color:var(--k-tx3);font-size:12px;margin-top:8px;line-height:1.5}
+#vs-pop .no{color:var(--k-rojo2);font-weight:600}#vs-pop .si{color:var(--k-verde);font-weight:600}
+#vs-bot{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}#vs-bot .vc-b{font-size:12px;padding:7px 10px}
+@media(max-width:900px){#vs-pop{left:8px!important;right:8px;top:auto!important;bottom:8px;width:auto;max-height:62vh}}
 #ab-pop{position:fixed;z-index:700;width:372px;max-width:calc(100vw - 16px);max-height:calc(100vh - 16px);overflow:auto;background:var(--k-panel);border:1px solid var(--k-borde2);border-radius:10px;padding:16px;box-shadow:0 14px 40px var(--k-sombra);font-size:13.5px;line-height:1.5;color:var(--k-tx);outline:none}
 .ab-cab{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .ab-cab h3{margin:0;font-size:15px}
@@ -471,6 +483,7 @@ body.vc-on .vc{display:grid;grid-template-columns:350px 1fr;flex:1;min-height:0}
      font-size:13px;box-shadow:0 8px 24px rgba(0,0,0,0.5);z-index:2000;"></div>
 
 <div id="bar-tooltip"></div>
+<div id="vs-pop" role="dialog" aria-labelledby="vs-tit" tabindex="-1" hidden></div>
 <div id="ab-pop" role="dialog" aria-labelledby="ab-tit" tabindex="-1" hidden></div>
 <div id="dc-pop" role="tooltip" hidden></div>
 
@@ -574,6 +587,7 @@ body.vc-on .vc{display:grid;grid-template-columns:350px 1fr;flex:1;min-height:0}
         <label class="chk-row"><input type="checkbox" id="vc-viva" checked> Con la carga viva fija</label>
         <div id="vc-lec"></div>
       </div>
+      <p style="margin:12px 0 0">Pasa el puntero por la viga para ver su sección en ese punto; haz clic para dejarla abierta.</p>
       <div id="vc-dib"></div>
       <div id="vc-arm"></div>
       <div id="vc-tab"></div>
@@ -3415,7 +3429,7 @@ function vcAbrir() {
 }
 function vcCerrar(tab) {
   if (!VC.abierta) return;
-  VC.abierta = false; VC.pt = null; vcPausa();
+  VC.abierta = false; VC.pt = null; vcPausa(); vsCerrar();
   document.body.classList.remove('vc-on');
   $id('btn-viga').setAttribute('aria-pressed', 'false');
   $id('bar-tooltip').style.display = 'none';
@@ -3534,7 +3548,7 @@ function vcCalc() {
   $id('vc-res').hidden = !r && !arm; $id('vc-res').classList.toggle('solo-arm', arm);
   $id('vc-err').hidden = !!r; $id('vc-err').innerHTML = e.join('<br>');
   setDot(r && r.cumple ? 'ok' : 'err', r ? (r.cumple ? 'Listo' : 'No cumple') : 'Revisar datos');
-  if (!r) return vcPausa();
+  if (!r) { vsCerrar(); return vcPausa(); }
   try { localStorage.setItem(VC_KEY, JSON.stringify(vcV)); } catch (x) {}
   VC.X = Math.min(VC.X || r.m.LT / 4, r.m.LT);
   VC.F = vcFijas(r, VC.viva);
@@ -3613,8 +3627,8 @@ function vcDibujar(ancho) {
     return `<path d="${ga}${gb}" fill="none" stroke="${c}" stroke-width="${f(Math.max(2.5, db / 6))}"/><path d="M${f(px(a))} ${y}H${f(px(b))}" stroke="transparent" stroke-width="13" fill="none"${k ? ` data-f="${k}"` : ''} data-t="${tt}"/>`; };
   const tb = (n, db, a, b) => `${n}${co(db)}, de ${vcX(a)} a ${vcX(b)}`;
   s += ba(0, m.LT, yT + 11, q.dbc, '#274b73', '', 1, 'Corridas arriba: ' + tb(q.nc, q.dbc, 0, m.LT)) + ba(0, m.LT, yB - 11, r.inf.db, '#7a3f0c', '', -1, 'Corridas abajo: ' + tb(r.inf.cor, r.inf.db, 0, m.LT));
-  r.segS.forEach(g => { s += ba(g.x0, g.x1, yT + 21, r.sup.db, '#2f6db0', `arm.sup.${g.js[0]}`, 1, 'Bastón: ' + tb(g.n, r.sup.db, g.x0, g.x1) + '. Haz clic para cambiarlo'); const c = (px(g.x0) + px(g.x1)) / 2; s += T(Math.min(Math.max(c, x0 + 40), x1 - 45), yT - 8, `${g.n}${co(r.sup.db)} · ${vcX(g.x1 - g.x0)}`); });
-  r.segI.forEach(g => { s += ba(g.x0, g.x1, yB - 21, r.inf.db, '#c2660f', `arm.inf.${g.t}`, -1, 'Refuerzo: ' + tb(g.n, r.inf.db, g.x0, g.x1) + '. Haz clic para cambiarlo'); s += T((px(g.x0) + px(g.x1)) / 2, yB + 18, `+${g.n}${co(r.inf.db)} · ${vcX(g.x1 - g.x0)}`); });
+  r.segS.forEach(g => { s += ba(g.x0, g.x1, yT + 21, r.sup.db, '#2f6db0', `arm.sup.${g.js[0]}`, 1, 'Bastón: ' + tb(g.n, r.sup.db, g.x0, g.x1)); const c = (px(g.x0) + px(g.x1)) / 2; s += T(Math.min(Math.max(c, x0 + 40), x1 - 45), yT - 8, `${g.n}${co(r.sup.db)} · ${vcX(g.x1 - g.x0)}`); });
+  r.segI.forEach(g => { s += ba(g.x0, g.x1, yB - 21, r.inf.db, '#c2660f', `arm.inf.${g.t}`, -1, 'Refuerzo: ' + tb(g.n, r.inf.db, g.x0, g.x1)); s += T((px(g.x0) + px(g.x1)) / 2, yB + 18, `+${g.n}${co(r.inf.db)} · ${vcX(g.x1 - g.x0)}`); });
   s += T(x1, yT - 26, `Arriba corridas ${q.nc}${co(q.dbc)} · abajo corridas ${r.inf.cor}${co(r.inf.db)}`, 'class="m" text-anchor="end" style="text-anchor:end"');
   // Tramos que fallan, sobre la viga
   const malos = (k, c) => { const o = []; env.xs.forEach((l, t) => { let a = null; l.forEach((x, i) => { const mal = x >= env.xi[t] - 1e-9 && x <= env.xd[t] + 1e-9 && eVer[t][i][k] > C[t][i][c] * 1.00001 && eVer[t][i][k] > 1e-3; if (mal && a === null) a = x; if (a !== null && (!mal || i === l.length - 1)) { o.push([m.X[t] + a, m.X[t] + (mal ? x : l[i - 1])]); a = null; } }); }); return o; };
@@ -3641,7 +3655,7 @@ function vcDibujar(ancho) {
   s += `<path d="M${rec.map(([X, u]) => `${f(px(X))} ${f(pu(u))}`).join('L')}" fill="none" stroke="${VC_COL.mov}" stroke-width="2"/>`;
   m.X.forEach(X => { s += T(px(X), yU + 18, vcN('l', X), 'class="m"'); });
   s += T(x1, yU + 36, 'x, ' + vcU.l().u, 'class="e"');
-  $id('vc-dib').innerHTML = `<svg id="vc-svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Viga con sus cargas, varillas, estribos y diagramas de momento y cortante. Los valores están en las tablas de abajo.">${s}<g id="vc-din" pointer-events="none"></g><g id="vc-cur" pointer-events="none"></g></svg>`;
+  $id('vc-dib').innerHTML = `<svg id="vc-svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Viga con sus cargas, varillas, estribos y diagramas de momento y cortante. Los valores están en las tablas de abajo.">${s}<g id="vc-din" pointer-events="none"></g><g id="vc-cur" pointer-events="none"></g><g id="vc-corte" pointer-events="none"></g></svg>`;
   Object.assign(VC, { px, x0, x1, yL, yT, yB, yR, yM, yV, yU, hM, hV, eM, eV, pu, yDef: rec.reduce((o, [X], i) => (i % 4 ? o : Math.max(o, ...vcDeformada(r, VC.F, X, v.P).flat().map(Math.abs))), 1e-9) });
   const ra = $id('vc-pos'); ra.max = 1000;
 }
@@ -3667,7 +3681,7 @@ function vcMover(X) {
   if (P > 0) s += `<line x1="${f(cx)}" x2="${f(cx)}" y1="${yL}" y2="${yU}" stroke="${VC_COL.mov}" stroke-dasharray="2 4"/><path d="M${f(cx)} ${f(yb - 3)}l-7 -13h14z" fill="${VC_COL.mov}"/><circle cx="${f(cx)}" cy="${f(yb - 28)}" r="12" fill="${VC_COL.mov}" stroke="var(--k-fondo)" stroke-width="2"/><text x="${f(cx)}" y="${f(yb - 24)}" style="fill:#fff" font-weight="700">P</text><circle cx="${f(cx)}" cy="${f(pu(e.uso))}" r="5" fill="${e.uso > 1.00001 ? 'var(--k-rojo2)' : VC_COL.mov}" stroke="var(--k-fondo)" stroke-width="2"/>`;
   [[e.uM, 'flexión'], [e.uV, 'cortante']].forEach(([u, n]) => { if (u.uso > 1.00001) s += `<line x1="${f(px(u.x))}" x2="${f(px(u.x))}" y1="${yT - 3}" y2="${yB + 3}" stroke="#d03b3b" stroke-width="4"/><g transform="translate(${f(Math.min(Math.max(px(u.x), VC.x0 + 45), VC.x1 - 50))} ${n === 'flexión' ? yT + 34 : yT + 54})"><rect x="-49" y="-11" width="98" height="16" rx="4" fill="#d03b3b"/><text y="1" style="fill:#fff" font-weight="700">✗ ${n}</text></g>`; });
   $id('vc-din').innerHTML = s;
-  vcPuntero();
+  vcPuntero(); vsPinta();
   const pos = $id('vc-pos'); pos.value = X / m.LT * 1000; pos.setAttribute('aria-valuetext', vcX(X));
   const t = vcTramoDe(m, X), u = (o, n) => `<div class="scard"><span class="scard-lbl">${n}</span><span class="scard-val" style="color:${o.uso > 1.00001 ? 'var(--k-rojo2)' : 'var(--k-verde)'}">${o.uso > 1.00001 ? '✗' : '✓'} ${vcPct(o.uso)}</span><span class="scard-unit">a ${vcX(o.x)}</span></div>`;
   $id('vc-lec').innerHTML = `<div class="scard"><span class="scard-lbl">Carga en</span><span class="scard-val">${vcX(X)}</span><span class="scard-unit">tramo ${t + 1}</span></div><div class="scard"><span class="scard-lbl">Mayor flecha</span><span class="scard-val">${vcFl(d.y)}</span><span class="scard-unit">a ${vcX(d.X)}</span></div>${u(e.uM, 'Uso a flexión')}${u(e.uV, 'Uso a cortante')}` +
@@ -3698,11 +3712,11 @@ function vcPuntero() {
   const r = VC.r, svg = $id('vc-svg'), tip = $id('bar-tooltip'), c = VC.pt, cur = $id('vc-cur'); if (!r || !svg || !c || !VC.Y) return;
   const b = svg.getBoundingClientRect(), x = c.x - b.left, X = (x - VC.x0) / (VC.x1 - VC.x0) * r.m.LT;
   if (X < -1e-9 || X > r.m.LT + 1e-9) { tip.style.display = 'none'; cur.innerHTML = ''; return; }
-  const t = vcTramoDe(r.m, X), xl = X - r.m.X[t], l = r.env.xs[t], i = l.reduce((k, z, j) => (Math.abs(z - xl) < Math.abs(l[k] - xl) ? j : k), 0), p = r.eVer[t][i], k = r.C[t][i], fl = vcYen(r, VC.Y, X), yd = VC.yL - fl / VC.yDef * 20;
-  const S = vcResolver(r.m, [{ t: vcTramoDe(r.m, VC.X), a: VC.X - r.m.X[vcTramoDe(r.m, VC.X)], P: 1.6 * r.v.P }]), e = vcEval(S, t, xl), g = vcEval(VC.F.r, t, xl), M = e[0] + g[0], V = e[1] + g[1];
+  const t = vcTramoDe(r.m, X), xl = X - r.m.X[t], l = r.env.xs[t], i = l.reduce((k, z, j) => (Math.abs(z - xl) < Math.abs(l[k] - xl) ? j : k), 0), p = r.eVer[t][i], k = r.C[t][i], fl = vcYen(r, VC.Y, X), yv = c.y - b.top, enViga = yv >= VC.yT - 6 && yv <= VC.yB + 16, yd = VC.yL - fl / VC.yDef * 20;
+  const [M, V] = vcAqui(r, X);
   const li = (col, a, b) => `<br><i style="display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px;background:${col}"></i>${a}: ${b}`;
   tip.innerHTML = `${c.bar ? c.bar + '<br>' : ''}<b>a ${vcX(X)}, tramo ${t + 1}</b>` + li('#e5e7eb', 'Deformación', `<b class="gr">${vcFl(fl)}</b>`) +
-    (c.bar ? '' : li(VC_COL.mom, 'Momento aquí', qM(M)) + `<br><span class="sub">pide +${nM(p.Mp)} / −${nM(p.Mn)}, aguanta +${nM(k.p)} / −${nM(k.n)}</span>` + li(VC_COL.cor, 'Cortante aquí', vcFz(V)) + `<br><span class="sub">pide ${vcFz(p.V)}, aguanta ${vcFz(k.v)}</span>`);
+    (enViga ? li(VC_COL.mom, 'Momento aquí', qM(M)) + li(VC_COL.cor, 'Cortante aquí', vcFz(V)) + vcSecSvg(vcSecEn(r, X), M, true) : li(VC_COL.mom, 'Momento aquí', qM(M)) + `<br><span class="sub">pide +${nM(p.Mp)} / −${nM(p.Mn)}, aguanta +${nM(k.p)} / −${nM(k.n)}</span>` + li(VC_COL.cor, 'Cortante aquí', vcFz(V)) + `<br><span class="sub">pide ${vcFz(p.V)}, aguanta ${vcFz(k.v)}</span>`);
   cur.innerHTML = `<line x1="${x}" x2="${x}" y1="${VC.yL}" y2="${VC.yU}" stroke="var(--k-tx3)"/><circle cx="${x}" cy="${yd}" r="5" fill="var(--k-tx)" stroke="var(--k-fondo)" stroke-width="2"/>`;
   tip.style.display = 'block';
   tip.style.left = Math.max(8, c.x + 14 + tip.offsetWidth > innerWidth - 8 ? c.x - tip.offsetWidth - 14 : c.x + 14) + 'px';
@@ -3710,7 +3724,98 @@ function vcPuntero() {
 }
 ['pointermove', 'pointerdown'].forEach(n => $id('vc-dib').addEventListener(n, e => { VC.pt = { x: e.clientX, y: e.clientY, bar: e.target.dataset && e.target.dataset.t }; vcPuntero(); }));
 $id('vc-dib').addEventListener('pointerleave', () => { VC.pt = null; $id('bar-tooltip').style.display = 'none'; const c = $id('vc-cur'); if (c) c.innerHTML = ''; });
-$id('vc-dib').addEventListener('click', e => { const k = e.target.dataset && e.target.dataset.f; if (!k) return; const i = document.querySelector(`#vc-arm [data-c="${k}"]`); if (i) { VC.pt = null; $id('bar-tooltip').style.display = 'none'; i.scrollIntoView({ block: 'center' }); i.focus(); i.select(); } });
+$id('vc-dib').addEventListener('click', e => {
+  const r = VC.r, svg = $id('vc-svg'); if (!r || !svg) return;
+  const X = (e.clientX - svg.getBoundingClientRect().left - VC.x0) / (VC.x1 - VC.x0) * r.m.LT;
+  if (X < -0.02 * r.m.LT || X > 1.02 * r.m.LT) return;
+  VC.pt = null; $id('bar-tooltip').style.display = 'none'; $id('vc-cur').innerHTML = '';
+  vsAbrir(Math.min(r.m.LT, Math.max(0, X)), e.clientX, e.clientY);
+});
+
+/* ── Sección de la viga en cualquier punto ── */
+// Momento y cortante mayorados en X con la carga móvil donde está ahora
+function vcAqui(r, X) {
+  const t = vcTramoDe(r.m, X), x = X - r.m.X[t], t0 = vcTramoDe(r.m, VC.X), S = vcResolver(r.m, [{ t: t0, a: VC.X - r.m.X[t0], P: 1.6 * r.v.P }]), e = vcEval(S, t, x), g = vcEval(VC.F.r, t, x);
+  return [e[0] + g[0], e[1] + g[1]];
+}
+// Lo que hay en la sección: varillas corridas y añadidas, y cuánto llevan ancladas estas últimas
+function vcSecEn(r, X) {
+  const t = vcTramoDe(r.m, X), x = X - r.m.X[t], z = r.est[t], LT = r.m.LT, l = r.env.xs[t], i = l.reduce((k, y, j) => (Math.abs(y - x) < Math.abs(l[k] - x) ? j : k), 0);
+  const en = (seg, ld) => { const g = seg.filter(q => X >= q.x0 - 1e-9 && X <= q.x1 + 1e-9);
+    return { n: g.reduce((o, q) => o + q.n, 0), anc: g.length ? Math.min(...g.map(q => Math.min(1, q.x0 <= 1e-6 ? 1 : (X - q.x0) / ld, q.x1 >= LT - 1e-6 ? 1 : (q.x1 - X) / ld))) : 1 }; };
+  const zona = x < z.xl ? 'l' : x > z.xr ? 'r' : 'c';
+  return { X, t, x, sup: en(r.segS, r.ldS), inf: en(r.segI, r.ldI), s: zona === 'l' ? z.sl : zona === 'r' ? z.sr : z.sc, zona, pide: r.eVer[t][i], cap: r.cap(t, x), libre: x < r.env.xi[t] - 1e-9 || x > r.env.xd[t] + 1e-9 };
+}
+function vcSecSvg(c, M, mini) {
+  const r = VC.r, q = r.q, W = mini ? 210 : 340, H = mini ? 168 : 232, e = Math.min((mini ? 118 : 178) / q.h, (mini ? 110 : 150) / q.b), w = q.b * e, h = q.h * e, x = mini ? (W - w) / 2 : 40 + (150 - w) / 2, y = mini ? 24 : 16, f = n => n.toFixed(1), co = mm => prCorto(q.sys, mm);
+  const tinta = mini ? '#e5e7eb' : 'var(--k-tx)', tn = 11.5, T = (a, b, t, o = '') => `<text x="${f(a)}" y="${f(b)}" font-size="${tn}" fill="${tinta}" ${o}>${t}</text>`;
+  const de = q.de / 10 * e, rec = q.rec * e;
+  let s = `<rect x="${f(x)}" y="${f(y)}" width="${f(w)}" height="${f(h)}" fill="#b0afa6" stroke="#6b7280"/>`;
+  // Lado comprimido con el momento de ahora, hasta el eje neutro
+  const abajo = M < 0, p = abajo ? r.sup : r.inf, As = abajo ? q.nc * prArea(q.dbc) + c.sup.n * p.a : (r.inf.cor + c.inf.n) * p.a;
+  if (Math.abs(M) > 0.05) { const cn = Math.min(q.h, prSolve(p.g, As).c / 10) * e; s += `<rect x="${f(x)}" y="${f(abajo ? y + h - cn : y)}" width="${f(w)}" height="${f(cn)}" fill="#1f6feb" fill-opacity=".34"/>`; }
+  s += `<rect x="${f(x + rec + de / 2)}" y="${f(y + rec + de / 2)}" width="${f(w - 2 * rec - de)}" height="${f(h - 2 * rec - de)}" rx="${f(3 * de)}" fill="none" stroke="#1f7a4d" stroke-width="${f(Math.max(2, de))}"/>`;
+  // Una capa: las corridas en las esquinas y repartidas; las añadidas, en los huecos
+  const capa = (nc, dc, na, da, dir, c1, c2) => {
+    const n = nc + na, fijas = new Set(Array.from({ length: nc }, (_, k) => Math.round(k * (n - 1) / Math.max(1, nc - 1)))), rE = dc / 20 * e, a = x + rec + de + rE, z = x + w - rec - de - rE;
+    for (let k = 0; k < n; k++) { const co = fijas.has(k), R = (co ? dc : da) / 20 * e; s += `<circle cx="${f(n > 1 ? a + (z - a) * k / (n - 1) : (a + z) / 2)}" cy="${f(dir > 0 ? y + rec + de + R : y + h - rec - de - R)}" r="${f(Math.max(2.4, R))}" fill="${co ? c1 : c2}" stroke="#111827" stroke-width=".8"/>`; }
+  };
+  capa(q.nc, q.dbc, c.sup.n, r.sup.db, 1, '#274b73', '#2f6db0'); capa(r.inf.cor, r.inf.db, c.inf.n, r.inf.db, -1, '#7a3f0c', '#c2660f');
+  const tS = `${q.nc}${co(q.dbc)}${c.sup.n ? ` + ${c.sup.n}${co(r.sup.db)}` : ''}`, tI = r.inf.cor + c.inf.n + co(r.inf.db);
+  if (mini) s += T(W / 2, 15, tS, 'text-anchor="middle" font-weight="600"') + T(W / 2, y + h + 17, `${tI} · estribo ${co(q.de)} @ ${qLc(c.s)}`, 'text-anchor="middle" font-weight="600"');
+  else {
+    const L = x + w, ra = (yy, t, u, col) => `<path d="M${f(L - rec - de)} ${f(yy)}H${f(L + 12)}" stroke="${tinta}" stroke-width=".8"/><rect x="${f(L + 16)}" y="${f(yy - 5)}" width="9" height="9" rx="2" fill="${col}"/>` + T(L + 30, yy + 4, t, 'font-weight="600"') + (u ? T(L + 30, yy + 19, u) : '');
+    s += ra(y + rec + de + 4, tS, c.sup.n ? `${c.sup.n} son bastones` : 'corridas', c.sup.n ? '#2f6db0' : '#274b73') + ra(y + h / 2, `${co(q.de)} @ ${qLc(c.s)}`, 'estribo', '#1f7a4d') + ra(y + h - rec - de - 4, tI, c.inf.n ? `${c.inf.n} de refuerzo` : 'corridas', c.inf.n ? '#c2660f' : '#7a3f0c');
+    s += T(x + w / 2, y + h + 18, 'b = ' + qLc(q.b), 'text-anchor="middle"') + `<text transform="translate(${f(x - 10)} ${f(y + h / 2)}) rotate(-90)" font-size="${tn}" fill="${tinta}" text-anchor="middle">h = ${qLc(q.h)}</text>`;
+  }
+  return `<svg viewBox="0 0 ${W} ${H}"${mini ? ` width="${W}" height="${H}" style="display:block;margin:6px auto 0;font-family:Inter,sans-serif"` : ''} role="img" aria-label="Sección a ${vcX(c.X)}: arriba ${tS}, abajo ${tI}, estribo ${co(q.de)} cada ${qLc(c.s)}">${s}</svg>`;
+}
+function vsAbrir(X, px, py) {
+  const el = $id('vs-pop'), nuevo = el.hidden;
+  VC.corte = X;
+  if (nuevo) {
+    el.innerHTML = `<div class="vs-top"><h3 id="vs-tit"></h3><button type="button" class="vc-x" aria-label="Cerrar la sección" onclick="vsCerrar(true)">✕</button></div><input type="range" id="vs-pos" min="0" max="1000" step="1" aria-label="Punto de la viga"><div id="vs-dat"></div><div id="vs-bot"></div>`;
+    $id('vs-pos').addEventListener('input', e => { VC.corte = e.target.value / 1000 * VC.r.m.LT; vsPinta(); });
+    el.hidden = false;
+  }
+  vsPinta();
+  if (px !== undefined) {                                          // al lado del punto, sin taparlo
+    const w = el.offsetWidth, h = el.offsetHeight, iz = px + 28 + w <= innerWidth - 8 ? px + 28 : px - 28 - w;
+    el.style.left = Math.max(8, iz) + 'px'; el.style.top = Math.max(8, Math.min(py - 60, innerHeight - h - 8)) + 'px';
+  }
+  if (nuevo) el.focus({ preventScroll: true });
+}
+function vsCerrar(foco) {
+  if ($id('vs-pop').hidden) return;
+  VC.corte = null; $id('vs-pop').hidden = true;
+  const g = $id('vc-corte'); if (g) g.innerHTML = '';
+  if (foco) $id('vc-tit').focus({ preventScroll: true });
+}
+function vsPinta() {
+  const r = VC.r; if (VC.corte === null || VC.corte === undefined || !r) return;
+  const X = VC.corte = Math.min(VC.corte, r.m.LT), c = vcSecEn(r, X), [M, V] = vcAqui(r, X), m = r.m, x = VC.px(X).toFixed(1), usa = (d, k) => (k > 0 ? d / k : d > 1e-3 ? 99 : 0);
+  $id('vs-tit').textContent = `Sección a ${vcX(X)}, tramo ${c.t + 1}`;
+  const po = $id('vs-pos'); if (document.activeElement !== po) po.value = X / m.LT * 1000; po.setAttribute('aria-valuetext', vcX(X));
+  const fila = (n, d, k, q) => { const u = usa(d, k), no = u > 1.00001 && !c.libre; return `<tr><th scope="row">${n}</th><td>${q(d)}</td><td>${q(k)}</td><td class="${c.libre ? '' : no ? 'no' : 'si'}">${c.libre ? '—' : (no ? '✗ ' : '✓ ') + vcPct(u)}</td></tr>`; };
+  const nota = [];
+  if (c.libre) nota.push('Este punto queda dentro del apoyo: la comprobación se hace en su cara.');
+  if (c.sup.n && c.sup.anc < 0.999) nota.push(`Los bastones están cerca de su extremo: aquí trabajan al ${Math.round(Math.max(0, c.sup.anc) * 100)} %.`);
+  if (c.inf.n && c.inf.anc < 0.999) nota.push(`El refuerzo de abajo está cerca de su extremo: aquí trabaja al ${Math.round(Math.max(0, c.inf.anc) * 100)} %.`);
+  $id('vs-dat').innerHTML = vcSecSvg(c, M) + `<table><thead><tr><th></th><th>Pide</th><th>Aguanta</th><th>Uso</th></tr></thead><tbody>${fila('Momento +', c.pide.Mp, c.cap.p, qM)}${fila('Momento −', c.pide.Mn, c.cap.n, qM)}${fila('Cortante', c.pide.V, c.cap.v, vcFz)}</tbody></table>
+    <p>Con la carga donde está ahora: momento ${qM(M)}, cortante ${vcFz(V)}, deformación ${vcFl(vcYen(r, VC.Y, X))}.${Math.abs(M) > 0.05 ? ` En azul, el lado comprimido (${M < 0 ? 'abajo' : 'arriba'}).` : ''}${nota.length ? '<br>' + nota.join('<br>') : ''}</p>`;
+  // Botones a las casillas del armado de este punto
+  const j = X - m.X[c.t] < m.X[c.t + 1] - X ? c.t : c.t + 1, bt = [['Cambiar abajo', `arm.inf.${c.t}`], [`Cambiar arriba en ${vcLetra(j)}`, `arm.sup.${j}`], ['Cambiar estribos', `arm.${c.zona === 'c' ? 'cen' : 'ext'}.${c.t}`]].filter(b => document.querySelector(`#vc-arm [data-c="${b[1]}"]`));
+  const h = bt.map(b => `<button type="button" class="vc-b" onclick="vcIrCampo('${b[1]}')">${b[0]}</button>`).join('');
+  if ($id('vs-bot').dataset.h !== h) { $id('vs-bot').innerHTML = h; $id('vs-bot').dataset.h = h; }
+  // Marca del corte sobre la viga
+  $id('vc-corte').innerHTML = `<path d="M${x} ${VC.yT - 6}V${VC.yB + 6}" stroke="var(--k-fondo)" stroke-width="5"/><path d="M${x} ${VC.yT - 6}V${VC.yB + 6}" stroke="var(--k-azul)" stroke-width="2.5"/><path d="M${x} ${VC.yT - 6}l-6 -9h12z" fill="var(--k-azul)"/>`;
+}
+function vcIrCampo(k) {
+  const i = document.querySelector(`#vc-arm [data-c="${k}"]`); if (!i) return;
+  if (innerWidth <= 900) vsCerrar();
+  i.scrollIntoView({ block: 'center' }); i.focus({ preventScroll: true }); i.select();
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape') vsCerrar(true); });
 
 mostrarTema();
 prLlenarBarras();
