@@ -7,7 +7,9 @@
 <link rel="icon" href="/favicon.png" type="image/png" />
 <link rel="shortcut icon" href="/favicon.png" />
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet"></noscript>
 <script>(function(){var t=null;try{t=localStorage.getItem('porticad-theme');}catch(e){}document.documentElement.setAttribute('data-theme',t==='light'?'light':'dark');})();</script>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
@@ -190,7 +192,7 @@ body:not(.modo-academico) .only-acad{display:none!important}
 .modo-switch input:focus-visible + i{outline:2px solid var(--k-azul);outline-offset:2px}
 .field.cambiar input,.field.cambiar select{border-color:var(--k-rojo)}
 .field.cambiar label,.cambiar-hint{color:var(--k-rojo2)}
-.field.primero input,.field.primero select{animation:parpadeoRojo 1s ease-in-out infinite}
+.field.primero input,.field.primero select{animation:parpadeoRojo 1s steps(6) infinite}
 .cambiar-hint{font-size:12px;font-weight:700}
 @keyframes parpadeoRojo{0%,100%{background:var(--k-panel);box-shadow:0 0 0 0 #f8514900}50%{background:var(--k-parpadeo);box-shadow:0 0 0 4px #f8514966}}
 .yield-badge.bad{background:#da363322;color:var(--k-rojo2);border-color:#da363380}
@@ -227,7 +229,7 @@ body.vc-on .vc{display:grid;grid-template-columns:350px 1fr;flex:1;min-height:0}
 #vc-form h3{margin:0}
 #vc-form .field label{display:flex;flex-wrap:wrap;gap:5px}
 #vc-form .field input,#vc-form .field select{flex:1 0 100%;min-width:0}
-.vc-main{overflow-y:auto;padding:16px 20px 32px;min-width:0}
+.vc-main{overflow-y:auto;scrollbar-gutter:stable;padding:16px 20px 32px;min-width:0}
 .vc-main h2{font-size:18px;margin:0 0 12px;outline:none}
 .vc-main h3{font-size:14px;margin:22px 0 4px}
 .vc-main p{font-size:13px;color:var(--k-tx3);margin:0 0 8px}
@@ -1870,6 +1872,10 @@ function mostrarTema() {
   document.getElementById('sw-tema').checked = o;
   document.getElementById('tema-tx').textContent = o ? 'Modo oscuro' : 'Modo claro';
 }
+function redibujar() {                                             // mismo resultado, sin volver a calcular
+  if (VC.abierta) { if (VC.r) { vcDibujar(); vcMover(VC.X); } return; }
+  if (modo === 'practico') { if (_lastPr) prDibujar(_lastPr); } else if (_lastR) drawSection(_lastR, _lastP);
+}
 function setTema(t) {
   tema = t;
   try { localStorage.setItem(TEMA_KEY, t); } catch (e) {}
@@ -2170,22 +2176,26 @@ function prGeom(q, dbt, de) {
   return { b, h, d: h - rec - de - dbt / 2, dp: rec + de + q.dbc / 2, Asp: q.nc * prArea(q.dbc),
            fc: q.fc, fy: q.fy, b1: beta1(q.fc), epsy: q.fy / ES };
 }
-// Evalúa la viga con un diámetro de tracción concreto. nFix = 0 → cantidad automática
-function prEval(q, dbt, nFix) {
+// Evalúa la viga con un diámetro de tracción concreto. nFix = 0 → cantidad automática.
+// tope (solo al buscar sugerencias): descarta sin resolver la sección lo que no cabe, no resiste o lleva más acero que tope
+function prEval(q, dbt, nFix, tope) {
   const g = prGeom(q, dbt, q.de);
   if (g.d <= g.dp + 10) return null;
   const Mu = q.Mu * 1e6;
   const req = prAsReq(g, Mu);
+  if (tope && !req.ok) return null;
   const Asmin = Math.max(0.25 * Math.sqrt(q.fc), 1.4) / q.fy * g.b * g.d;   // §9.6.1.2
   const area = prArea(dbt);
   const need = Math.max(req.As, Asmin);
   const n = nFix || Math.max(2, req.ok ? Math.ceil(need / area - 1e-6) : Math.floor(need / area));
   const As = n * area;
-  const sec = prSolve(g, As);
+  if (tope && As >= tope) return null;
   const avail = g.b - 2 * (q.rec * 10 + q.de);
   const sMinT = Math.max(25, dbt), sMinC = Math.max(25, q.dbc);             // §25.2.1
   const sT = n > 1 ? (avail - n * dbt) / (n - 1) : avail;
   const sC = q.nc > 1 ? (avail - q.nc * q.dbc) / (q.nc - 1) : avail;
+  if (tope && (sT < sMinT - 1e-6 || sC < sMinC - 1e-6 || As < Asmin * 0.99999)) return null;
+  const sec = prSolve(g, As);
   const r = { q, g, req, Asmin, need, dbt, n, As, sec, avail, sMinT, sMinC, sT, sC };
   r.cabeT = sT >= sMinT - 1e-6;
   r.cabeC = sC >= sMinC - 1e-6;
@@ -2248,31 +2258,36 @@ function prCosto(q, cambio) {
   return c;
 }
 function prSugerir(q, meta) {
-  const V = prValores(q, meta), K = Object.keys(V);
-  const prueba = cambio => {
+  const V = prValores(q, meta), K = Object.keys(V), vars = PR_TRAC[q.sys].map(c => prBar(q.sys, c).mm);
+  const sirve = cambio => {
     const q2 = Object.assign({}, q, cambio);
     if ((cambio.h || cambio.b) && q2.h < q2.b) return null;
-    const r = prDesign(q2);
-    if (!r || !r.seguro || (meta === 'fluye' && !r.fluye)) return null;
-    return { cambio, r, costo: prCosto(q, cambio) };
+    let r = null;                                                 // el mismo que elegiría prDesign: el que cumple con menos acero
+    (q2.dbt ? [q2.dbt] : vars).forEach(mm => { const x = prEval(q2, mm, q2.nt, r ? r.As : Infinity); if (x && x.seguro) r = x; });
+    return r && (meta !== 'fluye' || r.fluye) ? r : null;
   };
-  const mejores = lista => {                                  // la mejor opción por cada conjunto de datos
-    const m = {};
-    lista.filter(Boolean).forEach(o => { const k = Object.keys(o.cambio).join(); if (!m[k] || o.costo < m[k].costo) m[k] = o; });
-    return Object.values(m).sort((x, y) => x.costo - y.costo).slice(0, 3);
+  // La opción más barata de cada conjunto de datos, 3 como mucho: se prueban en orden de costo y se para al completarlas
+  const mejores = cambios => {
+    const m = {}, l = cambios.map(cambio => ({ cambio, costo: prCosto(q, cambio) })).sort((x, y) => x.costo - y.costo), sal = [];
+    for (const o of l) {
+      const k = Object.keys(o.cambio).join(); if (m[k]) continue;
+      o.r = sirve(o.cambio); if (!o.r) continue;
+      m[k] = 1; if (sal.push(o) === 3) break;
+    }
+    return sal;
   };
-  let l = [];
-  K.forEach(k => V[k].forEach(v => l.push(prueba({ [k]: v }))));
-  if (l.some(Boolean)) return mejores(l);
+  let l = [], res;
+  K.forEach(k => V[k].forEach(v => l.push({ [k]: v })));
+  if ((res = mejores(l)).length) return res;
   l = [];
-  K.forEach((k, i) => K.slice(i + 1).forEach(j => V[k].forEach(v => V[j].forEach(w => l.push(prueba({ [k]: v, [j]: w }))))));
-  if (l.some(Boolean)) return mejores(l);
+  K.forEach((k, i) => K.slice(i + 1).forEach(j => V[k].forEach(v => V[j].forEach(w => l.push({ [k]: v, [j]: w })))));
+  if ((res = mejores(l)).length) return res;
   l = [];
   const fys = [0].concat(V.fy), fcs = [0].concat(V.fc);
   V.h.forEach(h => V.b.forEach(b => fcs.forEach(fc => fys.forEach(fy => {
     if (!fc && !fy) return;
     const c = { h, b }; if (fc) c.fc = fc; if (fy) c.fy = fy;
-    l.push(prueba(c));
+    l.push(c);
   }))));
   return mejores(l);
 }
@@ -3049,7 +3064,15 @@ function vcEnvolvente(m, v, q) {
   xs.forEach((l, t) => l.forEach(x => [x - E, x + E].forEach(a => {
     if (a < 0 || a > m.Ls[t]) return;
     const r = vcResolver(m, [{ t, a, P: 1 }]);
-    junta(eP, curva(r)); r.R.forEach((y, j) => { Rp[j][0] = Math.max(Rp[j][0], y); Rp[j][1] = Math.min(Rp[j][1], y); });
+    for (let k = 0; k < m.n; k++) {                                // lo mismo que vcEval con una sola carga de 1
+      const f0 = r.f[k][0], f1 = r.f[k][1], lk = xs[k], ek = eP[k];
+      for (let i = 0; i < lk.length; i++) {
+        const y = lk[i], o = ek[i]; let V = f0, M = -f1 + f0 * y;
+        if (k === t && y > a) { V -= 1; M -= y - a; }
+        if (M > o[0]) o[0] = M; if (M < o[1]) o[1] = M; if (V > o[2]) o[2] = V; if (V < o[3]) o[3] = V;
+      }
+    }
+    r.R.forEach((y, j) => { Rp[j][0] = Math.max(Rp[j][0], y); Rp[j][1] = Math.min(Rp[j][1], y); });
   })));
   // Mu en la cara del apoyo (§9.4.2.1); Vu a d de la cara si no hay carga concentrada en medio (§9.4.3.2)
   const caras = m.Ls.map((L, t) => {
@@ -3292,14 +3315,14 @@ function vcFijas(r, viva) {
 }
 const vcPor = (c, k) => (c.w === undefined ? { ...c, P: c.P * k } : { ...c, w: c.w * k });
 function vcTramoDe(m, X) { let t = 0; while (t < m.n - 1 && X > m.X[t + 1]) t++; return t; }
-function vcEstado(r, F, X, P) {
+function vcEstado(r, F, X, P, solo) {                            // solo: sin los puntos de las curvas
   const { m, env, C } = r, t0 = vcTramoDe(m, X), a = Math.min(m.Ls[t0], Math.max(0, X - m.X[t0])), S = vcResolver(m, [{ t: t0, a, P: 1.6 * P }]);
   const pts = [], R = S.R.map((y, j) => y + F.r.R[j]);
   let uM = { uso: 0, x: 0 }, uV = { uso: 0, x: 0 };
   env.xs.forEach((l, t) => {
     const pon = (x, i) => {
       const e = vcEval(S, t, x), f = i >= 0 ? F.ar[t][i] : vcEval(F.r, t, x), M = e[0] + f[0], V = e[1] + f[1], c = i >= 0 ? C[t][i] : r.cap(t, x);
-      pts.push({ t, x: m.X[t] + x, M, V });
+      if (!solo) pts.push({ t, x: m.X[t] + x, M, V });
       if (x < env.xi[t] - 1e-9 || x > env.xd[t] + 1e-9) return;
       const cf = M >= 0 ? c.p : c.n, u = Math.abs(M) < 1e-3 ? 0 : cf > 0 ? Math.abs(M) / cf : 99;
       if (u > uM.uso) uM = { uso: u, x: m.X[t] + x, M };
@@ -3437,7 +3460,7 @@ function vcLeerCampo(e) {
     else if (c === 'c') vcV.c = (x || 0) / 100;
     else vcPoner(c, c.startsWith('arm.') ? (x === null || !(x >= 0) ? null : x) : x === null ? (/\.(L|a|b)$/.test(c) ? NaN : 0) : x);
   }
-  clearTimeout(_deb); _deb = setTimeout(vcCalc, el.type === 'number' ? 120 : 0);
+  clearTimeout(_deb); _deb = setTimeout(vcCalc, el.type === 'number' ? 60 : 0);
 }
 const vcOtra = () => { vcV.arm = vcArm0(); vcForm(); vcCalc(); };
 function vcMas() { const t = vcV.tramos, l = vcV.der === 'libre' && t.length > 1 ? t.length - 1 : t.length, b = t[l - 1]; t.splice(l, 0, { ...b }); vcV.cargas.forEach(c => { if (c.t >= l) c.t++; }); vcOtra(); }
@@ -3464,6 +3487,7 @@ function vcValidar(v, q) {
 }
 function vcCalc() {
   if (!VC.abierta) return;
+  const ancho = $id('vc-dib').clientWidth;                         // se lee antes de cambiar la página, para no recolocarla dos veces
   const q = prLeer(), e = vcValidar(vcV, q);
   let r = null;
   if (!e.length) { r = vcDisenar(vcV, q, vcSS()); if (r.err) { e.push(r.err); r = null; } }
@@ -3477,7 +3501,7 @@ function vcCalc() {
   try { localStorage.setItem(VC_KEY, JSON.stringify(vcV)); } catch (x) {}
   VC.X = Math.min(VC.X || r.m.LT / 4, r.m.LT);
   VC.F = vcFijas(r, VC.viva);
-  vcResumen(); vcTablas(); vcDibujar(); vcMover(VC.X);
+  vcResumen(); vcTablas(); vcDibujar(ancho); vcMover(VC.X);
 }
 
 const VC_QUE = { 'M+': 'flexión (tracción abajo)', 'M−': 'flexión (tracción arriba)', V: 'cortante' };
@@ -3518,9 +3542,9 @@ function vcTablas() {
 
 // Momento, cortante y reacciones: los mismos colores que el análisis de PortiCAD 2D
 const VC_COL = { mom: 'var(--k-mom)', cor: 'var(--k-cor)', rea: 'var(--k-rea)', cap: 'var(--k-cap)', mov: 'var(--k-mov)' };
-function vcDibujar() {
+function vcDibujar(ancho) {
   const r = VC.r, { m, env, eVer, C, est } = r, v = r.v, q = r.q, co = mm => prCorto(q.sys, mm);
-  const W = Math.max(660, $id('vc-dib').clientWidth), x0 = 62, x1 = W - 22, px = x => x0 + x / m.LT * (x1 - x0), f = n => n.toFixed(1);
+  const W = Math.max(660, ancho || $id('vc-dib').clientWidth), x0 = 62, x1 = W - 22, px = x => x0 + x / m.LT * (x1 - x0), f = n => n.toFixed(1);
   const T = (x, y, t, o = '') => `<text x="${f(x)}" y="${f(y)}" ${o}>${t}</text>`, Li = (a, b, c, d, o) => `<line x1="${f(a)}" y1="${f(b)}" x2="${f(c)}" y2="${f(d)}" ${o}/>`;
   const yL = 112, yT = 208, yB = 286, yR = yB + 64, yE = 412, yM = 548, hM = 78, yV = 750, hV = 70, yU = 932, hU = 66, H = 976;
   let s = '<defs><marker id="vcf" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--k-tx2)"/></marker><pattern id="vch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#d03b3b55"/><path d="M0 0V6" stroke="var(--k-rojo2)" stroke-width="2"/></pattern></defs>';
@@ -3574,14 +3598,14 @@ function vcDibujar() {
   s += area((t, i) => eVer[t][i].Mp, (t, i) => -eVer[t][i].Mn, yM, eM, VC_COL.mom) + linea((t, i) => C[t][i].p, yM, eM) + linea((t, i) => -C[t][i].n, yM, eM);
   s += ley(yV - hV - 18, `Cortante, ${uDe('F')}`, VC_COL.cor) + eje(yV, hV, vcN('F', hV / eV, 0)) + area((t, i) => -eVer[t][i].Vp, (t, i) => eVer[t][i].Vn, yV, eV, VC_COL.cor) + linea((t, i) => C[t][i].v, yV, eV) + linea((t, i) => -C[t][i].v, yV, eV);
   // Uso máximo según dónde está la carga
-  const rec = []; for (let i = 0; i <= 120; i++) { const X = m.LT * i / 120, e = vcEstado(r, VC.F, X, v.P); rec.push([X, e.uso]); }
+  const rec = []; for (let i = 0; i <= 120; i++) { const X = m.LT * i / 120, e = vcEstado(r, VC.F, X, v.P, true); rec.push([X, e.uso]); }
   const uT = Math.min(3, Math.max(1.2, ...rec.map(p => p[1]))), pu = u => yU - Math.min(u, uT) / uT * hU;
   s += T(12, yU - hU - 14, 'Uso máximo de la viga según dónde está la carga', 'class="h"') + Li(x0, yU, x1, yU, 'stroke="var(--k-borde2)"') + Li(x0, pu(1), x1, pu(1), 'stroke="var(--k-rojo2)" stroke-dasharray="4 3"') + T(x0 - 8, pu(1) + 4, 'límite 1', 'class="e"') + T(x0 - 8, yU + 4, '0', 'class="e"');
   s += `<path d="M${rec.map(([X, u]) => `${f(px(X))} ${f(pu(u))}`).join('L')}" fill="none" stroke="${VC_COL.mov}" stroke-width="2"/>`;
   m.X.forEach(X => { s += T(px(X), yU + 18, vcN('l', X), 'class="m"'); });
   s += T(x1, yU + 36, 'x, ' + vcU.l().u, 'class="e"');
   $id('vc-dib').innerHTML = `<svg id="vc-svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Viga con sus cargas, varillas, estribos y diagramas de momento y cortante. Los valores están en las tablas de abajo.">${s}<g id="vc-din" pointer-events="none"></g><g id="vc-cur" pointer-events="none"></g></svg>`;
-  Object.assign(VC, { px, x0, x1, yL, yT, yB, yR, yM, yV, yU, hM, hV, eM, eV, pu, yDef: rec.reduce((o, [X]) => Math.max(o, ...vcDeformada(r, VC.F, X, v.P).flat().map(Math.abs)), 1e-9) });
+  Object.assign(VC, { px, x0, x1, yL, yT, yB, yR, yM, yV, yU, hM, hV, eM, eV, pu, yDef: rec.reduce((o, [X], i) => (i % 4 ? o : Math.max(o, ...vcDeformada(r, VC.F, X, v.P).flat().map(Math.abs))), 1e-9) });
   const ra = $id('vc-pos'); ra.max = 1000;
 }
 function vcMover(X) {
@@ -3654,7 +3678,14 @@ $id('vc-dib').addEventListener('click', e => { const k = e.target.dataset && e.t
 mostrarTema();
 prLlenarBarras();
 aplicarUnidades();
-window.addEventListener('resize', recalc);
+// Al cambiar el tamaño o llegar la letra Inter solo se redibuja. En móvil, esconder la barra del navegador no cuenta
+let _anW = innerWidth, _anH = innerHeight, _rd = 0;
+window.addEventListener('resize', () => {
+  if (innerWidth === _anW && (innerHeight === _anH || innerWidth <= 900)) return;
+  _anW = innerWidth; _anH = innerHeight;
+  clearTimeout(_rd); _rd = setTimeout(redibujar, 80);
+});
+if (document.fonts) document.fonts.addEventListener('loadingdone', () => { clearTimeout(_rd); _rd = setTimeout(redibujar, 30); });
 onCompChange();
 setupCanvasTooltip();
 setModo(modo);
