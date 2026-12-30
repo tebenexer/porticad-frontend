@@ -261,10 +261,22 @@ body:not(.modo-academico) .only-acad{display:none!important}
 @media(max-width:1500px){.topbar{padding:0 12px;gap:6px}.topbar .badge,#btn-unidades span{display:none}.topbar>button{margin-left:2px!important}}
 .u-wrap{position:relative}
 .u-wrap + .modo-switch{margin-left:14px}
-#btn-unidades{background:#21262d;border:1px solid #30363d;color:#e6edf3;font:600 12px var(--sans);padding:6px 10px;border-radius:7px;cursor:pointer;white-space:nowrap}
+#btn-unidades,#btn-ajustes{background:#21262d;border:1px solid #30363d;color:#e6edf3;font:600 12px var(--sans);padding:6px 10px;border-radius:7px;cursor:pointer;white-space:nowrap}
 #btn-unidades span{color:#8b949e;font-weight:500}
-#u-pop{position:absolute;right:0;top:calc(100% + 8px);width:340px;max-width:calc(100vw - 24px);background:#161b22;border:1px solid #30363d;border-radius:10px;padding:16px;box-shadow:0 12px 36px #000a;z-index:200}
-#u-pop[hidden]{display:none}
+#u-pop,#aj-pop{position:absolute;right:0;top:calc(100% + 8px);width:340px;max-width:calc(100vw - 24px);background:#161b22;border:1px solid #30363d;border-radius:10px;padding:16px;box-shadow:0 12px 36px #000a;z-index:200}
+#u-pop[hidden],#aj-pop[hidden]{display:none}
+.u-wrap + .u-wrap{margin-left:8px}
+#btn-ajustes{display:flex;align-items:center;gap:6px}#btn-ajustes b{font-weight:600}
+@media(min-width:901px) and (max-width:1500px){#btn-ajustes b{display:none}}
+#aj-pop h3{margin:0 0 10px;font-size:13.5px;color:#e6edf3}
+.tex-op{display:grid;gap:8px}
+.tex-op label{display:flex;align-items:center;gap:12px;background:#0d1117;border:1px solid #30363d;border-radius:8px;padding:8px;cursor:pointer;color:#e6edf3;font-size:13.5px;font-weight:600}
+.tex-op label:hover{border-color:#58a6ff}
+.tex-op label:has(input:checked){border-color:#58a6ff;background:#1f6feb22}
+.tex-op label:has(input:focus-visible){outline:2px solid #58a6ff;outline-offset:2px}
+.tex-op input{position:absolute;opacity:0;pointer-events:none}
+.tex-op canvas{width:84px;height:52px;border-radius:5px;flex:none}
+.tex-op small{display:block;font-size:12px;font-weight:400;color:#8b949e;line-height:1.4}
 .unidades{display:flex;flex-direction:column;gap:14px}
 .u-sis{display:grid;gap:8px}
 .u-sis button{display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;background:#0d1117;border:1px solid #30363d;color:#e6edf3;font:600 13.5px var(--sans);padding:10px 12px;border-radius:8px;cursor:pointer}
@@ -299,7 +311,7 @@ body:not(.modo-academico) .only-acad{display:none!important}
   .g-lado svg{max-height:190px}.g-pasos li{font-size:0}.g-pasos li.on{font-size:12px;flex:3}
   .g-pie{flex-wrap:wrap}.g-pie .chk-row{width:100%}.g-pie button{flex:1}
 }
-@media(max-width:900px){.panel-pie{position:static}.tb-der{margin-left:0;flex-wrap:wrap;row-gap:8px}.main,.results-body{grid-template-columns:minmax(0,1fr)!important}#btn-unidades span{display:inline}#u-pop{right:auto;left:0}}
+@media(max-width:900px){.panel-pie{position:static}.tb-der{margin-left:0;flex-wrap:wrap;row-gap:8px}.main,.results-body{grid-template-columns:minmax(0,1fr)!important}#btn-unidades span{display:inline}#u-pop,#aj-pop{right:auto;left:0}.tb-der{position:relative}.u-wrap{position:static}}
 @media(prefers-reduced-motion:reduce){.tabs button.primero::after{animation:none}}
 
 @media(max-width:900px){
@@ -350,6 +362,10 @@ body:not(.modo-academico) .only-acad{display:none!important}
   <div class="u-wrap">
     <button type="button" id="btn-unidades" aria-expanded="false" aria-controls="u-pop" onclick="togglePopUnidades()">Unidades <span id="u-actual"></span></button>
     <div class="unidades" id="u-pop" role="group" aria-label="Unidades" hidden></div>
+  </div>
+  <div class="u-wrap">
+    <button type="button" id="btn-ajustes" aria-expanded="false" aria-controls="aj-pop" aria-label="Ajustes" title="Ajustes: textura del hormigón" onclick="toggleAjustes()"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg><b>Ajustes</b></button>
+    <div id="aj-pop" role="group" aria-labelledby="aj-tit" hidden><h3 id="aj-tit">Textura del hormigón</h3><div class="tex-op" id="tex-op"></div></div>
   </div>
   <label class="modo-switch" title="Modo académico: cálculo clásico con recubrimiento al centro de la varilla, sin estribo">
     <input type="checkbox" id="sw-academico" role="switch" onchange="setModo(this.checked?'academico':'practico')"><i></i>Modo académico
@@ -847,7 +863,17 @@ function togglePopUnidades(ver) {
   p.hidden = ver === undefined ? !p.hidden : !ver;
   document.getElementById('btn-unidades').setAttribute('aria-expanded', String(!p.hidden));
 }
-document.addEventListener('pointerdown', e => { if (!e.target.closest('.u-wrap')) togglePopUnidades(false); });
+function toggleAjustes(ver) {
+  const p = document.getElementById('aj-pop');
+  p.hidden = ver === undefined ? !p.hidden : !ver;
+  document.getElementById('btn-ajustes').setAttribute('aria-expanded', String(!p.hidden));
+  if (!p.hidden) texMenu();
+}
+document.addEventListener('pointerdown', e => {
+  const w = e.target.closest('.u-wrap');
+  if (!w || !w.querySelector('#u-pop')) togglePopUnidades(false);
+  if (!w || !w.querySelector('#aj-pop')) toggleAjustes(false);
+});
 
 /* ════════════════════════════════════════════════════════
    COMBINACIÓN DE BARRAS — catálogo y verificación de
@@ -1164,7 +1190,7 @@ function openAciModal() {
 function closeAciModal() {
   document.getElementById('aci-modal').style.display = 'none';
 }
-document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeAciModal(); closeReportModal(); closeBarsModal(); togglePopUnidades(false); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeAciModal(); closeReportModal(); closeBarsModal(); togglePopUnidades(false); toggleAjustes(false); } });
 
 function renderAciModalBody(r, p) {
   const eps_y = r.fy / ES;
@@ -1284,7 +1310,7 @@ function addToReport() {
     const ni = document.getElementById('i-nombre');
     const nombre = ni.value.trim() || `Viga ${reportList.length + 1}`;
     reportList.push({ id: Date.now() + '-' + Math.random().toString(36).slice(2), name: nombre,
-      timestamp: new Date().toLocaleString('es'), img: document.getElementById('cviz').toDataURL('image/png'), ...prEntradaReporte() });
+      timestamp: new Date().toLocaleString('es'), img: imgReporte(), ...prEntradaReporte() });
     saveReportList();
     showToast(`✓ "${nombre}" agregada al reporte (${reportList.length} en total)`);
     ni.value = '';
@@ -1305,7 +1331,7 @@ function addToReport() {
     As: r.As, a: r.a, c: r.c, phi_Mmax: r.phi_Mmax, As_min: r.As_min, As_max: r.As_max,
     doubly: r.doubly,
     cumple,
-    img: document.getElementById('cviz').toDataURL('image/png'),
+    img: imgReporte(),
   };
   reportList.push(entry);
   saveReportList();
@@ -1560,9 +1586,155 @@ function clearCompSelection() { selectedCompBar = null; renderBarsModal(); drawS
 /* ════════════════════════════════════════════════════════
    CANVAS — SECCIÓN Y REFUERZO (estilo fusiónVigaFlexiónDibujo)
 ════════════════════════════════════════════════════════ */
-function seededRng(seed) {
-  let s = seed | 0;
-  return () => { s = (s * 1664525 + 1013904223) & 0xffffffff; return (s >>> 0) / 0xffffffff; };
+// Lienzo al doble de resolución; se dibuja en medidas lógicas (420 o 540 × 560)
+const CV_D = 2;
+function lienzo() {
+  const cv = document.getElementById('cviz'), W = modo === 'academico' ? 420 : 540, H = 560, ctx = cv.getContext('2d');
+  if (cv.width !== W * CV_D || cv.height !== H * CV_D) { cv.width = W * CV_D; cv.height = H * CV_D; cv.style.width = W + 'px'; }
+  ctx.setTransform(CV_D, 0, 0, CV_D, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+  return { ctx, W, H };
+}
+// Imagen para el reporte: JPEG con fondo, para que quepan varias en localStorage
+function imgReporte() {
+  const cv = document.getElementById('cviz'), c = document.createElement('canvas'), x = c.getContext('2d');
+  c.width = cv.width * 0.75; c.height = cv.height * 0.75;
+  x.fillStyle = '#0d1117'; x.fillRect(0, 0, c.width, c.height);
+  x.drawImage(cv, 0, 0, c.width, c.height);
+  return c.toDataURL('image/jpeg', 0.88);
+}
+
+/* ── Texturas del hormigón. Cada una recibe (ctx, ancho, alto en px, px por mm, azar) ── */
+function texAzar(s) {
+  return () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+}
+// Fondo con manchas suaves y grano fino
+function texGrano(x, W, H, k, base, R, manchas, fino) {
+  const G = 64, v = Float32Array.from({ length: G * G }, R), s = t => t * t * (3 - 2 * t);
+  const q = (m, n) => v[(n & 63) * G + (m & 63)];
+  const n = (a, b) => { const i = Math.floor(a), j = Math.floor(b), f = s(a - i), g = s(b - j); return (q(i, j) * (1 - f) + q(i + 1, j) * f) * (1 - g) + (q(i, j + 1) * (1 - f) + q(i + 1, j + 1) * f) * g; };
+  const im = x.createImageData(W, H), d = im.data;
+  for (let j = 0, p = 0; j < H; j++) for (let i = 0; i < W; i++, p += 4) {
+    const X = i / k, Y = j / k;
+    const z = (n(X / 70, Y / 70) * 0.55 + n(X / 24 + 9, Y / 24) * 0.3 + n(X / 8, Y / 8 + 5) * 0.15 - 0.5) * manchas + (R() - 0.5) * fino;
+    d[p] = base[0] + z; d[p + 1] = base[1] + z; d[p + 2] = base[2] + z * 0.95; d[p + 3] = 255;
+  }
+  x.putImageData(im, 0, 0);
+}
+// Reparte círculos sin que se toquen; tandas = [radio mm, intentos por cada 1500 cm²]
+function texReparte(w, h, tandas, sep, R, pon) {
+  const C = 24, M = new Map(), key = (i, j) => i * 4096 + j;
+  tandas.forEach(([r0, n]) => {
+    for (let t = Math.round(n * w * h / 150000); t > 0; t--) {
+      const r = r0 * (0.85 + R() * 0.3), a = R() * (w + 8) - 4, b = R() * (h + 8) - 4, i = Math.floor(a / C) + 1, j = Math.floor(b / C) + 1;
+      let ok = true;
+      for (let u = i - 1; ok && u <= i + 1; u++) for (let v = j - 1; ok && v <= j + 1; v++) {
+        for (const c of M.get(key(u, v)) || []) if ((c[0] - a) ** 2 + (c[1] - b) ** 2 < (c[2] + r + sep) ** 2) { ok = false; break; }
+      }
+      if (!ok) continue;
+      if (!M.has(key(i, j))) M.set(key(i, j), []);
+      M.get(key(i, j)).push([a, b, r]); pon(a, b, r);
+    }
+  });
+}
+function texPiedra(x, cx, cy, r, R) {
+  const n = 7 + Math.floor(R() * 4), el = 0.68 + R() * 0.32, g = R() * 6.28, P = [];
+  for (let i = 0; i < n; i++) {
+    const a = (i + (R() - 0.5) * 0.55) / n * 6.283, q = r * (0.84 + R() * 0.16), u = Math.cos(a) * q, v = Math.sin(a) * q * el;
+    P.push([cx + u * Math.cos(g) - v * Math.sin(g), cy + u * Math.sin(g) + v * Math.cos(g)]);
+  }
+  const m = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+  x.beginPath();
+  P.forEach((p, i) => { const s = m(P[(i + n - 1) % n], p, 0.72); x[i ? 'lineTo' : 'moveTo'](...s); x.quadraticCurveTo(...p, ...m(p, P[(i + 1) % n], 0.28)); });
+  x.closePath();
+}
+const TEXTURAS = {
+  corte: { n: 'Corte real', d: 'Piedra triturada y mortero', f(x, W, H, k, R) {
+    texGrano(x, W, H, k, [171, 167, 158], R, 16, 26);
+    const C = [[139, 140, 140], [122, 125, 128], [158, 156, 150], [176, 170, 158], [150, 138, 122], [104, 108, 113], [190, 187, 180], [134, 128, 120]];
+    texReparte(W / k, H / k, [[9.5, 70], [7.5, 130], [5.5, 320], [3.8, 700], [2.4, 1500], [1.4, 2400]], 0.5, R, (a, b, r) => {
+      const c = C[Math.floor(R() * C.length)], v = (R() - 0.5) * 18, col = q => `rgb(${c.map(z => Math.round(z + v + q)).join()})`;
+      texPiedra(x, a * k, b * k, r * k, R);
+      x.fillStyle = col(0); x.fill(); x.strokeStyle = 'rgba(60,58,54,0.35)'; x.lineWidth = 0.28 * k; x.stroke();
+      if (r <= 2) return;
+      x.save(); x.clip(); x.globalAlpha = 0.4;                          // vetas de la piedra
+      for (let i = 0; i < r * 7; i++) { x.fillStyle = col((R() - 0.5) * 44); x.beginPath(); x.ellipse((a + (R() - 0.5) * 2 * r) * k, (b + (R() - 0.5) * 2 * r) * k, (0.25 + R() * 0.7) * k, (0.2 + R() * 0.4) * k, R() * 3, 0, 6.3); x.fill(); }
+      x.restore();
+    });
+  } },
+  liso: { n: 'Concreto liso', d: 'Gris limpio con pocas burbujas', f(x, W, H, k, R) {
+    texGrano(x, W, H, k, [184, 185, 183], R, 46, 11);
+    for (let i = Math.round(85 * W * H / k / k / 150000); i > 0; i--) {
+      const a = R() * W, b = R() * H, r = (0.35 + R() ** 3 * 2) * k;
+      x.fillStyle = 'rgba(78,80,82,0.6)'; x.beginPath(); x.ellipse(a, b, r, r * 0.85, 0, 0, 6.3); x.fill();
+      x.strokeStyle = 'rgba(235,236,235,0.55)'; x.lineWidth = 0.25 * k; x.beginPath(); x.arc(a, b, r, 0.3, 2.4); x.stroke();
+    }
+  } },
+  plano: { n: 'Plano técnico', d: 'Triángulos y puntos de los planos', f(x, W, H, k, R) {
+    x.fillStyle = '#dfe2e4'; x.fillRect(0, 0, W, H);
+    x.strokeStyle = x.fillStyle = '#5b6672'; x.lineWidth = 0.55 * k; x.lineJoin = 'round';
+    texReparte(W / k, H / k, [[6.5, 900], [0.8, 2600]], 4.5, R, (a, b, r) => {
+      x.beginPath();
+      if (r < 2) { x.arc(a * k, b * k, (0.4 + R() * 0.45) * k, 0, 6.3); x.fill(); return; }
+      const g = R() * 6.3, q = r * (0.75 + R() * 0.5);
+      for (let i = 0; i < 3; i++) { const t = g + i * 2.094 + (R() - 0.5) * 0.5; x[i ? 'lineTo' : 'moveTo']((a + Math.cos(t) * q) * k, (b + Math.sin(t) * q) * k); }
+      x.closePath(); x.stroke();
+    });
+  } },
+};
+const TEX_KEY = 'pcad_vigas_flexion_textura';
+let textura = 'corte', _tex = { clave: '', cv: null };
+try { const t = localStorage.getItem(TEX_KEY); if (Object.keys(TEXTURAS).includes(t)) textura = t; } catch (e) {}
+function texLienzo(tipo, w, h, k) {                                     // w, h en px reales
+  const c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h));
+  TEXTURAS[tipo].f(c.getContext('2d'), c.width, c.height, k, texAzar(3050));
+  return c;
+}
+// esc = px por mm. La piedra va a escala; en vigas muy grandes se agranda para que siga viéndose
+function pintarHormigon(ctx, x, y, w, h, esc) {
+  const k = Math.max(esc * CV_D, 1.5), clave = [textura, Math.round(w * 4), Math.round(h * 4), k.toFixed(3)].join();
+  if (_tex.clave !== clave) _tex = { clave, cv: texLienzo(textura, w * CV_D, h * CV_D, k) };
+  ctx.drawImage(_tex.cv, x, y, w, h);
+}
+function texMenu() {
+  const el = document.getElementById('tex-op');
+  if (el.children.length) return;
+  Object.entries(TEXTURAS).forEach(([id, t]) => {
+    const l = document.createElement('label');
+    l.innerHTML = `<input type="radio" name="textura" value="${id}"${id === textura ? ' checked' : ''}><span>${t.n}<small>${t.d}</small></span>`;
+    l.insertBefore(texLienzo(id, 168, 104, 2), l.lastChild);
+    l.querySelector('input').addEventListener('change', () => setTextura(id));
+    el.appendChild(l);
+  });
+}
+function setTextura(id) {
+  textura = id;
+  try { localStorage.setItem(TEX_KEY, id); } catch (e) {}
+  if (modo === 'practico') { if (_lastPr) prDibujar(_lastPr); }
+  else if (_lastR) drawSection(_lastR, _lastP);
+}
+
+// Zona en compresión: rayado en el bloque de altura a, tinte suave hasta el eje neutro c
+function pintarCompresion(ctx, x, y, w, ha, hc) {
+  ctx.save();
+  ctx.beginPath(); ctx.rect(x, y, w, hc); ctx.clip();
+  ctx.fillStyle = 'rgba(31,111,235,0.12)'; ctx.fillRect(x, y, w, hc);
+  ctx.beginPath(); ctx.rect(x, y, w, ha); ctx.clip();
+  ctx.fillStyle = 'rgba(31,111,235,0.26)'; ctx.fillRect(x, y, w, ha);
+  ctx.strokeStyle = 'rgba(13,58,150,0.75)'; ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  for (let i = 0; i < w + ha; i += 8) { ctx.moveTo(x + i, y); ctx.lineTo(x + i - ha, y + ha); }
+  ctx.stroke();
+  ctx.restore();
+  ctx.strokeStyle = '#1f6feb'; ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.moveTo(x, y + ha); ctx.lineTo(x + w, y + ha); ctx.stroke();
+}
+// a y c en cm, Cc en kN
+function compresionTxt(a, c, b1, fc, Cc) {
+  return `<b>Zona en compresión</b><br>El hormigón está comprimido desde arriba hasta el eje neutro: c = ${qL(c, 2)}<br>
+    Bloque de cálculo (rayado): a = β₁·c = ${f2(b1)} · ${nL(c)} = ${qL(a, 2)}<br>Esfuerzo en el bloque: 0.85·f'c = ${qS(GAMMA * fc, 1)}<br>Fuerza del hormigón: Cc = ${qF(Cc)}<br>
+    <span class="sub">Deformación máxima en el borde superior: 0.003</span>`;
 }
 
 function drawArrow(ctx, x1, y1, x2, y2, color, w) {
@@ -1592,10 +1764,7 @@ function drawBar(ctx, px, py, rb, tone) {
 }
 
 function drawSection(r, p) {
-  const cv = document.getElementById('cviz');
-  const ctx = cv.getContext('2d');
-  const W = cv.width, H = cv.height;
-  ctx.clearRect(0, 0, W, H);
+  const { ctx, W, H } = lienzo();
   hoverZones = [];
 
   const b = r.b_cm, h = r.h_cm, d = r.d_cm, rCover = r.r_cm;
@@ -1625,31 +1794,14 @@ function drawSection(r, p) {
   const oy = mt + (ch - h * esc) / 2;
 
   // ── Concreto con textura ──
-  ctx.save();
-  ctx.beginPath(); ctx.rect(ox, oy, b * esc, h * esc); ctx.clip();
-  ctx.fillStyle = '#b0afa6'; ctx.fillRect(ox, oy, b * esc, h * esc);
-  const grd = ctx.createLinearGradient(ox, oy, ox + b * esc, oy + h * esc);
-  grd.addColorStop(0, 'rgba(255,255,245,0.16)'); grd.addColorStop(1, 'rgba(0,0,0,0.12)');
-  ctx.fillStyle = grd; ctx.fillRect(ox, oy, b * esc, h * esc);
-  const rng = seededRng(Math.round(b * 1000 + h));
-  for (let i = 0; i < Math.floor(b * h * esc * esc / 130); i++) {
-    const px = ox + rng() * b * esc, py = oy + rng() * h * esc, sz = 2 + rng() * 4, g = 112 + Math.floor(rng() * 60);
-    ctx.fillStyle = `rgba(${g},${g - 3},${g - 8},${0.2 + rng() * 0.3})`;
-    ctx.beginPath(); ctx.ellipse(px, py, sz, sz * (0.5 + rng() * 0.6), rng() * Math.PI, 0, Math.PI * 2); ctx.fill();
-  }
-  ctx.restore();
+  pintarHormigon(ctx, ox, oy, b * esc, h * esc, esc / 10);
 
   // Borde sección
   ctx.strokeStyle = '#374151'; ctx.lineWidth = 1.6;
   ctx.strokeRect(ox, oy, b * esc, h * esc);
 
   // ── Zona de compresión (bloque Whitney "a") ──
-  if (r.a > 0) {
-    ctx.fillStyle = 'rgba(88,166,255,0.22)';
-    ctx.fillRect(ox, oy, b * esc, r.a * esc);
-    ctx.strokeStyle = 'rgba(88,166,255,0.55)'; ctx.lineWidth = 1;
-    ctx.strokeRect(ox, oy, b * esc, r.a * esc);
-  }
+  if (r.a > 0) pintarCompresion(ctx, ox, oy, b * esc, r.a * esc, r.c * esc);
 
   // ── Eje neutro (c) — línea discontinua ──
   if (r.c > 0) {
@@ -1706,6 +1858,9 @@ function drawSection(r, p) {
     hoverZones.push({ x: xsp[0] - rbComp - 4, y: yAsp - rbComp - 4, w: (lastXp - xsp[0]) + 2 * (rbComp + 4), h: 2 * (rbComp + 4), kind: 'comp' });
     hoverZones.push({ x: ox + b * esc + 28 - 4, y: yAsp - 31 - 15, w: aspLabelW + 8, h: 20, kind: 'comp' });
   }
+
+  // La zona en compresión va al final: el acero tiene prioridad donde coinciden
+  if (r.a > 0) hoverZones.push({ x: ox, y: oy, w: b * esc, h: r.c * esc, kind: 'x', html: compresionTxt(r.a, r.c, r.beta_1, r.fc, GAMMA * r.fc * r.a * b / 10) });
 
   // ── Cotas exteriores — h, d y d' apiladas del lado izquierdo ──
   // Carril más cercano a la sección = medida más corta (d'), luego d, luego h (más lejano)
@@ -1778,14 +1933,14 @@ function setupCanvasTooltip() {
   const tip = document.getElementById('bar-tooltip');
   cv.addEventListener('mousemove', e => {
     const rect = cv.getBoundingClientRect();
-    const scaleX = cv.width / rect.width, scaleY = cv.height / rect.height;
+    const scaleX = cv.width / CV_D / rect.width, scaleY = cv.height / CV_D / rect.height;
     const x = (e.clientX - rect.left) * scaleX, y = (e.clientY - rect.top) * scaleY;
     const zone = hoverZones.find(z => x >= z.x && x <= z.x + z.w && y >= z.y && y <= z.y + z.h);
     if (zone) {
       tip.innerHTML = zone.html || tooltipContentFor(zone.kind);
-      tip.style.left = (e.clientX + 16) + 'px';
-      tip.style.top = (e.clientY + 16) + 'px';
-      tip.style.display = 'block';
+      tip.style.display = 'block';                       // visible antes de medir, para que no se salga de la pantalla
+      tip.style.left = Math.max(8, Math.min(e.clientX + 16, innerWidth - tip.offsetWidth - 8)) + 'px';
+      tip.style.top = (e.clientY + 16 + tip.offsetHeight > innerHeight - 8 ? Math.max(8, e.clientY - tip.offsetHeight - 16) : e.clientY + 16) + 'px';
       cv.style.cursor = 'pointer';
     } else {
       tip.style.display = 'none';
@@ -1986,7 +2141,7 @@ function setModo(m) {
   $id('sw-academico').checked = m === 'academico';
   closeBarsModal(); closeAciModal();
   $id('bar-tooltip').style.display = 'none';
-  $id('cviz').width = m === 'academico' ? 420 : 540;
+  lienzo(); hoverZones = [];
   prLimpiarParpadeo();
   recalc();
 }
@@ -2253,8 +2408,8 @@ function prRedondeado(ctx, x, y, w, h, rad) {
   ctx.arcTo(x, y + h, x, y, k); ctx.arcTo(x, y, x + w, y, k); ctx.closePath();
 }
 function prDibujar(r) {
-  const cv = $id('cviz'), ctx = cv.getContext('2d'), W = cv.width, H = cv.height, q = r.q;
-  ctx.clearRect(0, 0, W, H); hoverZones = [];
+  const { ctx, W, H } = lienzo(), q = r.q;
+  hoverZones = [];
   const lab = {
     comp: `A's: ${q.nc}${prCorto(q.sys, q.dbc)} = ${cm2(r.g.Asp)} ${uDe('A')}`,
     en: `E.N. c = ${qL(r.sec.c / 10, 2)}`,
@@ -2269,16 +2424,8 @@ function prDibujar(r) {
   const ox = ml + (W - ml - mr - w) / 2, oy = mt + (H - mt - mb - h) / 2;
 
   // Hormigón
-  ctx.save(); ctx.beginPath(); ctx.rect(ox, oy, w, h); ctx.clip();
-  ctx.fillStyle = '#b0afa6'; ctx.fillRect(ox, oy, w, h);
-  const rng = seededRng(Math.round(q.b * 1000 + q.h));
-  for (let i = 0; i < Math.floor(w * h / 130); i++) {
-    const x = ox + rng() * w, y = oy + rng() * h, z = 2 + rng() * 4, t = 112 + Math.floor(rng() * 60);
-    ctx.fillStyle = `rgba(${t},${t - 3},${t - 8},${0.2 + rng() * 0.3})`;
-    ctx.beginPath(); ctx.ellipse(x, y, z, z * (0.5 + rng() * 0.6), rng() * Math.PI, 0, Math.PI * 2); ctx.fill();
-  }
-  ctx.fillStyle = 'rgba(31,111,235,0.28)'; ctx.fillRect(ox, oy, w, r.sec.a * e);
-  ctx.restore();
+  pintarHormigon(ctx, ox, oy, w, h, e);
+  pintarCompresion(ctx, ox, oy, w, r.sec.a * e, r.sec.c * e);
   ctx.strokeStyle = '#6b7280'; ctx.lineWidth = 1.6; ctx.strokeRect(ox, oy, w, h);
 
   // Estribo: línea de eje a rec + de/2, con ganchos a 135° en la esquina superior izquierda
@@ -2314,6 +2461,7 @@ function prDibujar(r) {
   const m = de / 2 + 4;
   [[sx, sy, sw, 0], [sx, sy + sh, sw, 0], [sx, sy, 0, sh], [sx + sw, sy, 0, sh]]
     .forEach(([x, y, a, l]) => hoverZones.push({ x: x - m, y: y - m, w: a + 2 * m, h: l + 2 * m, kind: 'x', html: tE }));
+  hoverZones.push({ x: ox, y: oy, w, h: r.sec.c * e, kind: 'x', html: compresionTxt(r.sec.a / 10, r.sec.c / 10, r.g.b1, q.fc, r.sec.Cc / 1000) });
 
   // Etiquetas a la derecha, separadas para que no se encimen
   const E = [
@@ -2487,7 +2635,7 @@ function guiaError(paso) {
 }
 function abrirGuia() {
   GUIA.abierta = true; GUIA.foco = document.activeElement;
-  closeBarsModal(); closeAciModal(); closeReportModal(); togglePopUnidades(false); prLimpiarParpadeo();
+  closeBarsModal(); closeAciModal(); closeReportModal(); togglePopUnidades(false); toggleAjustes(false); prLimpiarParpadeo();
   TABS.forEach(t => $id('g-campos').appendChild($id('pane-' + t)));
   document.querySelectorAll('.topbar,.main').forEach(e => { e.inert = true; });
   $id('guia').hidden = false;
