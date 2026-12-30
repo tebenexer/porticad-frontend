@@ -1604,6 +1604,13 @@ function onMeasureSelectChange() {
   render3D();
 }
 
+// Desnivel de B respecto a A, en palabras
+function textoDesnivel(A, B) {
+  const dz = B.z - A.z;
+  return Math.abs(dz) < 0.0005 ? `${A.name} y ${B.name} están a nivel`
+    : `${B.name} está ${fmt(Math.abs(dz), 3)} m más ${dz > 0 ? 'alto' : 'bajo'} que ${A.name}`;
+}
+
 function computeMeasure() {
   const out = document.getElementById('measureResults');
   if (!out) return;
@@ -1622,11 +1629,11 @@ function computeMeasure() {
   const dist3d = Math.hypot(dx, dy, dz);
   out.innerHTML = `
     <div class="meas-grid">
+      <div class="meas-card" style="grid-column:1 / -1;"><div class="meas-lbl">Desnivel (${escapeHtml(A.name)} → ${escapeHtml(B.name)})</div><div class="meas-val">${dz >= 0.0005 ? '+' : ''}${fmt(Math.abs(dz) < 0.0005 ? 0 : dz, 3)} m${horiz > 0.0005 ? ` · ${fmt(Math.abs(dz) / horiz * 100, 1)} %` : ''}</div><div class="hint">${dz >= 0.0005 ? '↑ ' : dz <= -0.0005 ? '↓ ' : ''}${escapeHtml(textoDesnivel(A, B))}</div></div>
       <div class="meas-card"><div class="meas-lbl">Distancia real (3D)</div><div class="meas-val">${fmt(dist3d,3)} m</div></div>
       <div class="meas-card"><div class="meas-lbl">Distancia horizontal</div><div class="meas-val">${fmt(horiz,3)} m</div></div>
       <div class="meas-card"><div class="meas-lbl">Δ Este-Oeste (ΔX)</div><div class="meas-val">${dx>=0?'+':''}${fmt(dx,3)} m</div></div>
       <div class="meas-card"><div class="meas-lbl">Δ Norte-Sur (ΔY)</div><div class="meas-val">${dy>=0?'+':''}${fmt(dy,3)} m</div></div>
-      <div class="meas-card" style="grid-column:1 / -1;"><div class="meas-lbl">Desnivel (ΔZ, ${escapeHtml(A.name)} → ${escapeHtml(B.name)})</div><div class="meas-val">${dz>=0?'+':''}${fmt(dz,3)} m</div></div>
     </div>
   `;
 }
@@ -1851,18 +1858,28 @@ function render3D() {
       ctx.lineWidth = 2.5;
       ctx.beginPath(); ctx.moveTo(pA.sx, pA.sy); ctx.lineTo(pB.sx, pB.sy); ctx.stroke();
 
+      // Triángulo de la medida: tramo a nivel desde A y desnivel vertical hasta B
+      if (Math.abs(B.z - A.z) >= 0.0005 && Math.hypot(B.x - A.x, B.y - A.y) >= 0.0005) {
+        const pE = project3D({ x: B.x, y: B.y, z: A.z }, cx, cy, cz, cssW, cssH, scale);
+        ctx.lineWidth = 1.5; ctx.setLineDash([5, 4]); ctx.strokeStyle = '#8b949e';
+        ctx.beginPath(); ctx.moveTo(pA.sx, pA.sy); ctx.lineTo(pE.sx, pE.sy); ctx.stroke();
+        ctx.setLineDash([]); ctx.lineWidth = 2.5; ctx.strokeStyle = '#58a6ff';
+        ctx.beginPath(); ctx.moveTo(pE.sx, pE.sy); ctx.lineTo(pB.sx, pB.sy); ctx.stroke();
+      }
+
       const dist3d = Math.hypot(B.x - A.x, B.y - A.y, B.z - A.z);
-      const label = fmt(dist3d, 3) + ' m';
-      const midX = (pA.sx + pB.sx) / 2, midY = (pA.sy + pB.sy) / 2;
+      const label = fmt(dist3d, 3) + ' m', label2 = textoDesnivel(A, B);
       ctx.font = 'bold 12px sans-serif';
-      const tw = ctx.measureText(label).width;
-      ctx.fillStyle = '#0d1117';
-      ctx.fillRect(midX - tw / 2 - 6, midY - 10, tw + 12, 20);
+      const tw = Math.max(ctx.measureText(label).width, ctx.measureText(label2).width);
+      const lim = (v, m, max) => Math.min(Math.max(v, m), Math.max(m, max - m));
+      const midX = lim((pA.sx + pB.sx) / 2, tw / 2 + 8, cssW), midY = lim((pA.sy + pB.sy) / 2, 22, cssH);
+      ctx.fillStyle = '#0d1117e6';
+      ctx.fillRect(midX - tw / 2 - 6, midY - 19, tw + 12, 38);
       ctx.strokeStyle = '#f0b429'; ctx.lineWidth = 1;
-      ctx.strokeRect(midX - tw / 2 - 6, midY - 10, tw + 12, 20);
-      ctx.fillStyle = '#f0b429';
+      ctx.strokeRect(midX - tw / 2 - 6, midY - 19, tw + 12, 38);
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(label, midX, midY);
+      ctx.fillStyle = '#f0b429'; ctx.fillText(label, midX, midY - 8);
+      ctx.fillStyle = '#58a6ff'; ctx.fillText(label2, midX, midY + 9);
       ctx.textBaseline = 'alphabetic';
     }
   }
