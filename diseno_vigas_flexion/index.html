@@ -207,7 +207,7 @@ body:not(.modo-academico) .only-acad{display:none!important}
 .sug-tag{color:var(--k-rojo2);font-size:12px}
 .sug-res{font-size:12.5px;color:var(--k-tx3)}
 .sug button{background:#1f6feb;border:none;color:#fff;font-size:13px;font-weight:600;padding:7px 14px;border-radius:7px;cursor:pointer}
-.rec-g h3{font-size:14px;font-weight:600;color:var(--k-tx);margin:0 0 10px}#vc-panes .rec-g{margin-top:4px}#vc-panes .rec-g h3{margin-bottom:8px}#vc-rec{margin:10px 0}#vc-rec .efecto{font-size:13px}#vc-rec .efecto th,#vc-rec .efecto td{padding:5px 4px}.rec-g .row2{gap:12px}
+.rec-g h3{font-size:14px;font-weight:600;color:var(--k-tx);margin:0 0 10px}.rec-g .row2{row-gap:10px}.rec-g .aci-note{margin-top:10px}.rec-g select{font-size:13.5px;padding-left:9px;padding-right:4px}#vc-panes .rec-g{margin-top:4px}#vc-panes .rec-g h3{margin-bottom:8px}#vc-rec{margin:10px 0}#vc-rec .efecto{font-size:13px}#vc-rec .efecto th,#vc-rec .efecto td{padding:5px 4px}.rec-g .row2{gap:12px}
 .efecto{width:100%;border-collapse:collapse;font-size:13.5px}
 .efecto th,.efecto td{padding:6px 10px;border-bottom:1px solid var(--k-linea);text-align:right;font-variant-numeric:tabular-nums}
 .rec4 td:last-child{text-align:right!important}
@@ -630,11 +630,13 @@ body.vc-on .vc{display:grid;grid-template-columns:350px 1fr;flex:1;min-height:0}
         <input id="i-h" type="number" value="50" min="0" step="1" oninput="recalc()"></div>
     </div>
     <div class="rec-g only-prac" role="group" aria-labelledby="rec-t"><h3 id="rec-t">Recubrimiento libre al estribo</h3><div class="row2">
-      <div class="field"><label for="pr-rs">Arriba <em data-u="L">cm</em></label><input id="pr-rs" type="number" value="4" min="0" step="0.5" oninput="recalc()"></div>
-      <div class="field"><label for="pr-ri">Abajo <em data-u="L">cm</em></label><input id="pr-ri" type="number" value="4" min="0" step="0.5" oninput="recalc()"></div>
-      <div class="field"><label for="pr-rl">Izquierda <em data-u="L">cm</em></label><input id="pr-rl" type="number" value="4" min="0" step="0.5" oninput="recalc()"></div>
-      <div class="field"><label for="pr-rr">Derecha <em data-u="L">cm</em></label><input id="pr-rr" type="number" value="4" min="0" step="0.5" oninput="recalc()"></div>
-    </div></div>
+      <div class="field"><label for="pr-rs">Arriba <em data-u="L">cm</em></label><input id="pr-rs" type="number" value="4" min="0" step="0.5" oninput="recalc()" onchange="prAjustaMin()"></div>
+      <div class="field"><label for="ex-rs" id="min-rs">Mínimo</label><select id="ex-rs" aria-label="Exposición de la cara de arriba" onchange="prAjustaMin();recalc()"><option value="i">Interior</option><option value="x">Intemperie</option></select></div>
+      <div class="field"><label for="pr-ri">Abajo <em data-u="L">cm</em></label><input id="pr-ri" type="number" value="4" min="0" step="0.5" oninput="recalc()" onchange="prAjustaMin()"></div>
+      <div class="field"><label for="ex-ri" id="min-ri">Mínimo</label><select id="ex-ri" aria-label="Exposición de la cara de abajo" onchange="prAjustaMin();recalc()"><option value="i">Interior</option><option value="x">Intemperie</option><option value="s">Contra suelo</option></select></div>
+      <div class="field"><label for="pr-rl">Lateral <em data-u="L">cm</em></label><input id="pr-rl" type="number" value="4" min="0" step="0.5" oninput="recalc()" onchange="prAjustaMin()"></div>
+      <div class="field"><label for="ex-rl" id="min-rl">Mínimo</label><select id="ex-rl" aria-label="Exposición de la cara lateral" onchange="prAjustaMin();recalc()"><option value="i">Interior</option><option value="x">Intemperie</option><option value="s">Contra suelo</option></select></div>
+    </div><div class="aci-note">Lateral vale para los dos lados. <b>Intemperie</b> incluye las caras encofradas en contacto con el suelo; <b>Contra suelo</b> es hormigón vaciado directo sobre el terreno. El mínimo depende de esto, no de si la cara está en compresión o en tracción (ACI 318-25 Tabla 20.5.1.3.1 y CDCRD Tabla 9).</div></div>
     <div class="field only-acad"><label for="i-r">Recubrimiento al acero de tracción, r <em data-u="L">cm</em></label>
       <input id="i-r" type="number" value="5" min="0" step="0.5" oninput="recalc()"></div>
     <div class="aci-note only-acad">Peralte efectivo <strong>d = h − r</strong>, medido desde la fibra extrema en compresión hasta el centroide del acero en tracción.</div>
@@ -656,7 +658,7 @@ body.vc-on .vc{display:grid;grid-template-columns:350px 1fr;flex:1;min-height:0}
     <div class="field only-prac"><label for="pr-sys">Sistema de varillas</label>
       <select id="pr-sys" onchange="prCambiaSistema()"><option value="in">Pulgadas (#3 a #11)</option><option value="mm">Milímetros (Ø6 a Ø32)</option></select></div>
     <div class="grupo est only-prac"><h3>Estribo</h3>
-      <div class="field"><label for="pr-de">Diámetro</label><select id="pr-de" onchange="recalc()"></select></div>
+      <div class="field"><label for="pr-de">Diámetro</label><select id="pr-de" onchange="prAjustaMin();recalc()"></select></div>
       <div class="field"><label for="pr-s">Separación s <em data-u="L">cm</em></label>
         <input id="pr-s" type="number" value="15" min="0" step="2.5" oninput="recalc()"></div>
       <div class="field"><label for="pr-fyt">Acero del estribo, fyt <em data-u="S">MPa</em></label><select id="pr-fyt" onchange="recalc()"></select></div>
@@ -939,7 +941,6 @@ const CAMPOS = {
   'pr-rs': { q: 'L', step: { cm: 0.5, mm: 5, m: 0.005, in: 0.25 }, ini: { in: 1.5 } },
   'pr-ri': { q: 'L', step: { cm: 0.5, mm: 5, m: 0.005, in: 0.25 }, ini: { in: 1.5 } },
   'pr-rl': { q: 'L', step: { cm: 0.5, mm: 5, m: 0.005, in: 0.25 }, ini: { in: 1.5 } },
-  'pr-rr': { q: 'L', step: { cm: 0.5, mm: 5, m: 0.005, in: 0.25 }, ini: { in: 1.5 } },
   'pr-s': { q: 'L', step: { cm: 2.5, mm: 25, m: 0.025, in: 1 }, ini: { in: 6 } },
   'i-Mu': { q: 'M', step: { 'kN·m': 1, 'tonf·m': 0.5, 'kgf·m': 100, 'kip·ft': 1 }, ini: { 'tonf·m': 10, 'kgf·m': 10000, 'kip·ft': 75 } },
   'i-Asp': { q: 'A', step: { 'cm²': 0.1, 'mm²': 10, 'in²': 0.05 }, ini: {} },
@@ -983,7 +984,7 @@ function gradoTxt(fy, s) { return `<b class="gr">${gradoCorto(fy)}</b> · ${s ||
 // Valores redondos que prueban las sugerencias, en unidades base
 function uOpciones() {
   const ing = U.L === 'in', op = (id, l) => { const o = [...document.getElementById(id).options].map(x => +x.value); return [...new Set(l.map(v => o.reduce((a, b) => (Math.abs(b - v) < Math.abs(a - v) ? b : a))))]; };
-  return { recMin: ing ? 3.81 : 4, pRec: ing ? 0.635 : 0.5, pHB: ing ? 5.08 : 5,
+  return { ing, recMin: ing ? 3.81 : 4, pRec: ing ? 0.635 : 0.5, pHB: ing ? 5.08 : 5,
     ss: ing ? [10, 8, 6, 4, 3, 2].map(x => x * 2.54) : [25, 20, 15, 10, 7.5, 5], fcs: op('i-fc', [21, 28, 35, 42]), fys: op('i-fy', [280, 420]) };
 }
 function setUnidades(n) {
@@ -991,6 +992,7 @@ function setUnidades(n) {
   U = { ...U, ...n };
   try { localStorage.setItem(U_KEY, JSON.stringify(U)); } catch (e) {}
   aplicarUnidades();
+  if (modo === 'practico') prAjustaMin(); else prMinTxt();
   if (VC.abierta) vcForm(); if (VC.zona != null) vzAbrir(VC.zona);
   recalc();
 }
@@ -2188,7 +2190,7 @@ function setupCanvasTooltip() {
 ════════════════════════════════════════════════════════ */
 /*PR-CALC-INI*/
 // Valores que prueban las sugerencias (cm, MPa). recMin: recubrimiento al estribo, viga no expuesta (§20.5.1.3)
-const PR_OP = { recMin: 4, pRec: 0.5, pHB: 5, ss: [25, 20, 15, 10, 7.5, 5], fcs: [21, 28, 35, 42], fys: [280, 420] };
+const PR_OP = { ing: false, recMin: 4, pRec: 0.5, pHB: 5, ss: [25, 20, 15, 10, 7.5, 5], fcs: [21, 28, 35, 42], fys: [280, 420] };
 const PR_ESTRIBOS = { in: ['3', '4', '5'], mm: ['6', '8', '10', '12'] };
 const PR_COMP     = { in: ['3', '4', '5', '6', '7', '8'], mm: ['10', '12', '16', '20', '25'] };
 const PR_TRAC     = { in: ['4', '5', '6', '7', '8', '9', '10', '11'], mm: ['12', '16', '20', '25', '32'] };
@@ -2242,9 +2244,15 @@ function prAsReq(g, Mu) {
   const f = prForces(g, hi);
   return { ok: true, As: Math.max(0, (f.Cc + f.Cs) / g.fy), Asmax, cmax, M0, compNec, AspReq };
 }
-// Recubrimiento libre al estribo de cada cara, en mm: arriba, abajo, izquierda y derecha
-const PR_CARAS = [['rs', 'de arriba'], ['ri', 'de abajo'], ['rl', 'izquierdo'], ['rr', 'derecho']];
-function prRec(q) { const v = k => (q[k] === undefined ? q.rec : q[k]) * 10; return { s: v('rs'), i: v('ri'), l: v('rl'), r: v('rr') }; }
+// Recubrimiento libre al estribo de cada cara, en mm: arriba, abajo y lateral (igual en los dos lados)
+const PR_CARAS = [['rs', 'de arriba'], ['ri', 'de abajo'], ['rl', 'lateral']];
+function prRec(q) { const v = k => (q[k] === undefined ? q.rec : q[k]) * 10; return { s: v('rs'), i: v('ri'), l: v('rl'), r: v('rl') }; }
+/* Mínimo al estribo, en cm, según la exposición de la cara: ACI 318-25 Tabla 20.5.1.3.1 (1½, 2 y 3 in) y CDCRD Tabla 9 (40, 50 y 75 mm).
+   'i' interior; 'x' intemperie o contacto con el suelo: 40 al estribo y 50 a las varillas #6 (N19) o mayores, que van detrás; 's' vaciada contra el suelo */
+function prMinRec(exp, de, ing) {
+  const t = ing ? [38.1, 50.8, 76.2] : [40, 50, 75], m = exp === 's' ? t[2] : exp === 'x' ? Math.max(t[0], t[1] - de) : t[0], p = ing ? 1.5875 : 1;   // redondeado hacia arriba a 1 mm o 1/16 in
+  return Math.ceil(m / p - 1e-6) * p / 10;
+}
 function prAncho(q) { const c = prRec(q); return q.b * 10 - c.l - c.r - 2 * q.de; }                // entre las caras interiores del estribo
 function prGeom(q, dbt, de) {
   const b = q.b * 10, h = q.h * 10, c = prRec(q);
@@ -2311,20 +2319,20 @@ function prSinEstribo(r) {
 }
 
 /* ── Sugerencias: busca el menor cambio de datos que alcanza la meta ── */
-const PR_PESO = { rs: 1, ri: 1, rl: 1, rr: 1, s: 1, de: 1.2, nt: 1.2, dbt: 1.2, nc: 1.5, dbc: 1.5, h: 2, b: 2.5, fc: 4, fy: 5 };
+const PR_PESO = { rs: 1, ri: 1, rl: 1, s: 1, de: 1.2, nt: 1.2, dbt: 1.2, nc: 1.5, dbc: 1.5, h: 2, b: 2.5, fc: 4, fy: 5 };
 function prValores(q, meta) {
   const mm = (l) => l.map(c => prBar(q.sys, c).mm);
   const op = q.op || PR_OP, P = op.pHB;
   const rango = (v, min, max) => { const o = []; for (let i = Math.ceil(min / P - 1e-9); i * P <= max + 1e-9; i++) if (Math.abs(i * P - v) > 1e-6) o.push(i * P); return o; };
   const V = {
-    rs: [], ri: [], rl: [], rr: [], s: [], de: mm(PR_ESTRIBOS[q.sys]).filter(x => x >= 9.5 && x !== q.de),
+    rs: [], ri: [], rl: [], s: [], de: mm(PR_ESTRIBOS[q.sys]).filter(x => x >= 9.5 && x !== q.de),
     dbc: mm(PR_COMP[q.sys]).filter(x => x !== q.dbc), nc: [2, 3, 4, 5, 6].filter(x => x !== q.nc),
     h: rango(q.h, 25, Math.max(100, Math.ceil(q.h / P) * P + 40)), b: rango(q.b, 20, Math.max(60, Math.ceil(q.b / P) * P + 20)),
     fc: op.fcs.filter(x => x !== q.fc && (meta === 'fluye' || x > q.fc)),
     fy: meta === 'fluye' ? op.fys.filter(x => x < q.fy) : [],
     dbt: q.dbt ? [0] : [], nt: q.nt ? [0] : [],
   };
-  PR_CARAS.forEach(([k]) => { for (let i = 0; op.recMin + i * op.pRec < q[k] - 1e-6; i++) V[k].push(op.recMin + i * op.pRec); });
+  PR_CARAS.forEach(([k]) => { const m = q.min ? q.min[k] : op.recMin; for (let i = 0; m + i * op.pRec < q[k] - 1e-6; i++) V[k].push(m + i * op.pRec); });
   if (meta === 'seguro') V.s = op.ss.filter(x => x < q.s - 1e-6);
   return V;
 }
@@ -2338,6 +2346,7 @@ function prSugerir(q, meta) {
   const sirve = cambio => {
     const q2 = Object.assign({}, q, cambio);
     if ((cambio.h || cambio.b) && q2.h < q2.b) return null;
+    if (cambio.de && q.exp && PR_CARAS.some(([k]) => q2[k] < prMinRec(q.exp[k], q2.de, q.op.ing) - 1e-6)) return null;   // con otro estribo cambia el mínimo a la intemperie
     let r = null;                                                 // el mismo que elegiría prDesign: el que cumple con menos acero
     (q2.dbt ? [q2.dbt] : vars).forEach(mm => { const x = prEval(q2, mm, q2.nt, r ? r.As : Infinity); if (x && x.seguro) r = x; });
     return r && (meta !== 'fluye' || r.fluye) ? r : null;
@@ -2386,11 +2395,12 @@ function setModo(m) {
   if (VC.abierta) vcCerrar();
   lienzo(); hoverZones = [];
   prLimpiarParpadeo();
+  if (m === 'practico') prAjustaMin();
   recalc();
 }
 
-const PR_CAMPO = { b: 'i-b', h: 'i-h', fc: 'i-fc', fy: 'i-fy', rs: 'pr-rs', ri: 'pr-ri', rl: 'pr-rl', rr: 'pr-rr', de: 'pr-de', s: 'pr-s', nc: 'pr-nc', dbc: 'pr-dbc', nt: 'pr-nt', dbt: 'pr-dbt' };
-const PR_NOMBRE = { b: 'Base b', h: 'Altura h', fc: "f'c", fy: 'fy', rs: 'Recubrimiento arriba', ri: 'Recubrimiento abajo', rl: 'Recubrimiento izquierdo', rr: 'Recubrimiento derecho', de: 'Diámetro del estribo',
+const PR_CAMPO = { b: 'i-b', h: 'i-h', fc: 'i-fc', fy: 'i-fy', rs: 'pr-rs', ri: 'pr-ri', rl: 'pr-rl', de: 'pr-de', s: 'pr-s', nc: 'pr-nc', dbc: 'pr-dbc', nt: 'pr-nt', dbt: 'pr-dbt' };
+const PR_NOMBRE = { b: 'Base b', h: 'Altura h', fc: "f'c", fy: 'fy', rs: 'Recubrimiento arriba', ri: 'Recubrimiento abajo', rl: 'Recubrimiento lateral', de: 'Diámetro del estribo',
   s: 'Separación de estribos', nc: "Cantidad de varillas A's", dbc: "Diámetro de A's", nt: 'Cantidad de varillas As', dbt: 'Diámetro de As' };
 
 function prLlenarBarras() {
@@ -2403,20 +2413,35 @@ function prLlenarBarras() {
   fill('pr-dbc', PR_COMP[sys], sys === 'mm' ? '12' : '4');
   fill('pr-dbt', PR_TRAC[sys], null, true);
 }
-function prCambiaSistema() { prLlenarBarras(); recalc(); }
+function prCambiaSistema() { prLlenarBarras(); prAjustaMin(); recalc(); }
 function prCorto(sys, mm) { const x = (sys === 'mm' ? BAR_CATALOG_MM : BAR_CATALOG_IN).find(y => y.mm === mm); return x ? x.short : 'Ø' + mm; }
 
+function prMinimos() {
+  const exp = {}, min = {}, de = parseFloat($id('pr-de').value);
+  PR_CARAS.forEach(([k]) => { exp[k] = $id('ex-' + k).value; min[k] = prMinRec(exp[k], de, U.L === 'in'); });
+  return { exp, min };
+}
+function prMinTxt() { const { min } = prMinimos(); PR_CARAS.forEach(([k]) => { $id('min-' + k).textContent = 'Mínimo ' + qLc(min[k]); }); }
+// Al salir del campo, o al cambiar exposición, estribo o unidades: ningún recubrimiento queda por debajo del mínimo
+function prAjustaMin() {
+  const { min } = prMinimos(), sube = PR_CARAS.filter(([k]) => !(getV(PR_CAMPO[k]) >= min[k] - 1e-6));
+  sube.forEach(([k]) => { setV(PR_CAMPO[k], min[k]); const i = document.querySelector(`#vc-panes [data-c="${k}"]`); if (i) i.value = vcC('s', min[k]); });
+  prMinTxt();
+  if (!sube.length) return;
+  showToast(`Recubrimiento ${sube.map(([k, n]) => `${n}: ${qLc(min[k])}`).join(', ')}. Es el mínimo del ACI y el CDCRD`);
+  recalc();
+}
 function prLeer() {
   const v = id => parseFloat($id(id).value);
-  return { sys: $id('pr-sys').value, b: getV('i-b'), h: getV('i-h'), fc: v('i-fc'), fy: v('i-fy'), Mu: getV('i-Mu'), rs: getV('pr-rs'), ri: getV('pr-ri'), rl: getV('pr-rl'), rr: getV('pr-rr'), op: uOpciones(),
+  return { sys: $id('pr-sys').value, b: getV('i-b'), h: getV('i-h'), fc: v('i-fc'), fy: v('i-fy'), Mu: getV('i-Mu'), rs: getV('pr-rs'), ri: getV('pr-ri'), rl: getV('pr-rl'), op: uOpciones(), ...prMinimos(),
     de: v('pr-de'), fyt: v('pr-fyt'), s: getV('pr-s'), nc: v('pr-nc'), dbc: v('pr-dbc'), dbt: v('pr-dbt') || 0, nt: $id('pr-nt').value.trim() === '' ? 0 : v('pr-nt') };
 }
 function prValidar(q) {
   const e = {};
   if (!(q.b >= 10)) e.b = `La base b debe ser de al menos ${qLc(10)}.`;
   if (!(q.h >= 15)) e.h = `La altura h debe ser de al menos ${qLc(15)}.`;
-  PR_CARAS.forEach(([k, n]) => { if (!(q[k] >= 1.5)) e[k] = `El recubrimiento ${n} debe ser de al menos ${qLc(1.5)}.`; });
-  if (!e.b && !e.rl && !e.rr && q.b - q.rl - q.rr - q.de / 5 - q.dbc / 5 < 2.5) e[q.rr > q.rl ? 'rr' : 'rl'] = 'Los recubrimientos de los lados no dejan ancho para las varillas.';
+  PR_CARAS.forEach(([k, n]) => { if (!(q[k] >= q.min[k] - 1e-6)) e[k] = `El recubrimiento ${n} debe ser de al menos ${qLc(q.min[k])} con esa exposición (ACI 318-25 §20.5.1.3, CDCRD 5.4.3.2).`; });
+  if (!e.b && !e.rl && q.b - 2 * q.rl - q.de / 5 - q.dbc / 5 < 2.5) e.rl = 'El recubrimiento lateral no deja ancho para las varillas.';
   if (!(q.s > 0)) e.s = 'Indica la separación de los estribos.';
   if (!(q.nc >= 2) || q.nc % 1) e.nc = "Para armar el canasto hacen falta al menos 2 varillas arriba (número entero).";
   if (q.nt !== 0 && (!(q.nt >= 2) || q.nt % 1)) e.nt = 'La cantidad de varillas de tracción debe ser un entero de 2 o más (vacío = automático).';
@@ -2567,35 +2592,34 @@ function prRenderVerif(r) {
     L.push(it('info', 'ℹ', `Estribo ${S} @ ${qLc(q.s)}: en esta viga A's es de montaje, no exige separación máxima por pandeo de varillas`));
   }
   if (r.n > 1 && r.sT + r.dbt > r.sGrieta + 1e-6) L.push(it('warn', '⚠', `As muy separado para controlar las grietas: ${qL((r.sT + r.dbt) / 10, 1)} entre centros, máx. ${qL(r.sGrieta / 10, 1)} (§24.3.2). Usa más varillas o menos recubrimiento abajo`));
-  const bajos = PR_CARAS.filter(([k]) => q[k] < q.op.recMin - 1e-6);
-  if (bajos.length) L.push(it('warn', '⚠', `Recubrimiento ${bajos.map(([k, n]) => `${n} ${qLc(q[k])}`).join(', ')}: el mínimo habitual al estribo en vigas interiores es ${qLc(q.op.recMin)} (§20.5.1.3)`));
+  L.push(it('ok', '✓', `Recubrimiento al estribo: ${prRecTxt(q)}; mínimo ${prRecTxt({ ...q, ...q.min })} (§20.5.1.3 y CDCRD 5.4.3.2)`));
   L.push(it('info', 'ℹ', 'La separación de estribos por cortante no se calcula aquí'));
   $id('verif-content').innerHTML = L.join('');
 }
 
-function prRecTxt(q) { return PR_CARAS.every(([k]) => Math.abs(q[k] - q.rs) < 1e-6) ? qLc(q.rs) : `arriba ${qLc(q.rs)}, abajo ${qLc(q.ri)}, izquierda ${qLc(q.rl)}, derecha ${qLc(q.rr)}`; }
-const prRecIgual = (q, x) => ({ ...q, rs: x, ri: x, rl: x, rr: x });
+function prRecTxt(q) { return PR_CARAS.every(([k]) => Math.abs(q[k] - q.rs) < 1e-6) ? qLc(q.rs) : `arriba ${qLc(q.rs)}, abajo ${qLc(q.ri)}, lateral ${qLc(q.rl)}`; }
+const prEnMin = q => ({ ...q, ...q.min }), prMovido = q => PR_CARAS.some(([k]) => Math.abs(q[k] - q.min[k]) > 1e-6);
 // Qué cambia al mover cada recubrimiento, con el mismo armado
 function prEfectoRec(r) {
-  const q = r.q, m = q.op.recMin, paso = U.L === 'in' ? 1.27 : 1, ev = c => prEval(c, r.dbt, r.n), mov = PR_CARAS.some(([k]) => Math.abs(q[k] - m) > 1e-6);
-  const r0 = mov ? ev(prRecIgual(q, m)) : null, As = x => (x.req.ok ? cm2(x.req.As) : 'no alcanza'), esp = x => (x.sT > 0 ? nB(x.sT) : 'no cabe');
+  const q = r.q, paso = U.L === 'in' ? 1.27 : 1, ev = c => prEval(c, r.dbt, r.n), mov = prMovido(q);
+  const r0 = mov ? ev(prEnMin(q)) : null, As = x => (x.req.ok ? cm2(x.req.As) : 'no alcanza'), esp = x => (x.sT > 0 ? nB(x.sT) : 'no cabe');
   const fila = (n, a, b, u) => `<tr><td>${n}</td><td>${a}</td><td>${b}</td><td>${u}</td></tr>`;
   let h = '<div class="res-title">¿En qué afecta el recubrimiento?</div>';
-  if (r0) h += `<table class="efecto"><thead><tr><th></th><th>Todo a ${qLc(m)}</th><th>Ahora</th><th></th></tr></thead><tbody>
+  if (r0) h += `<table class="efecto"><thead><tr><th></th><th>En el mínimo</th><th>Ahora</th><th></th></tr></thead><tbody>
     ${fila('d', nL(r0.g.d / 10), nL(r.g.d / 10), U.L)}${fila("d'", nL(r0.g.dp / 10), nL(r.g.dp / 10), U.L)}${fila('As por cálculo', As(r0), As(r), uDe('A'))}${fila('φMn', kNm(r0.sec.phiMn), kNm(r.sec.phiMn), U.M)}
     ${fila('Demanda/capacidad', f2(q.Mu * 1e6 / r0.sec.phiMn), f2(q.Mu * 1e6 / r.sec.phiMn), '')}${fila('Libre entre varillas', esp(r0), esp(r), uB())}${fila("f's", nS(r0.sec.fsp), nS(r.sec.fsp), U.S)}</tbody></table>`;
   const sg = (x, d) => (Math.abs(x) < 0.5 * 10 ** -d ? 'igual' : (x > 0 ? '+' : '−') + Math.abs(x).toFixed(d));
-  h += `<table class="efecto rec4"><thead><tr><th>Si subes ${qLc(paso)}</th><th>φMn, ${U.M}</th><th>As, ${uDe('A')}</th><th>Entre varillas, ${uB()}</th></tr></thead><tbody>${[['Arriba', 'rs'], ['Abajo', 'ri'], ['Izquierda', 'rl'], ['Derecha', 'rr']].map(([n, k]) => {
+  h += `<table class="efecto rec4"><thead><tr><th>Si subes ${qLc(paso)}</th><th>φMn, ${U.M}</th><th>As, ${uDe('A')}</th><th>Entre varillas, ${uB()}</th></tr></thead><tbody>${[['Arriba', 'rs'], ['Abajo', 'ri'], ['Lateral', 'rl']].map(([n, k]) => {
     const x = ev({ ...q, [k]: q[k] + paso }), dA = x && x.req.ok && r.req.ok ? x.req.As - r.req.As : null;
     return `<tr><td>${n}</td>${x ? `<td>${sg(parseFloat(kNm(x.sec.phiMn)) - parseFloat(kNm(r.sec.phiMn)), 1)}</td><td>${dA === null ? '—' : sg(parseFloat(cm2(x.req.As)) - parseFloat(cm2(r.req.As)), 2)}</td><td>${sg((x.sT - r.sT) / (U.L === 'in' ? 25.4 : 1), U.L === 'in' ? 2 : 1)}</td>` : '<td>—</td><td>—</td><td>—</td>'}</tr>`; }).join('')}</tbody></table>
-    <div class="aci-note">Abajo baja d, y con él la resistencia. Arriba aleja A's de la cara comprimida; si A's queda cerca o por debajo del eje neutro, ayuda a tracción y φMn puede subir un poco, pero eso no es motivo para aumentarlo. Los lados no cambian φMn: quitan espacio entre varillas. Sobre los apoyos de una viga continua manda el de arriba; compruébalo en Viga completa.${Math.abs(q.rl - q.rr) > 1e-6 ? ` Con los lados distintos, el acero queda corrido ${qL(Math.abs(q.rl - q.rr) / 2, 2)} hacia la ${q.rl > q.rr ? 'derecha' : 'izquierda'}; el cálculo no incluye esa excentricidad.` : ''}</div>`;
+    <div class="aci-note">Abajo baja d, y con él la resistencia. Arriba aleja A's de la cara comprimida; si A's queda cerca o por debajo del eje neutro, ayuda a tracción y φMn puede subir un poco, pero eso no es motivo para aumentarlo. El lateral no cambia φMn: quita espacio entre varillas. Sobre los apoyos de una viga continua manda el de arriba; compruébalo en Viga completa.</div>`;
   return h;
 }
 function prRenderEfecto(r) {
   const s0 = prSinEstribo(r);
   const fila = (n, a, b, u) => `<tr><td>${n}</td><td>${a}</td><td>${b}</td><td>${u}</td></tr>`;
   const dM = (r.sec.phiMn / s0.sec.phiMn - 1) * 100;
-  const mov = PR_CARAS.some(([k]) => Math.abs(r.q[k] - r.q.op.recMin) > 1e-6);   // si se movió una cara, el efecto sube junto al resultado
+  const mov = prMovido(r.q);   // si se movió una cara, el efecto sube junto al resultado
   $id('pr-rec-ef').innerHTML = mov ? prEfectoRec(r) : '';
   $id('pr-efecto').innerHTML = (mov ? '' : prEfectoRec(r)) + `<div class="res-title">¿Afecta el estribo a la flexión?</div>
     <table class="efecto"><thead><tr><th></th><th>Sin estribo</th><th>Con ${prCorto(r.q.sys, r.q.de)}</th><th></th></tr></thead><tbody>
@@ -2635,7 +2659,15 @@ function prRenderAci(r) {
     ${row('Separación libre entre varillas', 's ≥ máx(db, 25 mm)', '§25.2.1')}
     ${row("Estribos que sujetan A's (si es necesario por resistencia)", "s ≤ mín(16·d'b, 48·de, menor lado)", '§9.7.6.4')}
     ${row('Separación máxima entre centros de As (grietas)', 'mín(380·280/fs − 2.5·cc, 300·280/fs), fs = 2/3·fy', '§24.3.2')}
-    ${row('Recubrimiento al estribo', '40 mm en vigas interiores', '§20.5.1.3')}</tbody></table></div>
+</tbody></table></div>
+    <div class="aci-h" style="margin-top:14px">Recubrimiento mínimo en vigas vaciadas en sitio</div><div style="overflow-x:auto"><table class="aci-table">
+    <thead><tr><th>Exposición de la cara</th><th>ACI 318-25</th><th>CDCRD (Rep. Dominicana)</th></tr></thead><tbody>
+    ${row('Interior: sin intemperie ni contacto con el suelo', '1½ in al estribo', '40 mm al estribo')}
+    ${row('A la intemperie o en contacto con el suelo', '1½ in a barras #5 o menores; 2 in a #6 o mayores', '40 mm a N16 o menores; 50 mm a N19 o mayores')}
+    ${row('Vaciada contra el suelo y siempre en contacto con él', '3 in', '75 mm')}
+    ${row('Ambiente marino o corrosivo', 'Aumentarlo según haga falta; el comentario recomienda al menos 2½ in', 'Remite al ACI 318-19')}
+    ${row('Referencia', 'Tabla 20.5.1.3.1, §20.5.1.4', 'Tabla 9, 5.4.3.2 y 5.4.3.6')}</tbody></table></div>
+    <div class="aci-note">Se mide hasta la cara exterior del estribo. Ninguno de los dos distingue entre la zona comprimida, la traccionada y los lados, y no fijan un máximo: mucho recubrimiento abajo obliga a juntar más las varillas por grietas (§24.3.2). A la intemperie, la herramienta pide que cualquier varilla quede como si fuera #6 o mayor.</div>
     <div class="aci-h" style="margin-top:14px">Grado del acero</div><div style="overflow-x:auto"><table class="aci-table">
     <thead><tr><th>Uso en vigas</th><th>ACI 318-25</th><th>CDCRD (Rep. Dominicana)</th></tr></thead><tbody>
     ${row('As y A\'s, viga común', 'fy hasta 690 MPa (Gr. 100); hasta 550 MPa (Gr. 80) si resiste sismo', 'fy hasta 550 MPa (Gr. 80)')}
@@ -2988,7 +3020,7 @@ const G_PASOS = [
 ];
 const GUIA = { abierta: false, paso: 0, foco: null };
 function guiaError(paso) {
-  const claves = [[], ['b', 'h', 'rs', 'ri', 'rl', 'rr'], [], ['Mu'], ['s', 'nc', 'nt']][paso];
+  const claves = [[], ['b', 'h', 'rs', 'ri', 'rl'], [], ['Mu'], ['s', 'nc', 'nt']][paso];
   if (modo === 'practico') { const e = prValidar(prLeer()), k = claves.find(x => e[x]); return k ? [e[k], PR_CAMPO[k] || 'i-' + k] : null; }
   const mal = (id, t) => [t, id];
   if (paso === 1) {
@@ -3056,10 +3088,10 @@ function guiaDibujo() {
       <path d="M30 160A38 38 0 0 1 30 90" fill="none" stroke="var(--k-azul)" stroke-width="3" marker-end="url(#gm)"/><path d="M270 160A38 38 0 0 0 270 90" fill="none" stroke="var(--k-azul)" stroke-width="3" marker-end="url(#gm)"/>
       ${tx(150, 60, isFinite(getV('i-Mu')) ? 'Mu = ' + corto('M', getV('i-Mu')) + ' ' + U.M : 'Mu', 'var(--k-azul)')}${tx(150, 98, 'compresión', 'var(--k-tx3)')}${tx(150, 210, 'tracción', 'var(--k-tx3)')}`;
   } else if (b > 0 && h > 0) {
-    const e = Math.min(190 / b, 210 / h), w = b * e, H = h * e, x = 165 - w / 2, y = 120 - H / 2, R = pr ? PR_CARAS.map(([k]) => getV(PR_CAMPO[k])) : [0, 0, 0, 0];
+    const e = Math.min(190 / b, 210 / h), w = b * e, H = h * e, x = 165 - w / 2, y = 120 - H / 2, R = pr ? PR_CARAS.map(([k]) => getV(PR_CAMPO[k])) : [0, 0, 0];
     s = `<rect x="${x}" y="${y}" width="${w}" height="${H}" fill="#b0afa6" stroke="#6b7280"/>`;
-    const barras = (nb, yy, d, c) => { const a = (+$id('pr-de').value) / 10 + d / 20, m = pr ? (R[2] + a) * e : 5 * e, z = pr ? (R[3] + a) * e : 5 * e, r = Math.max(3, d * e / 20); for (let i = 0; i < nb; i++) s += `<circle cx="${x + m + i * (w - m - z) / (nb - 1)}" cy="${yy}" r="${r}" fill="${c}"/>`; };
-    if (pr && R.every(v => v > 0) && R[0] + R[1] < h && R[2] + R[3] < b) s += `<rect x="${x + R[2] * e}" y="${y + R[0] * e}" width="${w - (R[2] + R[3]) * e}" height="${H - (R[0] + R[1]) * e}" rx="6" fill="none" stroke="#1f7a4d" ${n === 4 ? 'stroke-width="3"' : 'stroke-width="1.5" stroke-dasharray="5 4"'}/>`;
+    const barras = (nb, yy, d, c) => { const a = (+$id('pr-de').value) / 10 + d / 20, m = pr ? (R[2] + a) * e : 5 * e, z = pr ? (R[2] + a) * e : 5 * e, r = Math.max(3, d * e / 20); for (let i = 0; i < nb; i++) s += `<circle cx="${x + m + i * (w - m - z) / (nb - 1)}" cy="${yy}" r="${r}" fill="${c}"/>`; };
+    if (pr && R.every(v => v > 0) && R[0] + R[1] < h && 2 * R[2] < b) s += `<rect x="${x + R[2] * e}" y="${y + R[0] * e}" width="${w - 2 * R[2] * e}" height="${H - (R[0] + R[1]) * e}" rx="6" fill="none" stroke="#1f7a4d" ${n === 4 ? 'stroke-width="3"' : 'stroke-width="1.5" stroke-dasharray="5 4"'}/>`;
     if (n === 4 && pr && _lastPr) { barras(_lastPr.q.nc, y + _lastPr.g.dp / 10 * e, _lastPr.q.dbc, '#3d5f86'); barras(_lastPr.n, y + _lastPr.g.d / 10 * e, _lastPr.dbt, '#8a4f14'); }
     if (n === 4 && !pr) { barras(2, y + getV('i-dp') * e, 12, '#3d5f86'); barras(3, y + (h - getV('i-r')) * e, 20, '#8a4f14'); }
     if (n === 2) s += tx(165, 112, "f'c " + qSc(+$id('i-fc').value), '#111827') + tx(165, 134, 'fy ' + qSc(+$id('i-fy').value), '#111827');
@@ -3575,7 +3607,7 @@ function vcForm() {
   <div class="pane" role="tabpanel" id="vp-seccion" aria-labelledby="vt-seccion">
   <section class="input-group"><h3 class="sec-title">Sección</h3>
     <div class="row2"><div class="field"><label>Base b <em>${U.L}</em>${vcIn('b', 's', getV('i-b'), 'Base b')}</label></div><div class="field"><label>Altura h <em>${U.L}</em>${vcIn('h', 's', getV('i-h'), 'Altura h')}</label></div></div>
-    <div class="rec-g" role="group" aria-label="Recubrimiento libre al estribo"><h3>Recubrimiento libre al estribo</h3><div class="row2">${[['rs', 'Arriba'], ['ri', 'Abajo'], ['rl', 'Izquierda'], ['rr', 'Derecha']].map(([k, n]) => `<div class="field"><label>${n} <em>${U.L}</em>${vcIn(k, 's', getV(PR_CAMPO[k]), 'Recubrimiento, ' + n.toLowerCase(), 'min="0"')}</label></div>`).join('')}</div></div>
+    <div class="rec-g" role="group" aria-label="Recubrimiento libre al estribo"><h3>Recubrimiento libre al estribo</h3><div class="row2">${[['rs', 'Arriba'], ['ri', 'Abajo'], ['rl', 'Lateral']].map(([k, n]) => `<div class="field"><label>${n} <em>${U.L}</em>${vcIn(k, 's', getV(PR_CAMPO[k]), 'Recubrimiento, ' + n.toLowerCase(), 'min="0"')}</label></div>`).join('')}</div><div class="aci-note">Mínimo: ${prRecTxt({ ...prMinimos().min })}. La exposición se cambia en la vista de sección.</div></div>
     <div id="vc-rec"></div>
     <button type="button" class="vc-b" onclick="vcCerrar('materiales')">Cambiar materiales y estribo</button></section>
   </div>
@@ -3627,6 +3659,7 @@ $id('vc-tabs').addEventListener('keydown', e => {
 });
 const vcTabDe = m => /^Rango|cantidad|separación de los estribos/.test(m) ? 'armado' : /^(El largo del t|El t|Las cargas del t)ramo|ancho de los apoyos/.test(m) ? 'tramos' : /^La carga/.test(m) ? 'cargas' : 'seccion';
 function vcIrArmado() { const i = document.querySelector('#vc-arm input'); if (i) { i.scrollIntoView({ block: 'center' }); i.focus({ preventScroll: true }); } }
+$id('vc-panes').addEventListener('change', e => { if (/^r[sil]$/.test(e.target.dataset.c || '')) prAjustaMin(); });
 function vcPoner(ruta, val) { const p = ruta.split('.'), u = p.pop(); p.reduce((o, k) => o[k], vcV)[u] = val; }
 function vcLeerCampo(e) {
   const el = e.target, c = el.dataset.c; if (!c) return;
@@ -3639,7 +3672,7 @@ function vcLeerCampo(e) {
   } else {
     const x = el.value.trim() === '' ? null : parseFloat(el.value) * vcU[el.dataset.k]().f;
     if (c === 'b' || c === 'h') setV('i-' + c, x === null ? NaN : x);
-    else if (/^r[silr]$/.test(c)) setV(PR_CAMPO[c], x === null ? NaN : x);
+    else if (/^r[sil]$/.test(c)) setV(PR_CAMPO[c], x === null ? NaN : x);
     else if (c === 'c') vcV.c = (x || 0) / 100;
     else vcPoner(c, c.startsWith('arm.') ? (x === null || !(x >= 0) ? null : x) : x === null ? (/\.(L|a|b)$/.test(c) ? NaN : 0) : x);
   }
@@ -3670,16 +3703,16 @@ function vcValidar(v, q) {
     if ([z.inf, z.sup].some(x => x !== null && !(x >= 0 && x % 1 === 0 && x <= 30))) e.push(R + 'la cantidad de varillas debe ser un entero de 0 a 30.'); if (z.s !== null && !(z.s >= 3)) e.push(R + `la separación de los estribos debe ser de al menos ${qLc(3)}.`); });
   return e;
 }
-// La misma viga y el mismo armado, con todas las caras al recubrimiento mínimo
+// La misma viga y el mismo armado, con todas las caras en su recubrimiento mínimo
 function vcEfectoRec() {
   const el = $id('vc-rec'), r = VC.r; if (!el) return;
   if (!r) { el.innerHTML = ''; return; }
-  const q = r.q, m = q.op.recMin;
-  if (PR_CARAS.every(([k]) => Math.abs(q[k] - m) < 1e-6)) { el.innerHTML = '<div class="aci-note">Cambia una cara para ver aquí en qué afecta.</div>'; return; }
-  const r0 = vcDisenar({ ...vcV, dbi: r.inf.db, dbs: r.sup.db, est0: r.est, arm: { ...vcV.arm, inf: r.inf.n, sup: r.sup.n } }, prRecIgual(q, m), vcSS()); if (r0.err) { el.innerHTML = ''; return; }
+  const q = r.q;
+  if (!prMovido(q)) { el.innerHTML = '<div class="aci-note">Cambia una cara para ver aquí en qué afecta.</div>'; return; }
+  const r0 = vcDisenar({ ...vcV, dbi: r.inf.db, dbs: r.sup.db, est0: r.est, arm: { ...vcV.arm, inf: r.inf.n, sup: r.sup.n } }, prEnMin(q), vcSS()); if (r0.err) { el.innerHTML = ''; return; }
   const uso = (x, k) => Math.max(0, ...x.lista.filter(l => l.tipo[0] === k[0] && (k === 'V' || l.tipo === k)).map(l => l.uso)), c = u => `<td class="${u > 1.00001 ? 'nofl' : ''}">${vcPct(u)}</td>`;
   const fila = (n, a, b) => `<tr><td>${n}</td><td>${a}</td><td>${b}</td></tr>`, us = (n, k) => `<tr><td>${n}</td>${c(uso(r0, k))}${c(uso(r, k))}</tr>`, P = x => (x.Pm.P >= 1e4 ? '—' : vcFz(x.Pm.P).split(' ')[0]);
-  el.innerHTML = `<table class="efecto rec4"><thead><tr><th>Mismo armado</th><th>Todo a ${qLc(m)}</th><th>Ahora</th></tr></thead><tbody>${fila('d abajo, ' + U.L, nL(r0.inf.g.d / 10), nL(r.inf.g.d / 10))}${fila('d arriba, ' + U.L, nL(r0.sup.g.d / 10), nL(r.sup.g.d / 10))}${us('Uso, momento +', 'M+')}${us('Uso, momento −', 'M−')}${us('Uso, cortante', 'V')}${fila('Carga móvil máx., ' + uDe('F'), P(r0), P(r))}</tbody></table>`;
+  el.innerHTML = `<table class="efecto rec4"><thead><tr><th>Mismo armado</th><th>En el mínimo</th><th>Ahora</th></tr></thead><tbody>${fila('d abajo, ' + U.L, nL(r0.inf.g.d / 10), nL(r.inf.g.d / 10))}${fila('d arriba, ' + U.L, nL(r0.sup.g.d / 10), nL(r.sup.g.d / 10))}${us('Uso, momento +', 'M+')}${us('Uso, momento −', 'M−')}${us('Uso, cortante', 'V')}${fila('Carga móvil máx., ' + uDe('F'), P(r0), P(r))}</tbody></table>`;
 }
 function vcCalc() {
   if (!VC.abierta) return;
