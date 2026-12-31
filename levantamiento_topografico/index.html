@@ -76,6 +76,8 @@
     box-shadow: 0 8px 24px rgba(0,0,0,.5);
     z-index: 200; overflow: hidden; padding: 4px;
   }
+  .menu-drop.der { left: auto; right: 0; min-width: 270px; }
+  .menu-item small { display: block; color: var(--tenue); font-size: 12px; margin-top: 2px; }
   @media (max-width: 480px) { .menu-drop { left: auto; right: 0; } }
   .menu-item {
     display: flex; align-items: center; gap: 8px;
@@ -216,6 +218,8 @@
   canvas#viewer3d { width: 100%; height: 480px; display: block; border-radius: 6px; cursor: grab; touch-action: none; }
   canvas#viewer3d:active { cursor: grabbing; }
   canvas#viewer3d.measuring, canvas#viewer3d.measuring:active { cursor: crosshair; }
+  .con-dedos { display: none; }
+  @media (pointer: coarse) { .con-raton { display: none; } .con-dedos { display: inline; } .viewer-toolbar .zoom { min-width: 44px; min-height: 40px; font-size: 16px; } }
   .viewer-note { font-size: 12px; color: var(--apagado); text-align: center; margin-top: 6px; }
 
   .canvas-tooltip3d {
@@ -292,7 +296,7 @@
   @media (pointer: coarse) { .copia { padding: 12px 4px; margin: -8px -4px; } .row-actions button { padding: 11px 8px; min-width: 32px; } }
   #toast {
     position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 310; max-width: 92vw; background: var(--texto); color: var(--bg);
-    font-size: 14px; font-weight: 600; padding: 9px 14px; border-radius: 8px; opacity: 0; pointer-events: none; transition: opacity .15s;
+    font-size: 14px; font-weight: 600; padding: 9px 14px; border-radius: 8px; opacity: 0; width: max-content; pointer-events: none; transition: opacity .15s;
   }
   #toast.show { opacity: 1; }
 
@@ -376,7 +380,15 @@
 
   <div style="margin-left:auto; display:flex; flex-wrap:wrap; gap:8px;">
   <button type="button" class="tema-sw" id="temaSw" role="switch" aria-checked="false" title="Cambiar entre modo oscuro y claro" onclick="ponerTema(document.documentElement.dataset.theme === 'light' ? 'dark' : 'light')"><i></i>Modo claro</button>
-  <button type="button" class="btn primary" onclick="exportCSV()">⬇ Exportar CSV</button>
+  <div class="menu-wrap">
+    <button type="button" class="btn primary" onclick="toggleMenu('exportar')">⬇ Exportar ▾</button>
+    <div class="menu-drop der" id="menu-exportar" style="display:none">
+      <div class="menu-item" onclick="copiarRuby()"><span class="menu-ico">⧉</span><span>Copiar para la consola Ruby<small>Puntos con nombre y etiqueta; se pega y listo</small></span></div>
+      <div class="menu-item" onclick="exportDAE()"><span class="menu-ico">🧊</span><span>Modelo 3D (.dae)<small>Archivo para importar; puntos sin nombre</small></span></div>
+      <div class="menu-sep"></div>
+      <div class="menu-item" onclick="exportCSV()"><span class="menu-ico">📊</span><span>Tabla (.csv)<small>Para hojas de cálculo</small></span></div>
+    </div>
+  </div>
   </div>
 </div>
 
@@ -560,6 +572,9 @@
       <button type="button" class="btn small" onclick="setView('iso')">Vista isométrica</button>
       <button type="button" class="btn small" onclick="setView('top')">Vista en planta</button>
       <button type="button" class="btn small" onclick="setView('front')">Vista frontal</button>
+      <button type="button" class="btn small zoom" onclick="zoomEn(1.4)" title="Acercar" aria-label="Acercar">＋</button>
+      <button type="button" class="btn small zoom" onclick="zoomEn(1 / 1.4)" title="Alejar" aria-label="Alejar">－</button>
+      <button type="button" class="btn small" onclick="ajustarVista()" title="Volver a ver todos los puntos">⛶ Ver todo</button>
       <div class="spacer"></div>
       <div class="slide-mini">
         Exagerar Z
@@ -571,7 +586,7 @@
     <div class="viewer-wrap">
       <canvas id="viewer3d"></canvas>
       <div id="tip3d" class="canvas-tooltip3d"></div>
-      <div class="viewer-note">Arrastra para rotar · rueda del mouse para zoom · pasa el puntero sobre un punto para ver su detalle<span id="notaProv" class="prov" style="display:none"> · ◇ estación provisional</span></div>
+      <div class="viewer-note"><span class="con-raton">Arrastra para rotar · rueda para acercar donde está el puntero · botón derecho para mover · pasa sobre un punto para ver su detalle</span><span class="con-dedos">Un dedo rota · dos dedos acercan y mueven</span><span id="notaProv" class="prov" style="display:none"> · ◇ estación provisional</span></div>
     </div>
 
     <div class="cards-title">Control de calidad</div>
@@ -1794,7 +1809,7 @@ function copiarCoord(id, eje) {
   if (!s || s.error) return;
   copiar(eje ? coordTxt(s[eje]) : '[' + ['x', 'y', 'z'].map(k => coordTxt(s[k])).join(', ') + ']', s.name + (eje ? ' ' + eje.toUpperCase() : ''));
 }
-async function copiar(texto, que) {
+async function alPortapapeles(texto) {
   let ok = true;
   try { await navigator.clipboard.writeText(texto); }
   catch (e) { // navegadores sin permiso de portapapeles
@@ -1804,11 +1819,18 @@ async function copiar(texto, que) {
     try { ok = document.execCommand('copy'); } catch (e2) { ok = false; }
     ta.remove();
   }
+  return ok;
+}
+function avisar(texto, ms) {
   const t = document.getElementById('toast');
-  t.textContent = ok ? `✓ Copiado ${que}: ${texto}` : `No se pudo copiar. ${que}: ${texto}`;
+  t.textContent = texto;
   t.classList.add('show');
-  clearTimeout(copiar.reloj);
-  copiar.reloj = setTimeout(() => t.classList.remove('show'), ok ? 2200 : 6000);
+  clearTimeout(avisar.reloj);
+  avisar.reloj = setTimeout(() => t.classList.remove('show'), ms);
+}
+async function copiar(texto, que) {
+  const ok = await alPortapapeles(texto);
+  avisar(ok ? `✓ Copiado ${que}: ${texto}` : `No se pudo copiar. ${que}: ${texto}`, ok ? 2200 : 6000);
 }
 
 function renderTable() {
@@ -1964,7 +1986,93 @@ function resetMeasure() {
   updateMeasureBtn();
 }
 
+function descargar(texto, tipo, nombre) {
+  const url = URL.createObjectURL(new Blob([texto], { type: tipo }));
+  const a = document.createElement('a');
+  a.href = url; a.download = nombre;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+function nombreBase() { return (archivoActual || 'levantamiento').replace(/\.t3d$/i, ''); }
+
+/*EXP-INI*/
+// Puntos listos para un modelo 3D. Los programas de modelado pierden precisión lejos del origen: con
+// coordenadas grandes (UTM) se resta un desplazamiento entero, que se le dice al usuario.
+function puntosModelo(lista) {
+  const v = lista.filter(s => !s.error);
+  if (!v.length) return null;
+  const min = k => Math.min(...v.map(s => s[k])), max = k => Math.max(...v.map(s => s[k]));
+  const lejos = ['x', 'y', 'z'].some(k => Math.max(Math.abs(min(k)), Math.abs(max(k))) > 5000);
+  const off = {};
+  ['x', 'y', 'z'].forEach(k => off[k] = lejos ? Math.floor(min(k)) : 0);
+  const tam = Math.max(max('x') - min('x'), max('y') - min('y'), max('z') - min('z'));
+  return {
+    lejos, off, r: Math.min(0.5, Math.max(0.02, tam * 0.006)),
+    pts: v.map(s => ({ id: s.id, name: String(s.name), prov: !!s.prov, x: s.x - off.x, y: s.y - off.y, z: s.z - off.z })),
+  };
+}
+function n6(v) { return String(+v.toFixed(6) + 0); }
+
+// COLLADA: una marca por punto, con su nombre. Son tres rombos cruzados que comparten el vértice central,
+// así el cursor se engancha justo en el punto. Cada una va en library_nodes: si no, al importar se funden en una sola pieza.
+function textoDAE(M) {
+  const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])).replace(/[\u0000-\u001f]/g, ' ');
+  const nom = p => esc(p.name + (p.prov ? ' (provisional)' : ''));
+  const ident = (p, i) => 'Topo_' + p.name.replace(/[^A-Za-z0-9]/g, '_') + (p.prov ? '_prov' : '') + '-' + i;
+  const r = n6(M.r), tri = '0 1 3 0 3 2 0 2 4 0 4 1 0 1 5 0 5 2 0 2 6 0 6 1 0 3 5 0 5 4 0 4 6 0 6 3';
+  const mats = [['punto', '0.04 0.55 0.5'], ['prov', '0.43 0.25 0.82']];
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<COLLADA xmlns="http://www.collada.org/2005/11/COLLADASchema" version="1.4.1">
+<asset><contributor><authoring_tool>TopoCAD3D</authoring_tool></contributor><created>${new Date().toISOString()}</created><modified>${new Date().toISOString()}</modified><unit name="meter" meter="1"/><up_axis>Z_UP</up_axis></asset>
+<library_effects>${mats.map(([m, c]) => `<effect id="${m}-fx"><profile_COMMON><technique sid="COMMON"><lambert><diffuse><color>${c} 1</color></diffuse></lambert></technique><extra><technique profile="GOOGLEEARTH"><double_sided>1</double_sided></technique></extra></profile_COMMON></effect>`).join('')}</library_effects>
+<library_materials>${mats.map(([m]) => `<material id="${m}-mat" name="Topo ${m === 'prov' ? 'provisional' : 'punto'}"><instance_effect url="#${m}-fx"/></material>`).join('')}</library_materials>
+<library_geometries><geometry id="marca"><mesh><source id="marca-p"><float_array id="marca-a" count="21">0 0 0 ${r} 0 0 -${r} 0 0 0 ${r} 0 0 -${r} 0 0 0 ${r} 0 0 -${r}</float_array><technique_common><accessor source="#marca-a" count="7" stride="3"><param name="X" type="float"/><param name="Y" type="float"/><param name="Z" type="float"/></accessor></technique_common></source><vertices id="marca-v"><input semantic="POSITION" source="#marca-p"/></vertices><triangles count="12" material="m"><input semantic="VERTEX" source="#marca-v" offset="0"/><p>${tri}</p></triangles></mesh></geometry></library_geometries>
+<library_nodes>
+${M.pts.map((p, i) => `<node id="${ident(p, i)}" name="${nom(p)}"><instance_geometry url="#marca"><bind_material><technique_common><instance_material symbol="m" target="#${p.prov ? 'prov' : 'punto'}-mat"/></technique_common></bind_material></instance_geometry></node>`).join('\n')}
+</library_nodes>
+<library_visual_scenes><visual_scene id="escena"><node id="levantamiento" name="Levantamiento">
+${M.pts.map((p, i) => `<node id="p${i}" name="${nom(p)}"><matrix>1 0 0 ${n6(p.x)} 0 1 0 ${n6(p.y)} 0 0 1 ${n6(p.z)} 0 0 0 1</matrix><instance_node url="#${ident(p, i)}"/></node>`).join('\n')}
+</node></visual_scene></library_visual_scenes>
+<scene><instance_visual_scene url="#escena"/></scene>
+</COLLADA>`;
+}
+
+// Una sola línea de Ruby para pegar en la consola. Los nombres van como texto literal (\# evita que "#{…}" se ejecute).
+function textoRuby(M) {
+  const q = s => JSON.stringify(s.replace(/[\u0000-\u001f\u2028\u2029]/g, ' ')).replace(/#/g, '\\#');
+  const filas = M.pts.map(p => `[${q(p.name)},${n6(p.x)},${n6(p.y)},${n6(p.z)},${p.prov}]`).join(',');
+  return ['m=Sketchup.active_model', 'm.start_operation("Levantamiento",true)', 'g=m.entities.add_group', 'g.name="Levantamiento"', 'e=g.entities',
+    'c=lambda{|n,r,v,b| k=m.materials[n]||m.materials.add(n); k.color=Sketchup::Color.new(r,v,b); [k,m.layers.add(n)]}',
+    'a=c.call("Topo punto",10,140,128)', 'b=c.call("Topo provisional",109,63,209)', `r=${n6(M.r)}.m`,
+    `[${filas}].each{|n,x,y,z,pr| k,t=pr ? b : a; o=Geom::Point3d.new(x.m,y.m,z.m); i=e.add_group; i.name=n; i.layer=t; f=i.entities; f.add_cpoint([0,0,0]);`
+      + ' [[X_AXIS,Y_AXIS],[Y_AXIS,Z_AXIS],[Z_AXIS,X_AXIS]].each{|u,w| p=[u,w,u.reverse,w.reverse].map{|d| ORIGIN.offset(d,r)}; 4.times{|j| q=f.add_face(ORIGIN,p[j],p[(j+1)%4]); q.material=k; q.back_material=k}};'
+      + ' i.transform!(Geom::Transformation.new(o)); l=e.add_text(pr ? n+" (prov.)" : n,o,Geom::Vector3d.new(0,0,r*4)); l.layer=t; l.material=k}',
+    'm.commit_operation', 'm.active_view.zoom_extents', `puts("Levantamiento: ${M.pts.length} puntos")`].join('; ');
+}
+/*EXP-FIN*/
+
+function modeloListo() {
+  closeMenus();
+  const M = puntosModelo(stations);
+  if (!M) { avisar('Todavía no hay puntos para exportar.', 4000); return null; }
+  M.nota = M.lejos ? ` Se movió cerca del origen: suma X ${n6(M.off.x)}, Y ${n6(M.off.y)}, Z ${n6(M.off.z)} para volver a tus coordenadas.` : '';
+  return M;
+}
+function exportDAE() {
+  const M = modeloListo();
+  if (!M) return;
+  descargar(textoDAE(M), 'model/vnd.collada+xml', nombreBase() + '.dae');
+  avisar(`✓ Modelo 3D con ${M.pts.length} puntos.` + M.nota, M.lejos ? 12000 : 3000);
+}
+async function copiarRuby() {
+  const M = modeloListo();
+  if (!M) return;
+  const ok = await alPortapapeles(textoRuby(M));
+  avisar(ok ? `✓ Copiado (${M.pts.length} puntos). Pégalo en la consola Ruby y pulsa Enter.` + M.nota : 'No se pudo copiar. Usa el modelo 3D (.dae).', M.lejos ? 12000 : 5000);
+}
+
 function exportCSV() {
+  closeMenus();
   if (!stations.length) return;
   const rows = [['Nombre', 'Modo', 'X', 'Y', 'Z', 'Error', 'Diferencia max (mm)', 'Precision XYZ (mm)', 'Provisional']];
   stations.forEach(s => rows.push([
@@ -1997,6 +2105,23 @@ function setView(preset) {
   if (preset === 'iso') { view.yaw = 0.9; view.pitch = 0.75; }
   else if (preset === 'top') { view.yaw = 0; view.pitch = 1.55; }
   else if (preset === 'front') { view.yaw = 0; view.pitch = 0.05; }
+  render3D();
+}
+
+// Multiplica el zoom por k dejando quieto el punto (px, py) del lienzo; sin punto, el centro.
+function zoomEn(k, px, py) {
+  const c = document.getElementById('viewer3d');
+  const nuevo = Math.min(200, Math.max(0.2, view.zoom * k)), q = nuevo / view.zoom;
+  const dx = px === undefined ? 0 : px - c.clientWidth / 2, dy = py === undefined ? 0 : py - c.clientHeight / 2;
+  view.panX = dx - (dx - view.panX) * q;
+  view.panY = dy - (dy - view.panY) * q;
+  view.zoom = nuevo;
+  hideTip3D();
+  render3D();
+}
+function ajustarVista() {
+  view.zoom = 1; view.panX = 0; view.panY = 0;
+  hideTip3D();
   render3D();
 }
 
@@ -2223,43 +2348,71 @@ function hideTip3D() { document.getElementById('tip3d').style.display = 'none'; 
 
 (function initViewerInteractions() {
   const canvas = document.getElementById('viewer3d');
-  let downX = 0, downY = 0, movedSinceDown = false;
+  let downX = 0, downY = 0, movedSinceDown = false, moviendo = false;
+  const dedos = new Map(); // punteros apoyados: id → posición en el lienzo
+  let pinza = null;        // { d, x, y } separación y punto medio de los dos dedos
+  const pos = e => { const r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+  const medirPinza = () => {
+    const [a, b] = [...dedos.values()];
+    return { d: Math.max(10, Math.hypot(a.x - b.x, a.y - b.y)), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+  };
 
   canvas.addEventListener('pointerdown', e => {
-    dragging = true; lastX = e.clientX; lastY = e.clientY;
-    downX = e.clientX; downY = e.clientY; movedSinceDown = false;
-    canvas.setPointerCapture(e.pointerId);
+    if (e.pointerType === 'mouse') { dedos.clear(); if (e.button === 1) e.preventDefault(); }
+    dedos.set(e.pointerId, pos(e));
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
     hideTip3D();
+    if (dedos.size === 2) { dragging = false; movedSinceDown = true; pinza = medirPinza(); return; }
+    if (dedos.size > 2) return;
+    dragging = true; lastX = e.clientX; lastY = e.clientY;
+    moviendo = e.button === 1 || e.button === 2 || e.shiftKey;
+    downX = e.clientX; downY = e.clientY; movedSinceDown = false;
   });
   canvas.addEventListener('pointermove', e => {
-    if (dragging) {
+    if (dedos.has(e.pointerId)) dedos.set(e.pointerId, pos(e));
+    if (dedos.size === 2) {
+      const n = medirPinza();
+      view.panX += n.x - pinza.x; view.panY += n.y - pinza.y;
+      const k = n.d / pinza.d;
+      pinza = n;
+      zoomEn(k, n.x, n.y);
+    } else if (dragging) {
       const dx = e.clientX - lastX, dy = e.clientY - lastY;
       if (Math.abs(e.clientX - downX) > 4 || Math.abs(e.clientY - downY) > 4) movedSinceDown = true;
       lastX = e.clientX; lastY = e.clientY;
-      view.yaw += dx * 0.008;
-      view.pitch = Math.min(1.55, Math.max(0.02, view.pitch + dy * 0.008));
+      if (moviendo) { view.panX += dx; view.panY += dy; }
+      else {
+        view.yaw += dx * 0.008;
+        view.pitch = Math.min(1.55, Math.max(0.02, view.pitch + dy * 0.008));
+      }
       render3D();
-    } else {
-      const rect = canvas.getBoundingClientRect();
-      const hp = findNearestPoint(e.clientX - rect.left, e.clientY - rect.top);
+    } else if (!dedos.size) {
+      const p = pos(e), hp = findNearestPoint(p.x, p.y);
       if (hp) showTip3D(hp); else hideTip3D();
     }
   });
-  canvas.addEventListener('pointerup', e => {
+  const soltar = e => {
+    if (!dedos.delete(e.pointerId)) return;
+    if (dedos.size === 2) { pinza = medirPinza(); return; }
+    if (dedos.size === 1) { // queda un dedo: sigue rotando desde donde está, sin saltos
+      const r = canvas.getBoundingClientRect(), p = [...dedos.values()][0];
+      dragging = true; moviendo = false; lastX = p.x + r.left; lastY = p.y + r.top;
+      return;
+    }
     dragging = false;
-    try { canvas.releasePointerCapture(e.pointerId); } catch(err){}
-    if (!movedSinceDown && measureMode) {
-      const rect = canvas.getBoundingClientRect();
-      const hp = findNearestPoint(e.clientX - rect.left, e.clientY - rect.top);
+    if (e.type === 'pointerup' && !movedSinceDown && !moviendo && measureMode) {
+      const p = pos(e), hp = findNearestPoint(p.x, p.y);
       if (hp) pickMeasureStation(hp.station.id);
     }
-  });
-  canvas.addEventListener('pointerleave', () => { dragging = false; hideTip3D(); });
+  };
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => canvas.addEventListener(t, soltar));
+  canvas.addEventListener('pointerleave', () => { if (!dedos.size) hideTip3D(); });
+  canvas.addEventListener('contextmenu', e => e.preventDefault()); // el botón derecho mueve la vista
   canvas.addEventListener('wheel', e => {
     e.preventDefault();
-    view.zoom *= (e.deltaY < 0 ? 1.1 : 0.9);
-    view.zoom = Math.min(8, Math.max(0.2, view.zoom));
-    render3D();
+    // Mismo paso con rueda (saltos grandes) y con panel táctil (muchos saltos pequeños)
+    const d = e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1), p = pos(e);
+    zoomEn(Math.exp(-Math.max(-150, Math.min(150, d)) * (e.ctrlKey ? 0.01 : 0.0015)), p.x, p.y);
   }, { passive: false });
 
   window.addEventListener('resize', () => render3D());
