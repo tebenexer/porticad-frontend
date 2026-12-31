@@ -295,6 +295,11 @@ body.vc-on .vc{display:grid;grid-template-columns:350px 1fr;flex:1;min-height:0}
 #ab-pop button:hover:not(:disabled){border-color:var(--k-azul)}
 #ab-pop button:focus-visible{outline:2px solid var(--k-azul);outline-offset:1px}
 #ab-pop button:disabled{opacity:.45;cursor:default}
+.sys-sw{display:grid;grid-template-columns:1fr 1fr;gap:3px;padding:3px;margin:12px 0 0;background:var(--k-fondo);border:1px solid var(--k-borde);border-radius:9px}
+.sys-sw button,#ab-pop .sys-sw button{font:600 13px var(--sans);color:var(--k-tx2);background:transparent;border:0;border-radius:6px;padding:8px 6px;cursor:pointer;min-height:36px}
+.sys-sw button[aria-pressed=true],#ab-pop .sys-sw button[aria-pressed=true]{background:#1f6feb;color:#fff}
+.sys-sw button:focus-visible{outline:2px solid var(--k-azul);outline-offset:1px}
+#vc-panes .sys-sw{margin:0 0 12px}
 .ab-areas{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0 0}
 .ab-areas span{display:block;font-size:12px;color:var(--k-tx3)}
 .ab-areas b{font-size:19px;font-variant-numeric:tabular-nums}
@@ -1038,31 +1043,21 @@ document.addEventListener('pointerdown', e => {
    COMBINACIÓN DE BARRAS — catálogo y verificación de
    espaciamiento mínimo libre, ACI 318-25 §25.2.1
 ════════════════════════════════════════════════════════ */
-// Dos catálogos NO intercambiables: las barras en pulgadas (ASTM/soft-métrico,
-// ej. #4 = 12.7 mm) corresponden a normas y proveedores distintos de las barras
-// métricas comerciales (ej. Ø12 mm) — cada mercado provee uno u otro, no ambos.
+// Dos series comerciales distintas, no equivalentes. Pulgadas: ASTM (ACI 318-25, apéndice D); el CDCRD llama N10, N13… a estas mismas
+// varillas (Tabla 3). Milímetros: diámetros enteros de la serie ISO 6935-2 / EN 10080.
 const BAR_CATALOG_IN = [
-  { code: '3',  mm: 9.525,  label: '#3 — Ø 9.5 mm (3/8")',    short: '#3'  },
-  { code: '4',  mm: 12.7,   label: '#4 — Ø 12.7 mm (1/2")',   short: '#4'  },
-  { code: '5',  mm: 15.875, label: '#5 — Ø 15.9 mm (5/8")',   short: '#5'  },
-  { code: '6',  mm: 19.05,  label: '#6 — Ø 19.1 mm (3/4")',   short: '#6'  },
-  { code: '7',  mm: 22.225, label: '#7 — Ø 22.2 mm (7/8")',   short: '#7'  },
-  { code: '8',  mm: 25.4,   label: '#8 — Ø 25.4 mm (1")',     short: '#8'  },
-  { code: '9',  mm: 28.575, label: '#9 — Ø 28.6 mm (1-1/8")', short: '#9'  },
-  { code: '10', mm: 32.258, label: '#10 — Ø 32.3 mm (1-1/4")', short: '#10' },
-  { code: '11', mm: 35.814, label: '#11 — Ø 35.8 mm (1-3/8")', short: '#11' },
+  { code: '3', mm: 9.525, frac: '3/8"', label: '#3 — 3/8" (9.5 mm, N10)', short: '#3' },
+  { code: '4', mm: 12.7, frac: '1/2"', label: '#4 — 1/2" (12.7 mm, N13)', short: '#4' },
+  { code: '5', mm: 15.875, frac: '5/8"', label: '#5 — 5/8" (15.9 mm, N16)', short: '#5' },
+  { code: '6', mm: 19.05, frac: '3/4"', label: '#6 — 3/4" (19.1 mm, N19)', short: '#6' },
+  { code: '7', mm: 22.225, frac: '7/8"', label: '#7 — 7/8" (22.2 mm, N22)', short: '#7' },
+  { code: '8', mm: 25.4, frac: '1"', label: '#8 — 1" (25.4 mm, N25)', short: '#8' },
+  { code: '9', mm: 28.65, frac: '1-1/8"', label: '#9 — 1-1/8" (28.7 mm, N29)', short: '#9' },
+  { code: '10', mm: 32.258, frac: '1-1/4"', label: '#10 — 1-1/4" (32.3 mm, N32)', short: '#10' },
+  { code: '11', mm: 35.814, frac: '1-3/8"', label: '#11 — 1-3/8" (35.8 mm, N36)', short: '#11' },
 ];
-const BAR_CATALOG_MM = [
-  { code: '6',  mm: 6,  label: 'Ø 6 mm',  short: 'Ø6'  },
-  { code: '8',  mm: 8,  label: 'Ø 8 mm',  short: 'Ø8'  },
-  { code: '10', mm: 10, label: 'Ø 10 mm', short: 'Ø10' },
-  { code: '12', mm: 12, label: 'Ø 12 mm', short: 'Ø12' },
-  { code: '16', mm: 16, label: 'Ø 16 mm', short: 'Ø16' },
-  { code: '20', mm: 20, label: 'Ø 20 mm', short: 'Ø20' },
-  { code: '25', mm: 25, label: 'Ø 25 mm', short: 'Ø25' },
-  { code: '32', mm: 32, label: 'Ø 32 mm', short: 'Ø32' },
-];
-let barUnitSystem = 'in'; // 'in' (pulgadas/soft-métrico) | 'mm' (métrico comercial)
+const BAR_CATALOG_MM = [6, 8, 10, 12, 14, 16, 20, 25, 28, 32].map(d => ({ code: String(d), mm: d, label: `Ø ${d} mm`, short: 'Ø' + d }));
+let barUnitSystem = 'in'; // 'in' (pulgadas) | 'mm' (milímetros)
 function barCatalog(system) {
   const sys = system || barUnitSystem;
   return (sys === 'mm' ? BAR_CATALOG_MM : BAR_CATALOG_IN).map(b => ({ ...b, system: sys }));
@@ -1661,12 +1656,12 @@ function barUnitToggleHtml() {
   return `<div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:10px 14px">
     <span style="font-weight:700;font-size:13.5px">Sistema de barras:</span>
     <label style="display:flex;align-items:center;gap:5px;cursor:pointer">
-      <input type="radio" name="barsys" ${barUnitSystem === 'in' ? 'checked' : ''} onchange="setBarUnitSystem('in')"> Pulgadas / soft-métrico (ASTM #3–#11)
+      <input type="radio" name="barsys" ${barUnitSystem === 'in' ? 'checked' : ''} onchange="setBarUnitSystem('in')"> Pulgadas / ASTM (#3 a #11)
     </label>
     <label style="display:flex;align-items:center;gap:5px;cursor:pointer">
-      <input type="radio" name="barsys" ${barUnitSystem === 'mm' ? 'checked' : ''} onchange="setBarUnitSystem('mm')"> mm comercial (Ø6–Ø32)
+      <input type="radio" name="barsys" ${barUnitSystem === 'mm' ? 'checked' : ''} onchange="setBarUnitSystem('mm')"> Milímetros (Ø6 a Ø32)
     </label>
-    <span style="font-size:12px;color:#9ca3af">Los dos sistemas no son equivalentes — usa el que se venda en tu mercado.</span>
+    <span style="font-size:12px;color:#9ca3af">No son equivalentes: usa la serie que se venda en tu mercado.</span>
   </div>`;
 }
 
@@ -2192,8 +2187,9 @@ function setupCanvasTooltip() {
 // Valores que prueban las sugerencias (cm, MPa). recMin: recubrimiento al estribo, viga no expuesta (§20.5.1.3)
 const PR_OP = { ing: false, recMin: 4, pRec: 0.5, pHB: 5, ss: [25, 20, 15, 10, 7.5, 5], fcs: [21, 28, 35, 42], fys: [280, 420] };
 const PR_ESTRIBOS = { in: ['3', '4', '5'], mm: ['6', '8', '10', '12'] };
-const PR_COMP     = { in: ['3', '4', '5', '6', '7', '8'], mm: ['10', '12', '16', '20', '25'] };
-const PR_TRAC     = { in: ['4', '5', '6', '7', '8', '9', '10', '11'], mm: ['12', '16', '20', '25', '32'] };
+const PR_COMP     = { in: ['3', '4', '5', '6', '7', '8'], mm: ['10', '12', '14', '16', '20', '25'] };
+const PR_TRAC     = { in: ['4', '5', '6', '7', '8', '9', '10', '11'], mm: ['12', '14', '16', '20', '25', '28', '32'] };
+const prNom = x => x.short + (x.frac ? ' · ' + x.frac : x.short[0] === 'Ø' ? ' mm' : '');            // como se pide en la ferretería: #5 · 5/8"
 function prBar(sys, code) { return (sys === 'mm' ? BAR_CATALOG_MM : BAR_CATALOG_IN).find(x => x.code === code); }
 function prArea(mm) { return Math.PI * mm * mm / 4; }   // mm²
 
@@ -2413,7 +2409,34 @@ function prLlenarBarras() {
   fill('pr-dbc', PR_COMP[sys], sys === 'mm' ? '12' : '4');
   fill('pr-dbt', PR_TRAC[sys], null, true);
 }
-function prCambiaSistema() { prLlenarBarras(); prAjustaMin(); recalc(); }
+// Al cambiar de serie, cada varilla pasa a la comercial más cercana de la otra; lo automático sigue automático
+function prCambiaSistema() {
+  const de = +$id('pr-de').value, dbc = +$id('pr-dbc').value, dbt = +$id('pr-dbt').value || 0, sys = $id('pr-sys').value;
+  const cerca = (v, l) => (v ? l.map(c => prBar(sys, c).mm).reduce((a, b) => (Math.abs(b - v) < Math.abs(a - v) ? b : a)) : 0), T = PR_TRAC[sys];
+  prLlenarBarras();
+  $id('pr-de').value = String(cerca(de, PR_ESTRIBOS[sys])); $id('pr-dbc').value = String(cerca(dbc, PR_COMP[sys])); $id('pr-dbt').value = String(cerca(dbt, T));
+  vcV.dbi = cerca(vcV.dbi, T); vcV.dbs = cerca(vcV.dbs, T); vcV.zonas.forEach(z => { z.dbi = cerca(z.dbi, T); z.dbs = cerca(z.dbs, T); });
+  prAjustaMin();
+  showToast(`Varillas en ${sys === 'mm' ? 'milímetros' : 'pulgadas'}: estribo ${prCorto(sys, +$id('pr-de').value)}, A's ${prCorto(sys, +$id('pr-dbc').value)}`);
+  if (VC.abierta) vcForm();
+  clearTimeout(_deb); _doCalc();
+  if (VC.zona != null) vzAbrir(VC.zona);
+}
+function sysBoton(sys) {
+  return `<div class="sys-sw" role="group" aria-label="Diámetros comerciales">${[['in', 'Pulgadas'], ['mm', 'Milímetros']].map(([k, t]) => `<button type="button" data-f="sys-${k}" data-sys="${k}" aria-pressed="${k === sys}" onclick="sysPon('${k}')">${t}</button>`).join('')}</div>`;
+}
+function sysPon(sys) {
+  if (modo === 'practico') {
+    if ($id('pr-sys').value === sys) return;
+    const c = document.activeElement && document.activeElement.closest('#vz-pop,#vc-panes');
+    $id('pr-sys').value = sys; prCambiaSistema();
+    if (c) { const b = $id(c.id).querySelector(`[data-sys="${sys}"]`); if (b) b.focus({ preventScroll: true }); }   // el panel se volvió a dibujar
+    return;
+  }
+  if (barUnitSystem === sys) return;
+  barUnitSystem = sys; selectedTensionBar = selectedCompBar = null;
+  clearTimeout(_deb); _doCalc();
+}
 function prCorto(sys, mm) { const x = (sys === 'mm' ? BAR_CATALOG_MM : BAR_CATALOG_IN).find(y => y.mm === mm); return x ? x.short : 'Ø' + mm; }
 
 function prMinimos() {
@@ -2828,7 +2851,7 @@ function abDatos() {
       const auto = prDesign(Object.assign({}, q, { dbt: 0, nt: 0 }));
       const filas = PR_TRAC[q.sys].map(c => {
         const x = prBar(q.sys, c), e = prEval(q, x.mm, 0);
-        return e && { mm: x.mm, short: x.short, n: e.n, A: e.As / 100, falla: !e.cabeT ? 'no cabe' : !e.resiste ? 'no resiste' : !e.ductil ? 'no dúctil' : '', best: !!auto && auto.seguro && auto.dbt === x.mm };
+        return e && { mm: x.mm, short: x.short, frac: x.frac, n: e.n, A: e.As / 100, falla: !e.cabeT ? 'no cabe' : !e.resiste ? 'no resiste' : !e.ductil ? 'no dúctil' : '', best: !!auto && auto.seguro && auto.dbt === x.mm };
       }).filter(Boolean);
       const mal = !r.cabeT ? 'No cabe en una capa: usa menos varillas o más gruesas, o aumenta b' : !r.ductil ? 'Es demasiado acero: la falla no sería dúctil'
         : !r.minimo ? 'Queda por debajo del acero mínimo del código' : !r.resiste ? 'No resiste el momento Mu' : '';
@@ -2838,7 +2861,7 @@ function abDatos() {
     const filas = PR_COMP[q.sys].map(c => {
       const x = prBar(q.sys, c), g = prGeom(Object.assign({}, q, { dbc: x.mm }), r.dbt, q.de), A = prArea(x.mm);
       const a = prAsReq(g, Mu).AspReq, n = Math.max(2, isFinite(a) ? Math.ceil(a / A - 1e-6) : 2);
-      return { mm: x.mm, short: x.short, n, A: n * A / 100, falla: !isFinite(a) ? 'no aporta' : (r.avail - n * x.mm) / (n - 1) < Math.max(25, x.mm) - 1e-6 ? 'no cabe' : '' };
+      return { mm: x.mm, short: x.short, frac: x.frac, n, A: n * A / 100, falla: !isFinite(a) ? 'no aporta' : (r.avail - n * x.mm) / (n - 1) < Math.max(25, x.mm) - 1e-6 ? 'no cabe' : '' };
     });
     const nec = r.req.compNec ? r.req.AspReq / 100 : 0;
     if (nec) { const ok = filas.filter(f => !f.falla); if (ok.length) ok.reduce((x, y) => (y.A < x.A ? y : x)).best = true; }
@@ -2852,7 +2875,7 @@ function abDatos() {
   if (!T && !doble && !(p.hasComp && !r.needsComp)) return null;
   const nec = T ? r.As : doble ? r.doubly.Asp : p.Asp_cm2, rec = T ? r.r_cm : p.dp_cm, sel = T ? selectedTensionBar : selectedCompBar;
   const combos = findBarCombos(nec, r.b_cm, rec), best = bestBarCombo(combos);
-  const filas = combos.map(c => ({ mm: c.mm, short: c.short, n: c.n, A: c.As_prov, falla: c.feasible ? '' : 'no cabe', best: !!best && best.code === c.code }));
+  const filas = combos.map(c => ({ mm: c.mm, short: c.short, frac: c.frac, n: c.n, A: c.As_prov, falla: c.feasible ? '' : 'no cabe', best: !!best && best.code === c.code }));
   const cabe = !sel || (sel.avail_mm - sel.n * sel.mm) / (sel.n - 1) >= sel.sMin - 1e-6;
   return { T, filas, n: sel ? sel.n : 0, mm: sel ? sel.mm : 0, short: sel ? sel.short : '', col: sel ? sel.As_prov : 0, nec,
     mal: !sel ? 'Elige una varilla de la lista' : !cabe ? 'No cabe en una capa: usa menos varillas o más gruesas, o aumenta b' : sel.As_prov < nec * 0.99999 ? 'Falta acero: el área colocada es menor que la necesaria'
@@ -2882,6 +2905,7 @@ function abRender() {
   const foco = el.contains(document.activeElement) ? document.activeElement.dataset.f : null;
   const f = d.filas.find(x => x.mm === d.mm), dif = d.nec > 0 && d.col ? (d.col / d.nec - 1) * 100 : null;
   el.innerHTML = `<div class="ab-cab"><h3 id="ab-tit">${d.T ? 'As — Acero de tracción' : "A's — Acero en compresión"}</h3><button data-f="x" aria-label="Cerrar" onclick="abCerrar()">✕</button></div>
+    ${sysBoton(modo === 'practico' ? $id('pr-sys').value : barUnitSystem)}
     <div class="ab-areas"><div><span>Área necesaria</span>${d.nec > 0 ? `<b>${nA(d.nec)}</b> <small>${uDe('A')}</small>` : '<b>Ninguna</b>'}</div>
       <div><span>Área colocada${d.n ? ` · ${d.n}${d.short}` : ''}</span><b>${d.n ? nA(d.col) : '—'}</b> <small>${uDe('A')}${dif === null ? '' : ` (${dif >= 0 ? '+' : ''}${f1(dif)} %)`}</small></div></div>
     <p class="ab-est ${d.mal ? 'err' : 'ok'}" role="status">${d.mal ? '✗ ' + d.mal : '✓ ' + (d.T ? 'As' : "A's") + ' cumple'}</p>
@@ -2889,7 +2913,7 @@ function abRender() {
     ${f ? `<div class="ab-cant"><span>Cantidad</span><button class="ab-mm" data-f="-" aria-label="Quitar una varilla" ${d.n <= 2 ? 'disabled' : ''} onclick="abPon(${d.mm},${d.n - 1})">−</button><output>${d.n}</output><button class="ab-mm" data-f="+" aria-label="Añadir una varilla" ${d.n >= 30 ? 'disabled' : ''} onclick="abPon(${d.mm},${d.n + 1})">+</button>
       ${f.n === d.n ? `<span class="ab-sug" style="color:var(--k-tx3)">Es la sugerida</span>` : `<button class="ab-sug" data-f="s" onclick="abPon(${d.mm},${f.n})">Usar sugerida: ${f.n}</button>`}</div>` : ''}
     <table class="ab-t"><thead><tr><th>Varilla</th><th>Sugerida</th><th>Área, ${uDe('A')}</th><th></th></tr></thead><tbody>
-    ${d.filas.map(x => `<tr class="${x.mm === d.mm ? 'uso' : ''}"><td><button data-f="${x.mm}" aria-pressed="${x.mm === d.mm}" onclick="abPon(${x.mm},0)">${x.short}${x.short[0] === '#' ? ` · ${nB(x.mm)} ${uB()}` : ''}</button></td>
+    ${d.filas.map(x => `<tr class="${x.mm === d.mm ? 'uso' : ''}"><td><button data-f="${x.mm}" aria-pressed="${x.mm === d.mm}" onclick="abPon(${x.mm},0)">${prNom(x)}</button></td>
       <td>${x.n}</td><td>${nA(x.A)}</td><td class="${x.falla ? 'no' : 'si'}">${x.falla || (x.best ? 'recomendada' : '')}</td></tr>`).join('')}</tbody></table>
     ${d.auto === undefined ? '' : `<div class="ab-pie">${d.auto ? (d.mal ? 'Elegida automáticamente.' : 'Elegida automáticamente: la que cumple con menos exceso.') : '<button data-f="a" onclick="abPon(0,0)">Volver a automático</button>'}</div>`}`;
   if (foco) { const b = [...el.querySelectorAll('[data-f]')].find(x => x.dataset.f === foco); (b && !b.disabled ? b : el).focus(); }
@@ -3601,7 +3625,7 @@ const vcSel = (ruta, ops, v, et) => `<select data-c="${ruta}" aria-label="${et}"
 function vcForm() {
   const v = vcV, sys = $id('pr-sys').value, n = v.tramos.length, lu = vcU.l().u, wu = vcU.w().u, fu = vcU.F().u;
   const ex = [['apoyo', 'Apoyo simple'], ['empotrado', 'Empotrado'], ['libre', 'Libre (voladizo)']];
-  const ds = [[0, 'Automático']].concat(PR_TRAC[sys].map(c => { const x = prBar(sys, c); return [x.mm, x.short]; }));
+  const ds = [[0, 'Automático']].concat(PR_TRAC[sys].map(c => { const x = prBar(sys, c); return [x.mm, prNom(x).replace(/"/g, '&quot;')]; }));
   const vol = i => (i === 0 && v.izq === 'libre') || (i === n - 1 && v.der === 'libre');
   $id('vc-panes').innerHTML = `
   <div class="pane" role="tabpanel" id="vp-seccion" aria-labelledby="vt-seccion">
@@ -3637,6 +3661,7 @@ function vcForm() {
   </div>
   <div class="pane" role="tabpanel" id="vp-armado" aria-labelledby="vt-armado">
   <section class="input-group"><h3 class="sec-title">Varillas</h3>
+    ${sysBoton(sys)}
     <div class="row2"><div class="field"><label>Abajo${vcSel('dbi', ds, v.dbi, 'Varilla de abajo')}</label></div><div class="field"><label>Bastones arriba${vcSel('dbs', ds, v.dbs, 'Varilla de los bastones')}</label></div></div>
     <button type="button" class="vc-b" onclick="vcIrArmado()">Cambiar cantidades y separaciones</button></section>
   <section class="input-group"><h3 class="sec-title">Rangos modificados</h3>
@@ -4046,9 +4071,10 @@ function vzQuitar(i) { vcV.zonas.splice(i, 1); vzCerrar(); vcForm(); vcCalc(); }
 function vzAbrir(i, px, py) {
   const z = vcV.zonas[i], el = $id('vz-pop'), sys = $id('pr-sys').value, q = prLeer(), co = mm => prCorto(q.sys, mm); if (!z) return;
   vsCerrar(); VC.zona = i;
-  const r = VC.r, ds = db => `<option value="0">Automático${r ? ' (' + co(db) + ')' : ''}</option>` + PR_TRAC[sys].map(c => { const x = prBar(sys, c); return `<option value="${x.mm}">${x.short}</option>`; }).join('');
+  const r = VC.r, ds = db => `<option value="0">Automático${r ? ' (' + co(db) + ')' : ''}</option>` + PR_TRAC[sys].map(c => { const x = prBar(sys, c); return `<option value="${x.mm}">${prNom(x)}</option>`; }).join('');
   el.innerHTML = `<div class="vs-top"><h3 id="vz-tit">Rango ${i + 1}</h3><button type="button" class="vc-x" aria-label="Cerrar el rango" onclick="vzCerrar(true)">✕</button></div>
     <div class="vz-g"><label>Desde, ${vcU.l().u}<input type="number" step="any" data-z="a" data-k="l"></label><label>Hasta, ${vcU.l().u}<input type="number" step="any" data-z="b" data-k="l"></label></div>
+    ${sysBoton(sys)}
     <div class="vz-f"><span>Arriba<small id="vz-cs"></small></span><input type="number" min="0" step="1" data-z="sup" data-k="n" aria-label="Varillas añadidas arriba"><select data-z="dbs" aria-label="Diámetro arriba">${ds(r ? r.sup.db : 0)}</select></div>
     <div class="vz-f"><span>Abajo<small id="vz-ci"></small></span><input type="number" min="0" step="1" data-z="inf" data-k="n" aria-label="Varillas añadidas abajo"><select data-z="dbi" aria-label="Diámetro abajo">${ds(r ? r.inf.db : 0)}</select></div>
     <div class="vz-f"><span>Estribos ${co(q.de)}<small>separación</small></span><input type="number" min="0" step="any" data-z="s" data-k="s" aria-label="Separación de los estribos"><span>${U.L}</span></div>
