@@ -232,6 +232,13 @@
   .canvas-tooltip3d .tt-title { font-weight: 700; color: var(--teal); margin-bottom: 2px; }
 
   .cards-title { font-size: 12px; font-weight: 700; color: var(--tenue); letter-spacing: .6px; text-transform: uppercase; }
+  .plegar { display: flex; align-items: center; gap: 8px; align-self: flex-start; background: none; border: none; padding: 6px 4px; margin: -6px -4px; font-family: inherit; cursor: pointer; border-radius: 6px; }
+  .plegar:hover { color: var(--teal); }
+  .plegar:focus-visible { outline: 2px solid var(--teal); }
+  .plegar i { font-style: normal; font-size: 15px; line-height: 1; }
+  .plegar i::before { content: '▼'; }
+  .plegar[aria-expanded="false"] i::before { content: '▲'; }
+  .plegar #calidadAviso { color: var(--ambar); }
   .mode-tag.tri { background: color-mix(in srgb, var(--teal) 13%, transparent); color: var(--teal); }
 
   /* ── Panel de datos ── */
@@ -589,7 +596,7 @@
       <div class="viewer-note"><span class="con-raton">Arrastra para rotar · rueda para acercar donde está el puntero · botón derecho para mover · pasa sobre un punto para ver su detalle</span><span class="con-dedos">Un dedo rota · dos dedos acercan y mueven</span><span id="notaProv" class="prov" style="display:none"> · ◇ estación provisional</span></div>
     </div>
 
-    <div class="cards-title">Control de calidad</div>
+    <button type="button" class="cards-title plegar" id="calidadBtn" aria-controls="closureNotes" onclick="ponerCalidad(this.getAttribute('aria-expanded') !== 'true')">Control de calidad <span id="calidadAviso"></span><i aria-hidden="true"></i></button>
     <div id="closureNotes" style="font-size:13px; color:var(--tenue); display:flex; flex-direction:column; gap:4px;"></div>
 
   </div>
@@ -1861,6 +1868,22 @@ function renderTable() {
   `).join('');
 }
 
+// Flecha abajo: ocultar. Flecha arriba: volver a mostrar. Se recuerda en este navegador.
+function ponerCalidad(abierto) {
+  const b = document.getElementById('calidadBtn');
+  b.setAttribute('aria-expanded', abierto);
+  b.title = abierto ? 'Ocultar el control de calidad' : 'Mostrar el control de calidad';
+  document.getElementById('closureNotes').style.display = abierto ? 'flex' : 'none';
+  try { localStorage.setItem('porticad_topo_calidad', abierto ? '1' : '0'); } catch (e) {}
+  avisoCalidad();
+}
+// Oculto, el título sigue avisando si hay puntos por revisar
+function avisoCalidad() {
+  const n = (document.getElementById('closureNotes').textContent.match(/⚠/g) || []).length;
+  const oculto = document.getElementById('calidadBtn').getAttribute('aria-expanded') === 'false';
+  document.getElementById('calidadAviso').textContent = oculto && n ? '⚠ ' + n : '';
+}
+
 function renderClosureNotes() {
   const el = document.getElementById('closureNotes');
   const notas = stations.filter(s => !s.error).map(s => {
@@ -1873,6 +1896,7 @@ function renderClosureNotes() {
     return '';
   }).join('');
   el.innerHTML = notas || '<div>Aquí aparece el control de calidad de los puntos medidos con 3 o más referencias, o con desnivel desde B.</div>';
+  avisoCalidad();
 }
 
 function renderAll() {
@@ -2425,6 +2449,7 @@ recomputeAll();
 renderAll();
 resetForm();
 _actualizarTituloArchivo();
+{ let c = null; try { c = localStorage.getItem('porticad_topo_calidad'); } catch (e) {} ponerCalidad(c !== '0'); }
 </script>
 
 </body>
