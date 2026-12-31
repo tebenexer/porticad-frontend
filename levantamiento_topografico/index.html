@@ -174,7 +174,7 @@
   table.stations-table th {
     text-align: left; font-size: 10.5px; color: var(--tenue); font-weight: 700;
     letter-spacing: .4px; text-transform: uppercase;
-    padding: 6px 6px; border-bottom: 1px solid var(--borde2); position: sticky; top: 0; background: var(--bg);
+    padding: 6px 6px; border-bottom: 1px solid var(--borde2); position: sticky; top: 0; z-index: 1; background: var(--bg);
   }
   table.stations-table td {
     padding: 7px 6px; border-bottom: 1px solid var(--panel); color: var(--texto); font-variant-numeric: tabular-nums;
@@ -184,8 +184,8 @@
   .mode-tag { font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 10px; text-transform: uppercase; letter-spacing: .3px; }
   .mode-tag.origen { background: color-mix(in srgb, var(--ambar) 13%, transparent); color: var(--ambar); }
   .mode-tag.base { background: color-mix(in srgb, var(--cielo) 13%, transparent); color: var(--cielo); }
-  .mode-tag.interseccion { background: color-mix(in srgb, var(--violeta) 13%, transparent); color: var(--violeta); }
-  .row-actions { display: flex; gap: 3px; justify-content: flex-end; }
+  .mode-tag.interseccion { background: color-mix(in srgb, var(--azul) 13%, transparent); color: var(--azul); }
+  table.stations-table .row-actions { white-space: nowrap; text-align: right; position: sticky; right: 0; background: var(--bg); padding-left: 2px; padding-right: 0; }
   .row-actions button {
     background: none; border: none; color: var(--apagado); cursor: pointer; font-size: 14px;
     line-height: 1; padding: 3px 6px; border-radius: 5px; transition: all .15s;
@@ -263,6 +263,38 @@
   .field .signo input { border-radius: 0 7px 7px 0; min-width: 0; flex: 1; }
   .field-3col.xyz { grid-template-columns: 1fr; } /* coordenadas largas (UTM) enteras a la vista */
   @media (pointer: coarse) { .signo button { flex-basis: 44px; min-height: 44px; } }
+
+  /* Operaciones en los campos: globo con el resultado y, en el celular, barra de signos */
+  .con-calc { position: relative; }
+  #calcRes {
+    position: absolute; z-index: 30; pointer-events: none; white-space: nowrap; background: var(--teal); color: var(--bg);
+    font-size: 13px; font-weight: 700; padding: 3px 9px; border-radius: 6px; font-variant-numeric: tabular-nums;
+  }
+  #calcBar {
+    position: fixed; left: 0; right: 0; top: 0; z-index: 300; display: none; gap: 6px; padding: 6px 8px;
+    background: var(--panel); border-top: 1px solid var(--borde); touch-action: manipulation;
+  }
+  #calcBar button {
+    flex: 1; min-width: 0; height: 44px; background: var(--borde2); border: 1px solid var(--borde); border-radius: 8px;
+    color: var(--texto); font: 700 20px sans-serif; cursor: pointer;
+  }
+  #calcBar button:last-child { background: var(--teal); color: var(--bg); }
+
+  .prov-chk { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--tenue); cursor: pointer; }
+  .prov-chk input { width: 18px; height: 18px; accent-color: var(--violeta); flex: none; }
+  .prov, table.stations-table td.prov { color: var(--violeta); font-weight: 700; }
+
+  .copia {
+    background: none; border: none; color: inherit; font: inherit; font-variant-numeric: tabular-nums; cursor: pointer;
+    padding: 4px 2px; margin: -4px -2px; border-radius: 4px; text-decoration: underline dotted var(--apagado); text-underline-offset: 3px;
+  }
+  .copia:hover { color: var(--teal); }
+  @media (pointer: coarse) { .copia { padding: 12px 4px; margin: -8px -4px; } .row-actions button { padding: 11px 8px; min-width: 32px; } }
+  #toast {
+    position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 310; max-width: 92vw; background: var(--texto); color: var(--bg);
+    font-size: 14px; font-weight: 600; padding: 9px 14px; border-radius: 8px; opacity: 0; pointer-events: none; transition: opacity .15s;
+  }
+  #toast.show { opacity: 1; }
 
   .tri-rows { display: flex; flex-direction: column; gap: 6px; }
   .tri-row { display: grid; grid-template-columns: minmax(0, 1fr) 118px 62px 24px; gap: 6px; align-items: center; }
@@ -373,6 +405,8 @@
         <input type="text" id="fName" placeholder="D" autocomplete="off">
       </div>
 
+      <label class="prov-chk"><input type="checkbox" id="fProv" onchange="onProvChange()"><span id="fProvTxt"></span></label>
+
       <!-- Modo: BASE A·B·C -->
       <div id="grpAbc" class="grp" style="display:none;">
         <svg viewBox="0 0 320 128" class="abc-fig" aria-hidden="true">
@@ -452,14 +486,14 @@
           </select>
         </div>
         <div class="field-2col">
-          <div class="field"><label id="bDistLabel" for="bDist">Distancia horizontal <em>(m)</em></label><input type="number" id="bDist" min="0" step="any"></div>
+          <div class="field"><label id="bDistLabel" for="bDist">Distancia horizontal <em>(m)</em></label><input type="text" inputmode="decimal" id="bDist" autocomplete="off"></div>
           <div class="field" id="bDhWrap"><label for="bDh">Desnivel Δh <em>(m, + sube)</em></label><span class="signo"><button type="button" data-signo="bDh" aria-label="Cambiar el signo" title="Cambiar entre positivo y negativo">±</button><input type="text" inputmode="decimal" id="bDh" value="0" autocomplete="off"></span></div>
         </div>
         <div class="hint">El punto se coloca justo sobre el eje elegido, desde la referencia.</div>
       </div>
 
       <!-- Modo: INTERSECCIÓN (2 referencias) -->
-      <div id="grpInter" class="grp" style="display:none;" oninput="interEnVivo()" onchange="interEnVivo()">
+      <div id="grpInter" class="grp" style="display:none;" oninput="interEnVivo()">
         <div class="ref-card">
           <div class="field-2col">
             <div class="field"><label for="iRefA">Referencia A</label><select id="iRefA"></select></div>
@@ -467,7 +501,7 @@
               <select id="iTipoA" onchange="onDistTypeChange('iA')"><option value="horizontal">Horizontal</option><option value="inclinada">Inclinada (real)</option></select></div>
           </div>
           <div class="field-2col">
-            <div class="field"><label id="iDistALabel" for="iDistA">Distancia a A <em>(m)</em></label><input type="number" id="iDistA" min="0" step="any"></div>
+            <div class="field"><label id="iDistALabel" for="iDistA">Distancia a A <em>(m)</em></label><input type="text" inputmode="decimal" id="iDistA" autocomplete="off"></div>
             <div class="field"><label for="iDh">Desnivel desde A <em>(m, + sube)</em></label><span class="signo"><button type="button" data-signo="iDh" aria-label="Cambiar el signo" title="Cambiar entre positivo y negativo">±</button><input type="text" inputmode="decimal" id="iDh" value="0" autocomplete="off"></span></div>
           </div>
         </div>
@@ -478,7 +512,7 @@
               <select id="iTipoB" onchange="onDistTypeChange('iB')"><option value="horizontal">Horizontal</option><option value="inclinada">Inclinada (real)</option></select></div>
           </div>
           <div class="field-2col">
-            <div class="field"><label id="iDistBLabel" for="iDistB">Distancia a B <em>(m)</em></label><input type="number" id="iDistB" min="0" step="any"></div>
+            <div class="field"><label id="iDistBLabel" for="iDistB">Distancia a B <em>(m)</em></label><input type="text" inputmode="decimal" id="iDistB" autocomplete="off"></div>
             <div class="field"><label id="iDh2Label" for="iDh2">Desnivel desde B <em>(opcional)</em></label><span class="signo"><button type="button" data-signo="iDh2" aria-label="Cambiar el signo" title="Cambiar entre positivo y negativo">±</button><input type="text" inputmode="decimal" id="iDh2" autocomplete="off"></span></div>
           </div>
         </div>
@@ -498,12 +532,13 @@
       <div class="stations-table-wrap">
         <table class="stations-table" id="stationsTable" style="display:none;">
           <thead>
-            <tr><th>Nombre</th><th>Modo</th><th>X</th><th>Y</th><th>Z</th><th></th></tr>
+            <tr><th>Nombre</th><th>X</th><th>Y</th><th>Z</th><th></th></tr>
           </thead>
           <tbody id="stationsBody"></tbody>
         </table>
         <div class="station-empty" id="stationsEmpty">Todavía no hay puntos. Empieza creando la base A·B·C.</div>
       </div>
+      <div class="hint" id="stationsHint" style="display:none;">Toca X, Y o Z para copiar solo ese valor, o ⧉ para copiar las tres.</div>
     </div>
 
     <div class="input-group">
@@ -536,7 +571,7 @@
     <div class="viewer-wrap">
       <canvas id="viewer3d"></canvas>
       <div id="tip3d" class="canvas-tooltip3d"></div>
-      <div class="viewer-note">Arrastra para rotar · rueda del mouse para zoom · pasa el puntero sobre un punto para ver su detalle</div>
+      <div class="viewer-note">Arrastra para rotar · rueda del mouse para zoom · pasa el puntero sobre un punto para ver su detalle<span id="notaProv" class="prov" style="display:none"> · ◇ estación provisional</span></div>
     </div>
 
     <div class="cards-title">Control de calidad</div>
@@ -545,6 +580,11 @@
   </div>
 
 </div>
+
+<div id="calcBar" role="toolbar" aria-label="Operaciones">
+  <button type="button" data-op="+" aria-label="Sumar">+</button><button type="button" data-op="-" aria-label="Restar">−</button><button type="button" data-op="*" aria-label="Multiplicar">×</button><button type="button" data-op="/" aria-label="Dividir">÷</button><button type="button" data-op="(">(</button><button type="button" data-op=")">)</button><button type="button" data-op="=" aria-label="Calcular">=</button>
+</div>
+<div id="toast" role="status"></div>
 
 <script>
 function fmt(n, d) {
@@ -555,7 +595,10 @@ function escapeHtml(s) {
   return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
 
-let stations = [];   // {id, name, mode, origin:{x,y,z}, base:{refId,dist,distType,dh,dir}, inter:{...}, tri:{obs:[{refId,dist}],sigma,side}, x,y,z,error,closure,fit}
+// Nombre para listas y tabla: ◇ marca las estaciones provisionales
+function etiqueta(s) { return escapeHtml(s.name) + (s.prov ? ' ◇' : ''); }
+
+let stations = [];   // {id, name, mode, origin:{x,y,z}, base:{refId,dist,distType,dh,dir}, inter:{...}, tri:{obs:[{refId,dist}],sigma,side}, prov (true = estación provisional, solo de referencia), x,y,z,error,closure,fit}
 let nextId = 1;
 let editingId = null;
 let pendingCandidates = null; // {refA, refB, distA, distB, dh, dh2, sol}
@@ -568,7 +611,7 @@ const STORAGE_KEY = 'porticad_topo_stations_v1';
 const COL = {};
 function leerColores() {
   const cs = getComputedStyle(document.documentElement);
-  ['bg', 'panel', 'borde', 'borde2', 'texto', 'tenue', 'apagado', 'realce', 'teal', 'ambar', 'rojo', 'azul', 'cielo', 'rosa', 'verde']
+  ['bg', 'panel', 'borde', 'borde2', 'texto', 'tenue', 'apagado', 'realce', 'teal', 'ambar', 'rojo', 'azul', 'cielo', 'rosa', 'verde', 'violeta']
     .forEach(k => COL[k] = cs.getPropertyValue('--' + k).trim());
   document.getElementById('temaSw').setAttribute('aria-checked', document.documentElement.dataset.theme === 'light');
 }
@@ -827,7 +870,7 @@ function triCulpable(refs, d, sigma) {
 
 function stationsToPlainData() {
   return { nextId, stations: stations.map(s => ({
-    id: s.id, name: s.name, mode: s.mode, origin: s.origin, base: s.base, inter: s.inter, tri: s.tri
+    id: s.id, name: s.name, mode: s.mode, origin: s.origin, base: s.base, inter: s.inter, tri: s.tri, prov: s.prov
   })) };
 }
 
@@ -964,6 +1007,7 @@ function onModeChange() {
   const mode = document.getElementById('fMode').value;
   for (const m in GRUPOS) document.getElementById(GRUPOS[m]).style.display = m === mode ? 'flex' : 'none';
   document.getElementById('grpNombre').style.display = mode === 'abc' ? 'none' : 'flex';
+  document.getElementById('fProvTxt').textContent = mode === 'abc' ? 'Estaciones provisionales, solo de referencia' : 'Estación provisional, solo de referencia';
   document.getElementById('btnAdd').style.display = mode === 'interseccion' ? 'none' : 'inline-block';
   document.getElementById('btnAdd').textContent = editingId ? '💾 Guardar cambios' : mode === 'abc' ? '➕ Crear base' : '➕ Agregar punto';
   document.getElementById('candidatesWrap').innerHTML = '';
@@ -1021,7 +1065,7 @@ function refsPosibles() {
 
 function refreshRefSelects() {
   const valid = refsPosibles();
-  const opts = valid.map(s => `<option value="${s.id}">${escapeHtml(s.name)}  (${fmt(s.x,2)}, ${fmt(s.y,2)}, ${fmt(s.z,2)})</option>`).join('');
+  const opts = valid.map(s => `<option value="${s.id}">${etiqueta(s)}  (${fmt(s.x,2)}, ${fmt(s.y,2)}, ${fmt(s.z,2)})</option>`).join('');
   ['bRef', 'iRefA', 'iRefB'].forEach(id => {
     const sel = document.getElementById(id);
     const prev = sel.value;
@@ -1052,10 +1096,12 @@ function hideMsg() {
   el.className = 'formMsg';
 }
 
-// Sigue la serie del último punto: C → D, E7 → E8, Poste 3 → Poste 4
-function nextDefaultName() {
+// Sigue la serie del último punto: C → D, E7 → E8, Poste 3 → Poste 4. Las provisionales van aparte: P1, P2…
+function nextDefaultName(prov) {
   const existe = n => stations.some(s => s.name === n);
-  const ult = stations.length ? stations[stations.length - 1].name : '';
+  if (prov) { let k = 1; while (existe('P' + k)) k++; return 'P' + k; }
+  const serie = stations.filter(s => !(s.prov && /^P\d+$/.test(s.name)));
+  const ult = serie.length ? serie[serie.length - 1].name : '';
   let m;
   if (/^[A-Y]$/.test(ult)) {
     for (let c = ult.charCodeAt(0) + 1; c <= 90; c++) if (!existe(String.fromCharCode(c))) return String.fromCharCode(c);
@@ -1069,8 +1115,20 @@ function nextDefaultName() {
   return 'E' + n;
 }
 
+function ponerProv(v) {
+  document.getElementById('fProv').checked = !!v;
+}
+function onProvChange() {
+  const prov = document.getElementById('fProv').checked, el = document.getElementById('fName');
+  if (!editingId && el.value.trim() === nextDefaultName(!prov)) { // solo si no escribió otro nombre
+    el.value = nextDefaultName(prov);
+    el.dispatchEvent(new Event('input'));
+  }
+}
+
 function resetForm(modo) {
   editingId = null;
+  ponerProv(false);
   document.getElementById('editingBadge').style.display = 'none';
   document.getElementById('btnCancelEdit').style.display = 'none';
   document.getElementById('fName').value = nextDefaultName();
@@ -1105,6 +1163,7 @@ function editStation(id) {
   document.getElementById('formTitulo').textContent = 'Punto ' + s.name;
   document.getElementById('btnCancelEdit').style.display = 'inline-block';
   document.getElementById('fName').value = s.name;
+  ponerProv(s.prov);
   document.getElementById('fMode').value = s.mode;
   onModeChange();
   if (s.mode === 'origen') {
@@ -1153,7 +1212,7 @@ function deleteStation(id) {
 
 function submitForm() {
   const mode = document.getElementById('fMode').value;
-  const name = document.getElementById('fName').value.trim() || nextDefaultName();
+  const name = document.getElementById('fName').value.trim() || nextDefaultName(document.getElementById('fProv').checked);
   hideMsg();
   if (mode === 'abc') { abcGuardar(); return; }
   if (stations.some(s => s.name === name && s.id !== editingId)) { showMsg('Ya hay un punto llamado ' + name + '.'); return; }
@@ -1169,7 +1228,7 @@ function submitForm() {
     if (Object.values(entry.origin).some(isNaN)) { showMsg('Hay una coordenada que no es un número.'); return; }
   } else if (mode === 'base') {
     const refId = parseInt(document.getElementById('bRef').value, 10);
-    const dist = parseFloat(document.getElementById('bDist').value);
+    const dist = num(document.getElementById('bDist').value);
     const distType = document.getElementById('bTipo').value;
     const dir = document.getElementById('bDir').value, vert = dir[1] === 'z';
     const dh = vert ? 0 : numSigno('bDh');
@@ -1180,7 +1239,7 @@ function submitForm() {
     entry.base = { refId, dist, distType, dh, dir };
   } else if (mode === 'tri') {
     const L = triLeer();
-    if (!L.fit) { showMsg(L.error || 'Escribe al menos 3 distancias.'); return; }
+    if (!L.fit) { showMsg(L.error || (L.aMedias ? 'Hay una operación sin terminar.' : 'Escribe al menos 3 distancias.')); return; }
     if (!triPrev || !triPrev.side) { showMsg('Indica de qué lado queda el punto.'); return; }
     entry.tri = { obs: L.obs, sigma: L.sigma, side: triPrev.side };
   } else {
@@ -1192,6 +1251,7 @@ function submitForm() {
 }
 
 function finalizeSave(entry) {
+  entry.prov = document.getElementById('fProv').checked;
   if (editingId) {
     const idx = stations.findIndex(s => s.id === editingId);
     if (idx >= 0) stations[idx] = entry;
@@ -1219,10 +1279,63 @@ let triSide = null;     // 1 | 2 | null (sin elegir)
 let triPrev = null;     // resultado en vivo { fit, side, obs, sigma }; el visor 3D lo dibuja
 const MAX_REFS = 8;
 
-// Acepta coma o punto decimal. NaN si no es un número.
+/*CALC-INI*/
+// Número u operación: + - * / (también × x ÷) y paréntesis; coma o punto decimal. NaN si no se puede calcular.
 function num(v) {
-  const t = String(v).trim().replace(',', '.').replace(/^[−–]/, '-');
-  return /^[+-]?(\d+\.?\d*|\.\d+)$/.test(t) ? parseFloat(t) : NaN;
+  const t = String(v).replace(/^\s*=/, '').replace(/[−–]/g, '-').replace(/[x×]/gi, '*').replace(/÷/g, '/').replace(/,/g, '.');
+  const tk = t.match(/\d+\.?\d*|\.\d+|\S/g) || [];
+  let i = 0;
+  const factor = () => {
+    const k = tk[i++];
+    if (k === '-') return -factor();
+    if (k === '+') return factor();
+    if (k === '(') { const r = suma(); return tk[i++] === ')' ? r : NaN; }
+    return /^\.?\d/.test(k || '') ? parseFloat(k) : NaN;
+  };
+  const producto = () => {
+    let r = factor();
+    while (tk[i] === '*' || tk[i] === '/') r = tk[i++] === '*' ? r * factor() : r / factor();
+    return r;
+  };
+  const suma = () => {
+    let r = producto();
+    while (tk[i] === '+' || tk[i] === '-') r = tk[i++] === '+' ? r + producto() : r - producto();
+    return r;
+  };
+  const r = suma();
+  return i === tk.length && isFinite(r) ? r : NaN;
+}
+// ¿Hay algo que calcular, o es un número suelto?
+function esOperacion(v) { return !/^\s*[-+−–]?[\d.,]*\s*$/.test(v) && !isNaN(num(v)); }
+// Operación (o signo) a medio escribir: todavía no es un error
+function aMedias(v) {
+  const t = String(v).trim();
+  return /[-+*\/(x×÷−–]$/i.test(t) || (t.split('(').length > t.split(')').length);
+}
+/*CALC-FIN*/
+function textoResultado(v) { return String(+num(v).toFixed(6) + 0); }
+
+// Cambia la operación por su resultado. No relanza los cálculos: el valor es el mismo, y volver a pintar
+// los botones al salir del campo se comería el clic que se está haciendo sobre ellos.
+function resolverCampo(el) {
+  if (!esOperacion(el.value)) return false;
+  el.value = textoResultado(el.value);
+  const i = [...document.querySelectorAll('#triRows input')].indexOf(el);
+  if (i >= 0) triRows[i].dist = el.value;
+  verResultado(null);
+  return true;
+}
+function verResultado(el) {
+  const viejo = document.getElementById('calcRes');
+  if (viejo) viejo.remove();
+  if (!el || !esOperacion(el.value)) return;
+  const g = document.createElement('div');
+  g.id = 'calcRes';
+  g.textContent = '= ' + textoResultado(el.value);
+  el.parentElement.classList.add('con-calc');
+  el.parentElement.appendChild(g);
+  g.style.left = el.offsetLeft + 'px';
+  g.style.top = el.offsetTop + el.offsetHeight + 3 + 'px';
 }
 // Campos que admiten negativos: vacío = 0, NaN si no es un número
 function numSigno(id) {
@@ -1252,7 +1365,7 @@ function triPintarFilas() {
     <div class="tri-row">
       <select aria-label="Referencia ${i + 1}" onchange="triCambiarRef(${i}, this.value)">
         <option value="">— elegir —</option>
-        ${valid.map(s => `<option value="${s.id}" ${s.id === r.refId ? 'selected' : ''}>${escapeHtml(s.name)}</option>`).join('')}
+        ${valid.map(s => `<option value="${s.id}" ${s.id === r.refId ? 'selected' : ''}>${etiqueta(s)}</option>`).join('')}
       </select>
       <input type="text" inputmode="decimal" autocomplete="off" placeholder="metros" aria-label="Distancia desde la referencia ${i + 1}"
         value="${escapeHtml(r.dist)}" oninput="triRows[${i}].dist = this.value; triCalcular()">
@@ -1291,6 +1404,7 @@ function triLeer() {
   const obs = triRows.filter(r => r.dist.trim() !== '').map(r => ({ refId: r.refId, dist: num(r.dist) }));
   const sigma = num(document.getElementById('triSigma').value) / 1000;
   if (triRows.some(r => r.dist.trim() !== '' && !r.refId)) return { error: 'Elige la referencia de cada distancia.' };
+  if (triRows.some(r => aMedias(r.dist))) return { aMedias: true };
   if (obs.some(o => !(o.dist > 0))) return { error: 'Hay una distancia que no es un número mayor que 0.' };
   if (new Set(obs.map(o => o.refId)).size !== obs.length) return { error: 'Hay una referencia repetida.' };
   if (!(sigma > 0)) return { error: 'La precisión de la cinta debe ser mayor que 0.' };
@@ -1310,6 +1424,7 @@ function triCalcular() {
   triPrev = null;
   if (!L.fit) {
     out.innerHTML = L.error ? `<div class="aviso mal">${L.error}</div>`
+      : L.aMedias ? '<div class="aviso info">Termina la operación para ver el resultado.</div>'
       : `<div class="aviso info">${L.faltan === 3 ? 'Escribe las 3 distancias' : L.faltan === 2 ? 'Faltan 2 distancias' : 'Falta 1 distancia'}. El resultado aparece solo.</div>`;
     render3D();
     return;
@@ -1385,7 +1500,7 @@ function triVeredicto(c, refs, sigma, culpable) {
 function abcPreparar() {
   const valid = validStations();
   document.getElementById('abcA').innerHTML = '<option value="">Nuevo, en 0, 0, 0</option>' +
-    valid.map(s => `<option value="${s.id}">Usar ${escapeHtml(s.name)} (${fmt(s.x,2)}, ${fmt(s.y,2)}, ${fmt(s.z,2)})</option>`).join('');
+    valid.map(s => `<option value="${s.id}">Usar ${etiqueta(s)} (${fmt(s.x,2)}, ${fmt(s.y,2)}, ${fmt(s.z,2)})</option>`).join('');
   const libres = [];
   for (let i = 0; libres.length < 3; i++) {
     const n = i < 26 ? String.fromCharCode(65 + i) : 'R' + (i - 25);
@@ -1424,7 +1539,7 @@ function abcGuardar() {
     showMsg('Ya hay un punto con uno de esos nombres.'); return;
   }
   const nuevo = (name, mode, extra) => {
-    const e = Object.assign({ id: nextId++, name, mode, origin: null, base: null, inter: null, tri: null }, extra);
+    const e = Object.assign({ id: nextId++, name, mode, origin: null, base: null, inter: null, tri: null, prov: document.getElementById('fProv').checked }, extra);
     stations.push(e);
     return e.id;
   };
@@ -1447,13 +1562,54 @@ function enfocarPrimero() {
   else triEnfocar(0);
 }
 
+// Operaciones en los campos numéricos: resultado en vivo; al salir o con Enter queda en el campo.
+(function initCalc() {
+  const form = document.getElementById('formBox'), barra = document.getElementById('calcBar'), vv = window.visualViewport;
+  const esCampo = el => el && el.matches && el.matches('input[inputmode="decimal"]');
+  let campo = null;
+  // Pegada al borde de arriba del teclado del celular
+  const ubicar = () => {
+    if (!campo) return;
+    const alto = vv ? vv.offsetTop + vv.height : innerHeight;
+    barra.style.transform = `translateY(${alto - barra.offsetHeight}px)`;
+  };
+  if (vv) { vv.addEventListener('resize', ubicar); vv.addEventListener('scroll', ubicar); }
+  form.addEventListener('focusin', e => {
+    if (!esCampo(e.target)) return;
+    campo = e.target;
+    verResultado(campo);
+    if (matchMedia('(pointer: coarse)').matches) { barra.style.display = 'flex'; ubicar(); }
+  });
+  form.addEventListener('focusout', e => {
+    if (!esCampo(e.target)) return;
+    campo = null;
+    barra.style.display = 'none';
+    resolverCampo(e.target);
+    verResultado(null);
+  });
+  form.addEventListener('input', e => { if (esCampo(e.target)) verResultado(e.target); });
+  barra.addEventListener('pointerdown', e => e.preventDefault()); // no cierra el teclado
+  barra.addEventListener('mousedown', e => e.preventDefault());
+  barra.addEventListener('click', e => {
+    const op = e.target.dataset.op, el = campo;
+    if (!op || !el) return;
+    if (op === '=') { resolverCampo(el); el.setSelectionRange(el.value.length, el.value.length); return; }
+    // Con todo el número seleccionado, el signo sigue a continuación en vez de borrarlo
+    const n = el.value.length, todo = n && el.selectionStart === 0 && el.selectionEnd === n;
+    el.setRangeText(op, todo ? n : el.selectionStart, el.selectionEnd, 'end');
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+})();
+
 // Botón ±: cambia el signo; con el campo en 0 o vacío deja el menos puesto para seguir escribiendo.
 document.querySelectorAll('[data-signo]').forEach(b => {
   const el = document.getElementById(b.dataset.signo);
   b.addEventListener('pointerdown', e => e.preventDefault()); // no cierra el teclado del celular
   b.addEventListener('click', () => {
+    resolverCampo(el);
     const t = el.value.trim();
-    el.value = /^[-−–]/.test(t) ? t.slice(1) : '-' + (/^\+?0?$/.test(t) ? '' : t.replace(/^\+/, ''));
+    if (/[+*\/(x×÷]$/i.test(t)) el.value = t + '-'; // a mitad de una operación: 3 × −2
+    else el.value = /^[-−–]/.test(t) ? t.slice(1) : '-' + (/^\+?0?$/.test(t) ? '' : t.replace(/^\+/, ''));
     el.focus();
     el.setSelectionRange(el.value.length, el.value.length);
     el.dispatchEvent(new Event('input', { bubbles: true }));
@@ -1462,7 +1618,7 @@ document.querySelectorAll('[data-signo]').forEach(b => {
 });
 
 function interEnVivo() {
-  const listo = ['iDistA', 'iDistB'].every(id => document.getElementById(id).value !== '');
+  const listo = ['iDistA', 'iDistB'].every(id => { const v = document.getElementById(id).value.trim(); return v && !aMedias(v); });
   if (listo) calcularIntersecciones();
   else { document.getElementById('candidatesWrap').innerHTML = ''; pendingCandidates = null; hideMsg(); }
 }
@@ -1471,6 +1627,7 @@ function interEnVivo() {
 document.getElementById('formBox').addEventListener('keydown', e => {
   if (e.key !== 'Enter' || e.target.tagName !== 'INPUT') return;
   e.preventDefault();
+  if (e.target.inputMode === 'decimal' && resolverCampo(e.target)) return; // el primer Enter da el resultado
   const mode = document.getElementById('fMode').value;
   const ids = { abc: ['abcAB', 'abcAC'], interseccion: ['iDistA', 'iDistB'] }[mode];
   const campos = mode === 'tri' ? [...document.querySelectorAll('#triRows input')].slice(0, 3) : (ids || []).map(id => document.getElementById(id));
@@ -1494,8 +1651,8 @@ function calcularIntersecciones(forceSide) {
   hideMsg();
   const refAId = parseInt(document.getElementById('iRefA').value, 10);
   const refBId = parseInt(document.getElementById('iRefB').value, 10);
-  const distA = parseFloat(document.getElementById('iDistA').value);
-  const distB = parseFloat(document.getElementById('iDistB').value);
+  const distA = num(document.getElementById('iDistA').value);
+  const distB = num(document.getElementById('iDistB').value);
   const distTypeA = document.getElementById('iTipoA').value;
   const distTypeB = document.getElementById('iTipoB').value;
   const dh = numSigno('iDh');
@@ -1507,8 +1664,8 @@ function calcularIntersecciones(forceSide) {
 
   if (isNaN(dh) || Number.isNaN(dh2)) {
     pendingCandidates = null;
-    // Con solo el signo todavía se está escribiendo: no es un error
-    if (!['iDh', 'iDh2'].some(id => /^[+\-−]$/.test(document.getElementById(id).value.trim()))) showMsg('El desnivel no es un número.');
+    // Con el signo o la operación a medias todavía se está escribiendo: no es un error
+    if (!['iDh', 'iDh2'].some(id => aMedias(document.getElementById(id).value))) showMsg('El desnivel no es un número.');
     return;
   }
   if (!refAId || !refBId) { showMsg('Elige las dos estaciones de referencia.'); return; }
@@ -1615,7 +1772,7 @@ function drawCandidatePreview(canvas, refA, refB, chosen, other, sinElegir) {
 function chooseCandidate(side) {
   if (!pendingCandidates) return;
   const { refA, refB, distA, distB, distTypeA, distTypeB, dh, dh2 } = pendingCandidates;
-  const name = document.getElementById('fName').value.trim() || nextDefaultName();
+  const name = document.getElementById('fName').value.trim() || nextDefaultName(document.getElementById('fProv').checked);
   if (stations.some(s => s.name === name && s.id !== editingId)) { showMsg('Ya hay un punto llamado ' + name + '.'); return; }
   const entry = {
     id: editingId || nextId,
@@ -1629,29 +1786,56 @@ function chooseCandidate(side) {
 
 // ────────────────────────── Tabla ──────────────────────────
 
+// Texto para pegar en el cuadro de medidas de un programa 3D: con la unidad puesta vale aunque el modelo
+// esté en milímetros. [x, y, z] entre corchetes son coordenadas absolutas.
+function coordTxt(v) { return +v.toFixed(3) + 0 + 'm'; }
+function copiarCoord(id, eje) {
+  const s = stations.find(x => x.id === id);
+  if (!s || s.error) return;
+  copiar(eje ? coordTxt(s[eje]) : '[' + ['x', 'y', 'z'].map(k => coordTxt(s[k])).join(', ') + ']', s.name + (eje ? ' ' + eje.toUpperCase() : ''));
+}
+async function copiar(texto, que) {
+  let ok = true;
+  try { await navigator.clipboard.writeText(texto); }
+  catch (e) { // navegadores sin permiso de portapapeles
+    const ta = document.createElement('textarea');
+    ta.value = texto; ta.style.cssText = 'position:fixed;top:0;opacity:0';
+    document.body.appendChild(ta); ta.select();
+    try { ok = document.execCommand('copy'); } catch (e2) { ok = false; }
+    ta.remove();
+  }
+  const t = document.getElementById('toast');
+  t.textContent = ok ? `✓ Copiado ${que}: ${texto}` : `No se pudo copiar. ${que}: ${texto}`;
+  t.classList.add('show');
+  clearTimeout(copiar.reloj);
+  copiar.reloj = setTimeout(() => t.classList.remove('show'), ok ? 2200 : 6000);
+}
+
 function renderTable() {
   const table = document.getElementById('stationsTable');
   const body = document.getElementById('stationsBody');
   const empty = document.getElementById('stationsEmpty');
   const count = document.getElementById('stationsCount');
 
+  document.getElementById('stationsHint').style.display = stations.length ? 'block' : 'none';
+  document.getElementById('notaProv').style.display = stations.some(s => s.prov) ? 'inline' : 'none';
   count.textContent = stations.length ? '(' + stations.length + ')' : '';
   if (!stations.length) { table.style.display = 'none'; empty.style.display = 'block'; return; }
   table.style.display = 'table'; empty.style.display = 'none';
 
   body.innerHTML = stations.map(s => `
     <tr class="${s.error ? 'err-row' : ''}">
-      <td>${escapeHtml(s.name)}</td>
-      <td><span class="mode-tag ${s.mode}">${s.mode === 'origen' ? 'Origen' : s.mode === 'base' ? '1 ref.' : s.mode === 'tri' ? s.tri.obs.length + ' ref.' : '2 ref.'}</span></td>
-      <td>${s.error ? '—' : fmt(s.x, 3)}</td>
-      <td>${s.error ? '—' : fmt(s.y, 3)}</td>
-      <td>${s.error ? '—' : fmt(s.z, 3)}</td>
+      <td${s.prov ? ' class="prov" title="Estación provisional, solo de referencia"' : ''}>${etiqueta(s)}<br><span class="mode-tag ${s.mode}">${s.mode === 'origen' ? 'Origen' : s.mode === 'base' ? '1 ref.' : s.mode === 'tri' ? s.tri.obs.length + ' ref.' : '2 ref.'}</span></td>
+      <td>${s.error ? '—' : `<button type="button" class="copia" title="Copiar X" onclick="copiarCoord(${s.id}, 'x')">${fmt(s.x, 3)}</button>`}</td>
+      <td>${s.error ? '—' : `<button type="button" class="copia" title="Copiar Y" onclick="copiarCoord(${s.id}, 'y')">${fmt(s.y, 3)}</button>`}</td>
+      <td>${s.error ? '—' : `<button type="button" class="copia" title="Copiar Z" onclick="copiarCoord(${s.id}, 'z')">${fmt(s.z, 3)}</button>`}</td>
       <td class="row-actions">
+        ${s.error ? '' : `<button type="button" onclick="copiarCoord(${s.id})" title="Copiar las tres coordenadas" aria-label="Copiar coordenadas de ${escapeHtml(s.name)}">⧉</button>`}
         <button type="button" onclick="editStation(${s.id})" title="Editar">✎</button>
         <button type="button" class="del" onclick="deleteStation(${s.id})" title="Eliminar">×</button>
       </td>
     </tr>
-    ${s.error ? `<tr class="err-row"><td colspan="6" style="padding-top:0; font-size:11.5px;">⚠ ${escapeHtml(s.error)}</td></tr>` : ''}
+    ${s.error ? `<tr class="err-row"><td colspan="5" style="padding-top:0; font-size:11.5px;">⚠ ${escapeHtml(s.error)}</td></tr>` : ''}
   `).join('');
 }
 
@@ -1685,7 +1869,7 @@ let measureMode = false; // armado para elegir estaciones haciendo clic en el vi
 
 function refreshMeasureSelects() {
   const valid = validStations();
-  const opts = valid.map(s => `<option value="${s.id}">${escapeHtml(s.name)}  (${fmt(s.x,2)}, ${fmt(s.y,2)}, ${fmt(s.z,2)})</option>`).join('');
+  const opts = valid.map(s => `<option value="${s.id}">${etiqueta(s)}  (${fmt(s.x,2)}, ${fmt(s.y,2)}, ${fmt(s.z,2)})</option>`).join('');
   if (measA !== null && !valid.some(s => s.id === measA)) measA = null;
   if (measB !== null && !valid.some(s => s.id === measB)) measB = null;
   const selA = document.getElementById('measA'), selB = document.getElementById('measB');
@@ -1782,7 +1966,7 @@ function resetMeasure() {
 
 function exportCSV() {
   if (!stations.length) return;
-  const rows = [['Nombre', 'Modo', 'X', 'Y', 'Z', 'Error', 'Diferencia max (mm)', 'Precision XYZ (mm)']];
+  const rows = [['Nombre', 'Modo', 'X', 'Y', 'Z', 'Error', 'Diferencia max (mm)', 'Precision XYZ (mm)', 'Provisional']];
   stations.forEach(s => rows.push([
     s.name, s.mode,
     s.error ? '' : s.x.toFixed(3),
@@ -1790,7 +1974,8 @@ function exportCSV() {
     s.error ? '' : s.z.toFixed(3),
     s.error || '',
     s.fit ? (s.fit.max * 1000).toFixed(1) : '',
-    s.fit ? ['x', 'y', 'z'].map(k => (s.fit.pm[k] * 1000).toFixed(1)).join(' / ') : ''
+    s.fit ? ['x', 'y', 'z'].map(k => (s.fit.pm[k] * 1000).toFixed(1)).join(' / ') : '',
+    s.prov ? 'Sí' : ''
   ]));
   const csv = rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\r\n');
   const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8;' });
@@ -1930,15 +2115,20 @@ function render3D() {
   projected.forEach(({ s, p }) => {
     const isPicked = s.id === measA || s.id === measB;
     const r = Math.max(3.5, 6 * p.factor) * (isPicked ? 1.35 : 1);
-    ctx.fillStyle = isPicked ? COL.rosa : (s.mode === 'origen' ? COL.ambar : COL.teal);
-    ctx.beginPath(); ctx.arc(p.sx, p.sy, r, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = isPicked ? COL.rosa : s.prov ? COL.violeta : (s.mode === 'origen' ? COL.ambar : COL.teal);
+    ctx.beginPath();
+    if (s.prov) { // rombo: se distingue también sin el color
+      const q = r * 1.45;
+      ctx.moveTo(p.sx, p.sy - q); ctx.lineTo(p.sx + q, p.sy); ctx.lineTo(p.sx, p.sy + q); ctx.lineTo(p.sx - q, p.sy); ctx.closePath();
+    } else ctx.arc(p.sx, p.sy, r, 0, Math.PI * 2);
+    ctx.fill();
     ctx.strokeStyle = isPicked ? COL.realce : COL.bg; ctx.lineWidth = isPicked ? 2 : 1.5; ctx.stroke();
     if (isPicked) {
       ctx.beginPath(); ctx.arc(p.sx, p.sy, r + 5, 0, Math.PI * 2);
       ctx.strokeStyle = COL.rosa + '88'; ctx.lineWidth = 2; ctx.stroke();
     }
 
-    ctx.fillStyle = COL.texto;
+    ctx.fillStyle = s.prov ? COL.violeta : COL.texto;
     ctx.font = 'bold 11px sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText(s.name, p.sx, p.sy - r - 6);
@@ -2023,7 +2213,7 @@ function findNearestPoint(px, py, radius) {
 function showTip3D(hp) {
   const tip = document.getElementById('tip3d');
   const s = hp.station;
-  tip.innerHTML = `<div class="tt-title">${escapeHtml(s.name)}</div>
+  tip.innerHTML = `<div class="tt-title">${escapeHtml(s.name)}${s.prov ? ' <span class="prov">◇ provisional</span>' : ''}</div>
     <div>X: <b>${fmt(s.x, 3)}</b> &nbsp; Y: <b>${fmt(s.y, 3)}</b> &nbsp; Z: <b>${fmt(s.z, 3)}</b></div>`;
   tip.style.left = hp.sx + 'px';
   tip.style.top = hp.sy + 'px';
