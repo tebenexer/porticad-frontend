@@ -204,6 +204,7 @@ body:not(.modo-academico) .only-acad{display:none!important}
 #pr-sug:empty{display:none}
 .sug{display:flex;align-items:center;gap:12px;background:var(--k-panel);border:1px solid var(--k-borde);border-radius:8px;padding:10px 12px;font-size:14px;line-height:1.6}
 .sug.rec{border-color:var(--k-rojo)}
+.sug.op{border-color:var(--k-ambar)}.sug.op .sug-tag{color:var(--k-ambar)}
 .sug-txt{flex:1;min-width:0}
 .sug-tag{color:var(--k-rojo2);font-size:12px}
 .sug-res{font-size:12.5px;color:var(--k-tx3)}
@@ -396,6 +397,8 @@ body.vc-full #vc-estado{max-height:84px;overflow:auto;padding:8px 14px;margin:0}
 #u-pop,#aj-pop{position:absolute;right:0;top:calc(100% + 8px);width:340px;max-width:calc(100vw - 24px);background:var(--k-panel);border:1px solid var(--k-borde);border-radius:10px;padding:16px;box-shadow:0 12px 36px var(--k-sombra);z-index:200}
 #u-pop[hidden],#aj-pop[hidden]{display:none}
 .u-wrap + .u-wrap{margin-left:8px}
+@media(min-width:901px) and (max-width:1180px){.topbar{height:auto;padding-top:7px;padding-bottom:7px;row-gap:7px}}
+.hi-bot{display:flex;gap:4px;margin-right:8px}.hi-bot button{display:flex;align-items:center;justify-content:center;width:34px;height:30px;padding:0;background:var(--k-linea);border:1px solid var(--k-borde);color:var(--k-tx);border-radius:7px;cursor:pointer}.hi-bot button:disabled{opacity:.38;cursor:default}
 #btn-ajustes{display:flex;align-items:center;gap:6px}#btn-ajustes b{font-weight:600}
 @media(min-width:901px) and (max-width:1500px){#btn-ajustes b{display:none}}
 #aj-pop h3{margin:0 0 10px;font-size:13.5px;color:var(--k-tx)}
@@ -496,6 +499,10 @@ body.vc-full #vc-estado{max-height:84px;overflow:auto;padding:8px 14px;margin:0}
     Viga completa
   </button>
   <div class="tb-der">
+  <div class="hi-bot" role="group" aria-label="Historial de cambios">
+    <button type="button" id="btn-undo" onclick="hiIr(-1)" disabled aria-label="Deshacer"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
+    <button type="button" id="btn-redo" onclick="hiIr(1)" disabled aria-label="Rehacer"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
+  </div>
   <div class="u-wrap">
     <button type="button" id="btn-unidades" aria-expanded="false" aria-controls="u-pop" onclick="togglePopUnidades()">Unidades <span id="u-actual"></span></button>
     <div class="unidades" id="u-pop" role="group" aria-label="Unidades" hidden></div>
@@ -1214,7 +1221,7 @@ function acFallas(r, p) {
   return l;
 }
 function acEstado() { const f = acFallas(_lastR, _lastP); setDot(f.length ? 'err' : 'ok', f.length ? 'No cumple' : 'Listo'); return f; }
-function acCambio() { drawSection(_lastR, _lastP); renderVerif(_lastR, _lastP); acEstado(); }     // cambió la varilla elegida, no el cálculo
+function acCambio() { drawSection(_lastR, _lastP); renderVerif(_lastR, _lastP); acEstado(); hiAnota(); }     // cambió la varilla elegida, no el cálculo
 
 let _lastR = null, _lastP = null;
 let selectedTensionBar = null, selectedCompBar = null;
@@ -1228,6 +1235,7 @@ function _doCalc() {
   if (modo === 'practico') prDoCalc(); else acDoCalc();
   if (GUIA.abierta) { $id('g-error').hidden = true; guiaDibujo(); } else marcarTabs();
   if (AB.kind) abRender();
+  hiAnota();
 }
 function acDoCalc() {
   prLimpiarParpadeo();
@@ -1283,7 +1291,7 @@ function renderYieldBadges(r) {
 
   if (r.needsComp && r.doubly && !r.doubly.err) {
     const compYields = r.doubly.yields;
-    html += `<span class="yield-badge blink ${compYields ? 'ok' : 'warn'}">A's ${compYields ? '✓ FLUYE' : '⚠ NO FLUYE'}</span>`;
+    html += `<span class="yield-badge ${compYields ? 'ok' : 'warn'}">A's ${compYields ? '✓ FLUYE' : '⚠ NO FLUYE'}</span>`;
   }
 
   el.innerHTML = html;
@@ -2690,9 +2698,9 @@ function prDoCalc() {
   $id('gr-piel').hidden = !r.piel; if (r.piel) $id('piel-nota').innerHTML = `Obligatorio con h mayor de ${qLc(90)}: controla las grietas en las caras. Van ${r.piel.n} por cara, cada ${qL(r.piel.s / 10, 1)}, en la mitad traccionada.`;
   if (GUIA.abierta) return setDot('ok', 'Listo');                    // la guía tapa los resultados; cerrarGuia() los pinta
   const ax = axLeer(), ejeMal = !!ax && ax.fuera;                   // fuera de flexión pura, las sugerencias no aplican
-  _prSug = ejeMal || (r.seguro && r.fluye) ? [] : prSugerir(q, r.seguro ? 'fluye' : 'seguro').filter(o => { const n = { ...q, ...o.cambio }, x = axEval(getV('i-Pu'), n.b, n.h, n.fc); return !x || !x.fuera; });
+  _prSug = ejeMal || prSobra(r) ? [] : prSugerir(q, r.seguro ? 'fluye' : 'seguro').filter(o => { const n = { ...q, ...o.cambio }, x = axEval(getV('i-Pu'), n.b, n.h, n.fc); return !x || !x.fuera; });
   if (ejeMal) prParpadear('Pu', ax.trac ? 'Tracción: no vale solo a flexión' : `Solo a flexión, debe ser menor de ${qF(ax.lim)}`, true);
-  if (_prSug.length) {
+  if (_prSug.length && !r.seguro) {
     Object.keys(_prSug[0].cambio).sort((x, y) => PR_PESO[x] - PR_PESO[y])
       .forEach((k, i) => prParpadear(k, `${i === 0 ? 'Empieza aquí' : 'Luego'}: ${prValorTxt(k, _prSug[0].cambio[k], q.sys)}`, i === 0));
   }
@@ -2703,6 +2711,7 @@ function prDoCalc() {
 }
 
 const cm2 = v => nA(v / 100), kNm = v => nM(v / 1e6);
+const prSobra = r => r.seguro && (r.fluye || !r.req.compNec);          // nada que sugerir: cumple, y A's fluye o es de montaje
 function prEstadoComp(r) { return r.fluye ? 'fluye' : r.sec.epsp <= 0 ? 'traccion' : 'nofluye'; }
 
 function prRenderResumen(r) {
@@ -2715,13 +2724,13 @@ function prRenderResumen(r) {
     card('c (E.N.)', nL(r.sec.c / 10), U.L),
     card('φMn', kNm(r.sec.phiMn), `${U.M} · φ=${f2(r.sec.phi)}`, r.resiste ? 'ok' : 'err'),
     dcBoton(q.Mu * 1e6 / r.sec.phiMn),
-    card("f's", nS(r.sec.fsp), `${U.S} · ${r.fluye ? 'fluye' : 'no fluye'}`, r.fluye ? 'ok' : 'err'),
+    card("f's", nS(r.sec.fsp), `${U.S} · ${r.fluye ? 'fluye' : 'no fluye'}`, r.fluye ? 'ok' : 'warn'),
     card('d', nL(r.g.d / 10), U.L),
   ].join('<div class="strip-sep"></div>');
   const est = prEstadoComp(r), t = r.sec.epst >= r.g.epsy;
   $id('yield-badges').innerHTML =
     `<span class="yield-badge ${t ? 'ok' : 'bad blink'}">As ${t ? '✓ FLUYE' : '⚠ NO FLUYE'}</span>` +
-    `<span class="yield-badge ${est === 'fluye' ? 'ok' : 'bad blink'}">A's ${est === 'fluye' ? '✓ FLUYE' : est === 'traccion' ? '⚠ NO FLUYE A COMPRESIÓN' : '⚠ NO FLUYE'}</span>`;
+    `<span class="yield-badge ${est === 'fluye' ? 'ok' : 'warn'}">A's ${est === 'fluye' ? '✓ FLUYE' : est === 'traccion' ? '⚠ NO FLUYE A COMPRESIÓN' : '⚠ NO FLUYE'}</span>`;
 }
 
 function prRenderMsg(r) {
@@ -2732,19 +2741,20 @@ function prRenderMsg(r) {
     : `<div class="msg-box err">⚠ No resiste: φMn = ${kNm(r.sec.phiMn)} ${U.M} &lt; Mu = ${Mu} ${U.M}.</div>`);
   const est = prEstadoComp(r);
   if (est !== 'fluye') {
-    const cNec = r.g.dp * EPS_U / (EPS_U - r.g.epsy) / 10;
-    h += `<div class="msg-box err" style="margin-top:8px">⚠ El acero a compresión NO fluye${est === 'traccion' ? ': el eje neutro queda por encima de A\'s, así que esas varillas trabajan a tracción' : ''}.
-      <div class="msg-sub">ε's = ${f4(r.sec.epsp)} &lt; εy = ${f4(r.g.epsy)} → f's = ${qS(r.sec.fsp, 1)} en lugar de ${qSc(q.fy)}.
-      Para que fluya con d' = ${qL(r.g.dp / 10, 2)} el eje neutro debe bajar hasta c ≥ ${qL(cNec, 2)}; ahora está en ${qL(r.sec.c / 10, 2)}.<br>
-      ${ejeMal ? 'Primero resuelve la carga axial.' : r.seguro ? "La viga es segura así: φMn ya usa el esfuerzo real f's, no fy. Que A's fluya es cuestión de aprovechar mejor el acero, no un requisito del código." : 'Corrige primero lo que no cumple; la fluencia se revisa después.'}</div></div>`;
+    const cNec = r.g.dp * EPS_U / (EPS_U - r.g.epsy) / 10, nec = r.req.compNec, D = `d' = ${qL(r.g.dp / 10, 2)}`, C = `c = ${qL(r.sec.c / 10, 2)}`;
+    h += `<div class="msg-box warn" style="margin-top:8px">⚠ A's no fluye${nec ? '' : ', y no hace falta: son varillas de montaje'}.
+      <div class="msg-sub"><b>Por qué:</b> ${est === 'traccion' ? `el eje neutro (${C}) queda por encima de esas varillas (${D}), así que trabajan a tracción, con ${qS(-r.sec.fsp, 1)}.`
+        : `esas varillas (${D}) no quedan lo bastante lejos del eje neutro (${C}): se acortan ε's = ${f4(r.sec.epsp)} y para fluir hace falta εy = ${f4(r.g.epsy)}. Por eso f's = ${qS(r.sec.fsp, 1)} en lugar de ${qSc(q.fy)}.`}
+      Fluirían a compresión con c ≥ ${qL(cNec, 2)}.<br>
+      ${ejeMal ? 'Primero resuelve la carga axial.' : !r.seguro ? 'Corrige primero lo que no cumple.' : nec ? "φMn ya usa ese esfuerzo real, así que la viga es segura. Si quieres aprovechar mejor A's, abajo hay cambios opcionales." : 'φMn ya usa ese esfuerzo real. No tienes que cambiar nada.'}</div></div>`;
   }
   $id('msg-content').innerHTML = h;
 }
 
 function prRenderSugerencias(r) {
   const el = $id('pr-sug'), ax = axLeer();
-  if ((ax && ax.fuera) || (r.seguro && r.fluye)) { el.innerHTML = ''; return; }
-  const meta = r.seguro ? "Para que A's fluya" : 'Para que la viga cumpla';
+  if ((ax && ax.fuera) || prSobra(r)) { el.innerHTML = ''; return; }
+  const meta = r.seguro ? "Opcional, para que A's fluya" : 'Para que la viga cumpla';
   if (!_prSug.length) {
     el.innerHTML = `<div class="res-title">${meta}</div><div class="verif-item warn"><div class="vdot"></div><span class="vtext">${r.seguro
       ? "No hay un cambio razonable de sección, materiales o varillas que haga fluir A's con este Mu. Puedes dejar la viga como está: es segura."
@@ -2753,8 +2763,8 @@ function prRenderSugerencias(r) {
   }
   el.innerHTML = `<div class="res-title">${meta}: cambios sugeridos</div>` + _prSug.map((o, i) => {
     const ks = Object.keys(o.cambio).sort((x, y) => PR_PESO[x] - PR_PESO[y]);
-    return `<div class="sug ${i === 0 ? 'rec' : ''}">
-      <div class="sug-txt">${i === 0 ? `<b class="sug-tag">${r.seguro ? 'Menor cambio' : 'Recomendado'} · empieza aquí</b>` : ''}
+    return `<div class="sug ${i === 0 ? (r.seguro ? 'rec op' : 'rec') : ''}">
+      <div class="sug-txt">${i === 0 ? `<b class="sug-tag">${r.seguro ? 'Menor cambio' : 'Recomendado · empieza aquí'}</b>` : ''}
         ${ks.map(k => `<div>${PR_NOMBRE[k]}: ${prValorTxt(k, r.q[k], r.q.sys)} → <b>${prValorTxt(k, o.cambio[k], r.q.sys)}</b></div>`).join('')}
         <div class="sug-res">Queda φMn = ${kNm(o.r.sec.phiMn)} ${U.M} · As = ${cm2(o.r.As)} ${uDe('A')} (ahora ${cm2(r.As)}) · A's ${o.r.fluye ? 'fluye' : 'no fluye'}${r.seguro && o.r.As > 1.15 * r.As ? `<br><b class="nofl">Gasta ${f1((o.r.As / r.As - 1) * 100)} % más acero de tracción: solo conviene si necesitas que A's fluya.</b>` : ''}</div></div>
       <button onclick="prAplicar(${i})">Aplicar</button></div>`;
@@ -2773,7 +2783,7 @@ function prRenderVerif(r) {
     `As no cabe en una capa${q.cap === 1 ? '' : ' ni en dos'}: en una quedan ${nB(r.sT)} ${uB()} libres (mín. ${nB(r.sMinT)})`));
   if (r.n2) L.push(it('info', 'ℹ', `Con dos capas, d = ${qL(r.g.d / 10, 2)} al centro de las varillas y dt = ${qL(r.g.dt / 10, 2)} a la capa de abajo. ${r.sec.eps2 >= r.g.epsy ? 'Las dos capas fluyen' : `La de arriba no llega a fluir: fs = ${qS(r.sec.fs2, 1)}`}`));
   L.push(chk(r.cabeC, `A's cabe en una capa: ${nB(r.sC)} ${uB()} libres (mín. ${nB(r.sMinC)})`, `A's no cabe en una capa: ${nB(r.sC)} ${uB()} libres (mín. ${nB(r.sMinC)})`));
-  L.push(r.fluye ? it('ok', '✓', `A's fluye: ε's = ${f4(r.sec.epsp)} ≥ εy = ${f4(r.g.epsy)}`) : it('err', '⚠', `A's no fluye: f's = ${qS(r.sec.fsp, 1)} (ε's = ${f4(r.sec.epsp)})`));
+  L.push(r.fluye ? it('ok', '✓', `A's fluye: ε's = ${f4(r.sec.epsp)} ≥ εy = ${f4(r.g.epsy)}`) : it('warn', '⚠', `A's no fluye: f's = ${qS(r.sec.fsp, 1)} (ε's = ${f4(r.sec.epsp)}). ${r.req.compNec ? 'El cálculo usa ese valor' : 'Es de montaje: no es un problema'}`));
   if (r.req.compNec) {
     L.push(chk(q.de >= r.deMin, `Estribo ${S}: diámetro suficiente para sujetar A's (§9.7.6.4.2)`, `Estribo ${S} muy delgado para sujetar A's: usa #3 (Ø10 mm) o mayor (§9.7.6.4.2)`));
     L.push(chk(q.s * 10 <= r.sMaxE + 1e-6, `Estribos @ ${qLc(q.s)} ≤ ${qL(r.sMaxE / 10, 1)} (16·db, 48·de o menor lado, §9.7.6.4.3)`, `Estribos @ ${qLc(q.s)} &gt; ${qL(r.sMaxE / 10, 1)} (16·db, 48·de o menor lado, §9.7.6.4.3)`));
@@ -2829,7 +2839,7 @@ function prRenderFormulas(r) {
   <div class="formula-box" style="margin-top:6px">${l("Equilibrio: 0.85·f'c·β₁·c·b + A's·(f's − 0.85·f'c)* = As·fs")}<br>
     ${l('c =')} ${v(qL(s.c / 10, 2))} &nbsp; ${l('a = β₁·c =')} ${v(qL(s.a / 10, 2))} &nbsp; ${l('β₁ =')} ${v(f2(g.b1))}<br>
     ${l("ε's = 0.003·(c − d')/c =")} ${v(f4(s.epsp))} &nbsp; ${l('εy = fy/Es =')} ${v(f4(g.epsy))}<br>
-    ${l("f's = Es·ε's, |f's| ≤ fy =")} ${v(qS(s.fsp, 1))} ${r.fluye ? v('(fluye)') : '<span class="nofl">(no fluye)</span>'}<br>
+    ${l("f's = Es·ε's, |f's| ≤ fy =")} ${v(qS(s.fsp, 1))} ${r.fluye ? v('(fluye)') : '<span class="warn">(no fluye)</span>'}<br>
     ${l(`εt = 0.003·(${g.k2 ? 'dt' : 'd'} − c)/c =`)} ${v(f4(s.epst))} &nbsp; ${l('φ =')} ${v(f2(s.phi))}<br>
     ${l('Cc =')} ${v(qF(s.Cc / 1000))} &nbsp; ${l('Cs =')} ${v(qF(s.Cs / 1000))}<br>
     ${l("φMn = φ·[Cc·(d − a/2) + Cs·(d − d')] =")} ${v(kNm(s.phiMn) + ' ' + U.M)}<br>
@@ -2970,7 +2980,7 @@ function prDibujar(r) {
 
   // Etiquetas a la derecha, separadas para que no se encimen
   const E = [
-    { t: lab.comp, x: xP, y: yP, c: r.fluye ? '#8fb3d9' : '#ff7b72', html: tC, kind: 'comp' },
+    { t: lab.comp, x: xP, y: yP, c: r.fluye ? '#8fb3d9' : '#d29922', html: tC, kind: 'comp' },
     { t: lab.en, x: ox + w + 14, y: yc, c: '#3fb950' },
     { t: lab.est, x: sx + sw + de / 2, y: sy + sh * 0.62, c: '#4cc38a', html: tE, kind: 'estribo' },
     { t: lab.tens, x: xA, y: yt, c: '#e8b06a', html: tT, kind: 'tension' },
@@ -4143,6 +4153,7 @@ function vcEfectoRec() {
 }
 function vcCalc() {
   if (!VC.abierta) return;
+  hiAnota();
   const ancho = $id('vc-dib').clientWidth;                         // se lee antes de cambiar la página, para no recolocarla dos veces
   const q = prLeer(), e = vcValidar(vcV, q);
   let r = null;
@@ -4575,6 +4586,105 @@ function vzPinta(err) {
   if (nuevo.length && r.zon.some(k => k.i === i)) { const l = Math.max(...nuevo); nota.push(z.b - z.a < 2 * l ? `El rango es corto: una varilla que empiece y termine en él necesita ${vcX(l)} desde cada extremo para trabajar completa.` : `Una varilla que empiece en el borde trabaja completa a partir de ${vcX(l)}.`); }
   $id('vz-res').innerHTML = `<table><thead><tr><th>Uso en el rango</th><th>Antes</th><th>Ahora</th></tr></thead><tbody>${[['Momento +', 'Mp'], ['Momento −', 'Mn'], ['Cortante', 'V']].map(([n, k]) => `<tr><th scope="row">${n}</th>${c(A[k])}${c(B[k])}</tr>`).join('')}<tr><th scope="row">Toda la viga</th>${c(r0.peor.uso)}${c(r.peor.uso)}</tr></tbody></table>${mia.length ? `<p class="no">✗ ${mia.map(x => x[0].toUpperCase() + x.slice(1)).join('.<br>✗ ')}.</p>` : ''}${nota.length ? `<p>${nota.join('<br>')}</p>` : ''}`;
 }
+
+/* ── Deshacer y rehacer. Cada paso es una copia de todos los datos (sección, viga completa, unidades y modo); se anota al calcular ── */
+const HI = { at: [], ad: [], ya: null, t: 0, k: '', quieto: false };
+const HI_SEL = ['ex-rs', 'ex-ri', 'ex-rl', 'i-fc', 'i-fy', 'pr-sys', 'pr-de', 'pr-fyt', 'pr-nc', 'pr-dbc', 'pr-nt', 'pr-dbt', 'pr-cap', 'pr-dpi'];
+const HI_SECC = ['i-Mu', 'pr-nt', 'pr-dbt', 'i-r', 'i-dp', 'i-Asp', 'i-hascomp', 'barra'];     // no se ven en Viga completa
+function hiFoto() {
+  const o = { u: U, m: modo, bs: barUnitSystem, 'i-hascomp': $id('i-hascomp').checked, v: vcV, barra: modo === 'academico' ? [selectedTensionBar, selectedCompBar] : null };
+  Object.keys(CAMPOS).forEach(id => { o[id] = { b: getV(id), t: !!CAMPOS[id].tocado }; });
+  HI_SEL.forEach(id => { o[id] = $id(id).value; });
+  return structuredClone(o);
+}
+const hiTxt = x => JSON.stringify(x, (k, v) => (typeof v === 'number' && !isFinite(v) ? 'vacío' : v));
+const hiDato = x => hiTxt(x && typeof x === 'object' && 'b' in x && 't' in x ? x.b : x);
+const hiDif = (a, b) => Object.keys(a).filter(k => hiDato(a[k]) !== hiDato(b[k]));
+// A medio escribir (una casilla vacía) no se guarda como paso; Pu sí puede ir vacía
+const hiMedio = f => Object.keys(CAMPOS).some(id => id !== 'i-Pu' && !isFinite(f[id].b)) || hiTxt(f.v).includes('"vacío"');
+function hiAnota() {
+  if (HI.quieto) return;
+  const f = hiFoto();
+  if (hiMedio(f)) return;
+  if (HI.ya) {
+    let d = hiDif(HI.ya, f);
+    if (d.length > 1) d = d.filter(k => k !== 'barra');               // la varilla automática cambia sola con los datos
+    if (!d.length) return;
+    const k = d.join(), a = document.activeElement, t = Date.now();
+    // escribir 1, 15, 150 seguido en la misma casilla es un solo paso
+    if (!(a && a.type === 'number' && k === HI.k && t - HI.t < 1500 && HI.at.length && !HI.ad.length)) { HI.at.push(HI.ya); if (HI.at.length > 100) HI.at.shift(); }
+    HI.ad = []; HI.k = k; HI.t = t;
+  }
+  HI.ya = f; hiBotones();
+}
+function hiNombre(a, b) {
+  const d = hiDif(a, b).filter((k, _, l) => k !== 'barra' || l.length === 1);
+  if (d.includes('m')) return 'modo ' + (b.m === 'academico' ? 'académico' : 'práctico');
+  if (d.includes('u')) return 'unidades';
+  if (d.includes('pr-sys') || d.includes('bs')) return 'varillas en ' + ((d.includes('bs') ? b.bs : b['pr-sys']) === 'mm' ? 'milímetros' : 'pulgadas');
+  if (d.length === 1 && d[0] === 'v') return 'Viga completa';
+  if (d.length === 1 && d[0] === 'barra') return 'varilla elegida';
+  if (d.length > 1 && d.every(k => /^pr-(nt|dbt|cap)$/.test(k))) return 'varillas As';
+  if (d.length > 1 && d.every(k => /^pr-(nc|dbc)$/.test(k))) return "varillas A's";
+  if (d.length !== 1) return d.length + ' datos';
+  const id = d[0], el = $id(id), c = CAMPOS[id], g = el.closest('.grupo'), h = g && g.querySelector('h3');
+  const et = { 'i-hascomp': "A's manual", 'ex-rs': 'exposición arriba', 'ex-ri': 'exposición abajo', 'ex-rl': 'exposición lateral' }[id] || [h && h.textContent, document.querySelector(`label[for="${id}"]`).firstChild.textContent.trim()].filter(Boolean).join(': ');
+  if (c) return `${et} = ${isFinite(b[id].b) ? corto(c.q, b[id].b) + ' ' + uDe(c.q) : 'vacío'}`;
+  if (el.tagName === 'SELECT') { const o = [...el.options].find(x => x.value === b[id]); return et + (o ? ' = ' + o.textContent : ''); }
+  return id === 'i-hascomp' ? et : `${et} = ${b[id] || 'automático'}`;
+}
+function hiBotones() {
+  [['btn-undo', HI.at, 'Deshacer', 'Ctrl+Z'], ['btn-redo', HI.ad, 'Rehacer', 'Ctrl+Y']].forEach(([id, l, n, t]) => {
+    const b = $id(id), x = l[l.length - 1]; b.disabled = !x;
+    b.title = x ? `${n} (${t}). Vuelve a: ${hiNombre(HI.ya, x)}` : `${n} (${t})`;
+  });
+}
+function hiIr(s) {
+  if (!HI.ya || GUIA.abierta) return;
+  clearTimeout(_deb);
+  const live = hiFoto();
+  let f;
+  if (hiMedio(live)) { if (s > 0) return; f = HI.ya; }                // casilla a medio escribir: vuelve al último dato bueno
+  else {
+    HI.k = ''; hiAnota();                                             // lo recién escrito que aún no se había calculado
+    const de = s < 0 ? HI.at : HI.ad, a = s < 0 ? HI.ad : HI.at;
+    if (!de.length) return _doCalc();
+    f = de.pop(); a.push(HI.ya);
+  }
+  const txt = hiNombre(live, f), d = hiDif(live, f);
+  HI.ya = f; HI.k = '';
+  hiPoner(f, d);
+  hiBotones();
+  showToast(`${s < 0 ? '↶ Deshecho' : '↷ Rehecho'}: ${txt}`);
+}
+function hiPoner(f0, d) {
+  const f = structuredClone(f0), cambiaU = d.includes('u');
+  HI.quieto = true;
+  try {
+    vzCerrar(); closeAciModal();
+    if (f.m !== modo) setModo(f.m);
+    Object.keys(CAMPOS).forEach(id => { const c = CAMPOS[id]; c.base = f[id].b; c.tocado = f[id].t || isFinite(c.base); });
+    if (cambiaU) { U = f.u; try { localStorage.setItem(U_KEY, JSON.stringify(U)); } catch (e) {} aplicarUnidades(); }
+    Object.keys(CAMPOS).forEach(id => { mostrarV(id); if (!isFinite(f[id].b)) CAMPOS[id].txt = $id(id).value = ''; CAMPOS[id].tocado = f[id].t; });
+    if ($id('pr-sys').value !== f['pr-sys']) { $id('pr-sys').value = f['pr-sys']; prLlenarBarras(); }
+    HI_SEL.forEach(id => { $id(id).value = f[id]; });
+    barUnitSystem = f.bs; $id('i-hascomp').checked = f['i-hascomp']; onCompChange(); prMinTxt();
+    vcV = f.v; try { localStorage.setItem(VC_KEY, JSON.stringify(vcV)); } catch (e) {}
+    const q = d.filter(k => k !== 'barra' || d.length === 1);
+    if (!VC.abierta && q.length === 1 && q[0] === 'v') vcAbrir();      // lleva a donde se ve el cambio
+    else if (VC.abierta && q.length && q.every(k => HI_SECC.includes(k))) vcCerrar();
+    else if (VC.abierta) vcForm();
+    if (!VC.abierta) { const e = q.length === 1 && $id(q[0]), p = e && e.closest('.pane'); if (p) verTab(p.id.slice(5)); }
+    clearTimeout(_deb); _doCalc();
+    if (f.m === 'academico' && f.barra && _lastR && !VC.abierta) { [selectedTensionBar, selectedCompBar] = f.barra; acCambio(); if (AB.kind) abRender(); if ($id('bars-modal').style.display === 'flex') renderBarsModal(); }
+  } finally { HI.quieto = false; }
+}
+document.addEventListener('keydown', e => {
+  if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+  const k = e.key.toLowerCase(), s = k === 'z' ? (e.shiftKey ? 1 : -1) : k === 'y' ? 1 : 0;
+  if (!s || GUIA.abierta || $id('df').open || e.target.matches('textarea,input[type=text],input:not([type])')) return;     // en el nombre, el deshacer normal del texto
+  e.preventDefault(); hiIr(s);
+});
 
 mostrarTema();
 prLlenarBarras();
