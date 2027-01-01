@@ -56,8 +56,17 @@ main{display:grid;grid-template-columns:400px minmax(0,1fr);gap:16px;max-width:1
 #aviso{grid-column:1/-1;border-color:var(--red)}
 #aviso pre{overflow:auto;margin-top:8px;font-size:12.5px}
 
-#form{display:grid;gap:14px;position:sticky;top:66px;max-height:calc(100vh - 82px);overflow:auto}
-.dos{display:grid;grid-template-columns:150px 1fr;gap:10px}
+#lado{position:sticky;top:66px;max-height:calc(100vh - 82px);overflow:auto}
+#lado .seg{margin-bottom:14px}#lado .seg button{flex:1}
+#form{display:grid;gap:14px}
+.fijo{padding:12px 0;border-bottom:1px solid var(--line)}
+.fijo .t{display:flex;justify-content:space-between;gap:10px;font-weight:600}
+.fijo .t span{overflow-wrap:anywhere}
+.fijo .acc{margin-top:8px}
+.pin{filter:grayscale(1);opacity:.45}
+.pin:hover{opacity:.8}
+.pin[aria-pressed="true"]{filter:none;opacity:1}
+.dos{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .grupo>span{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chip{border:1px solid var(--border);background:var(--field);border-radius:999px;padding:6px 12px;min-height:36px;font-size:14px;max-width:100%;overflow-wrap:anywhere}
@@ -114,11 +123,11 @@ dialog section h2{margin-bottom:4px}
 
 @media(max-width:960px){
   main{grid-template-columns:minmax(0,1fr);padding:10px;gap:10px}
-  #form{position:static;max-height:none}
+  #lado{position:static;max-height:none}
 }
 @media(max-width:640px){
   input,select,label.f>input,label.f>select{font-size:16px}
-  .dos{grid-template-columns:140px minmax(0,1fr)}
+  .dos{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
   .filtros{grid-template-columns:1fr 1fr}
   .tw{overflow:visible}
   .det thead{display:none}
@@ -128,7 +137,7 @@ dialog section h2{margin-bottom:4px}
   .det tr{display:contents}
   .det tbody.g{display:grid;grid-template-columns:minmax(0,1fr) auto auto;column-gap:10px}
   .det td{padding:2px 0}
-  .det td.fecha{order:1;color:var(--muted)}
+  .det td.fecha{order:1;color:var(--muted)}.det td.fecha .nota{display:inline;margin-left:8px}
   .det td.tot{order:2;grid-column:2/4;font-size:16px}
   .det td.sup{order:3;grid-column:1/-1;font-weight:600}
   .det td.desc,.det td.cant,.det td.costo{order:4}
@@ -167,12 +176,15 @@ dialog section h2{margin-bottom:4px}
   <main>
     <div class="panel" id="aviso" role="alert" hidden></div>
 
-    <form class="panel" id="form" autocomplete="off">
-      <h2 id="form-t">Nuevo gasto</h2>
+    <div class="panel" id="lado">
+    <div class="seg"><button id="form-t" aria-pressed="true">Nuevo gasto</button><button id="fijos-t" aria-pressed="false">Recurrentes</button></div>
+    <div id="fijos" hidden></div>
+    <form id="form" autocomplete="off">
       <div class="dos">
         <label class="f">Fecha<input type="date" id="i-fecha" required></label>
-        <label class="f">Suplidor<input id="i-sup" list="dl-sup" maxlength="120" required></label>
+        <label class="f">Hora<input type="time" id="i-hora"></label>
       </div>
+      <label class="f">Suplidor<input id="i-sup" list="dl-sup" maxlength="120" required></label>
       <div class="grupo"><span id="t-pago">Pagado con</span><div class="chips" id="c-pago" role="group" aria-labelledby="t-pago"></div></div>
       <div>
         <div class="lin cab"><span>Descripción</span><span>Cant.</span><span>Costo unit.</span><span></span></div>
@@ -185,6 +197,7 @@ dialog section h2{margin-bottom:4px}
       <p class="err" id="f-err" role="alert" hidden></p>
       <div class="acc"><button class="btn pri" id="b-guardar">Guardar gasto</button><button type="button" class="btn" id="b-cancel" hidden>Cancelar</button></div>
     </form>
+    </div>
 
     <section class="panel">
       <div class="filtros">
@@ -242,6 +255,8 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const nid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const ymd=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 const hoy=()=>ymd(new Date());
+const ahora=()=>new Date().toTimeString().slice(0,5);
+const hora12=h=>{if(!h)return '';const [a,b]=h.split(':');return (a%12||12)+':'+b+(a<12?' a. m.':' p. m.');};
 const fechaCorta=s=>s.split('-').reverse().join('/');
 const cent=n=>Math.round((n+Number.EPSILON)*100)/100;
 const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
@@ -255,7 +270,7 @@ function aNum(v){
 const totalDe=items=>cent(items.reduce((t,i)=>t+cent(i.cant*i.costo),0));
 
 const EFECTIVO={id:'efectivo',tipo:'efectivo',nombre:'Efectivo'};
-const base=()=>({moneda:'RD$',pagos:[],etiquetas:[]});
+const base=()=>({moneda:'RD$',pagos:[],etiquetas:[],fijos:[]});
 let user=null, cfg=base(), cfgLista=false, gastos=[], cortar=[], vista='det', editando=null, pagoSel='efectivo', etqSel=new Set(), pend={g:false,c:false};
 const pagos=()=>[EFECTIVO,...cfg.pagos];
 const nomPago=p=>p?p.nombre+(p.ult4?' ··'+p.ult4:''):'(eliminado)';
@@ -323,7 +338,7 @@ auth.onAuthStateChanged(async u=>{
   cortar.push(col().onSnapshot({includeMetadataChanges:true},s=>{
     const primera=!gastos.length;
     pend.g=s.metadata.hasPendingWrites;
-    gastos=s.docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>b.fecha.localeCompare(a.fecha)||b.creado-a.creado);
+    gastos=s.docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>b.fecha.localeCompare(a.fecha)||(b.hora||'').localeCompare(a.hora||'')||b.creado-a.creado);
     if(primera&&gastos.length&&!editando){const u=gastos.reduce((a,b)=>b.creado>a.creado?b:a);if(pagoDe(u.pago)&&!pagoDe(u.pago).archivado)pagoSel=u.pago;}
     pintaSync(); pintaTodo();
   },falla));
@@ -354,9 +369,19 @@ function pintaChips(){
 }
 $('c-pago').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;if(!b.dataset.id)return abrirConf('np-nom');pagoSel=b.dataset.id;pintaChips();};
 $('c-etq').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;const i=b.dataset.id;if(!i)return abrirConf('ne-nom');etqSel.has(i)?etqSel.delete(i):etqSel.add(i);pintaChips();};
+/* Mientras no se toquen fecha ni hora, siguen al reloj y se fijan al guardar. */
+let reloj=true;
+function alReloj(){$('i-fecha').value=hoy();$('i-hora').value=ahora();}
+setInterval(()=>{if(reloj)alReloj();},15000);
+$('i-hora').oninput=()=>reloj=false;
+$('i-fecha').oninput=()=>{
+  if(editando)return;
+  if($('i-fecha').value===hoy()){if(!$('i-hora').value){reloj=true;alReloj();}}
+  else{if(reloj)$('i-hora').value='';reloj=false;} // otro día: no inventar la hora
+};
 function limpiar(mantenerFecha){
-  editando=null; $('form-t').textContent='Nuevo gasto'; $('b-guardar').textContent='Guardar gasto'; $('b-cancel').hidden=true; $('f-err').hidden=true;
-  if(!mantenerFecha)$('i-fecha').value=hoy();
+  editando=null; fijoForm=null; $('form-t').textContent='Nuevo gasto'; $('b-guardar').textContent='Guardar gasto'; $('b-cancel').hidden=true; $('f-err').hidden=true;
+  reloj=!mantenerFecha||$('i-fecha').value===hoy(); if(reloj)alReloj(); else $('i-hora').value='';
   $('i-sup').value=''; $('i-nota').value=''; etqSel=new Set(); $('lineas').innerHTML=''; addLinea(); pintaTotal(); pintaChips();
 }
 $('b-cancel').onclick=()=>{limpiar();pintaLista();};
@@ -373,7 +398,9 @@ $('form').onsubmit=e=>{
   }
   const items=ls.map(({desc,cant,costo})=>({desc,cant,costo}));
   const ant=editando&&gastos.find(g=>g.id===editando);
-  const g={fecha:$('i-fecha').value,suplidor:sup,pago:pagoSel,etiquetas:[...etqSel],nota:$('i-nota').value.trim(),items,total:totalDe(items),creado:ant?ant.creado:Date.now()};
+  if(reloj)alReloj();
+  const g={fecha:$('i-fecha').value,hora:$('i-hora').value,suplidor:sup,pago:pagoSel,etiquetas:[...etqSel],nota:$('i-nota').value.trim(),items,total:totalDe(items),creado:ant?ant.creado:Date.now()};
+  const fijo=ant?ant.fijo:fijoForm; if(fijo)g.fijo=fijo;
   // No se espera la respuesta: sin conexión queda en cola y el encabezado lo indica.
   col().doc(editando||nid()).set(g).catch(falla);
   toast((ant?'Cambios guardados':'Gasto guardado')+(pasa(g)?'':'. No aparece con los filtros actuales'));
@@ -382,10 +409,70 @@ $('form').onsubmit=e=>{
 };
 function editar(id){
   const g=gastos.find(x=>x.id===id); if(!g)return;
-  limpiar(); editando=id; $('form-t').textContent='Editar gasto'; $('b-guardar').textContent='Guardar cambios'; $('b-cancel').hidden=false;
-  $('i-fecha').value=g.fecha; $('i-sup').value=g.suplidor; $('i-nota').value=g.nota||''; pagoSel=g.pago; etqSel=new Set(g.etiquetas);
-  $('lineas').innerHTML=''; g.items.forEach(i=>addLinea(i)); pintaTotal(); pintaChips(); pintaLista(); $('form').scrollIntoView({block:'start'}); $('i-sup').focus({preventScroll:true});
+  limpiar(); verLado('form'); editando=id; reloj=false; $('form-t').textContent='Editar gasto'; $('b-guardar').textContent='Guardar cambios'; $('b-cancel').hidden=false;
+  $('i-fecha').value=g.fecha; $('i-hora').value=g.hora||''; $('i-sup').value=g.suplidor; $('i-nota').value=g.nota||''; pagoSel=g.pago; etqSel=new Set(g.etiquetas);
+  $('lineas').innerHTML=''; g.items.forEach(i=>addLinea(i)); pintaTotal(); pintaChips(); pintaLista(); $('lado').scrollIntoView({block:'nearest'}); $('i-sup').focus({preventScroll:true});
 }
+/* ── Recurrentes ──
+   La pincha guarda una copia del gasto en la configuración (cfg.fijos), así que
+   sigue disponible aunque luego se edite o elimine el gasto original. */
+let fijoForm=null, ultimoFijo={id:null,t:0};
+const idFijo=g=>g.fijo||g.id;
+const estaFijo=g=>cfg.fijos.some(f=>f.id===idFijo(g));
+function verLado(v){
+  $('form').hidden=v!=='form'; $('fijos').hidden=v==='form';
+  $('form-t').setAttribute('aria-pressed',v==='form'); $('fijos-t').setAttribute('aria-pressed',v!=='form');
+}
+$('form-t').onclick=()=>verLado('form'); $('fijos-t').onclick=()=>verLado('fijos');
+function cambiarFijos(nuevos){
+  const antes=cfg.fijos; cfg.fijos=nuevos;
+  if(!guardarCfg()){cfg.fijos=antes;return false;}
+  pintaTodo(); return true;
+}
+function soltar(id){
+  const antes=cfg.fijos;
+  if(cambiarFijos(antes.filter(f=>f.id!==id)))toast('Quitado de Recurrentes',()=>cambiarFijos(antes));
+}
+function pinchar(id){
+  const g=gastos.find(x=>x.id===id); if(!g)return;
+  if(estaFijo(g))return soltar(idFijo(g));
+  const {suplidor,pago,etiquetas,nota,items,total}=g;
+  if(cambiarFijos([...cfg.fijos,{id:idFijo(g),suplidor,pago,etiquetas,nota:nota||'',items,total}]))toast('Agregado a Recurrentes');
+}
+const pagoActivo=id=>{const p=pagoDe(id);return !!p&&!p.archivado;};
+function usarFijo(f){ // lo lleva al formulario para cambiar algo antes de guardar
+  limpiar(); verLado('form'); fijoForm=f.id;
+  $('i-sup').value=f.suplidor; $('i-nota').value=f.nota||''; pagoSel=pagoActivo(f.pago)?f.pago:'efectivo';
+  etqSel=new Set(f.etiquetas.filter(e=>etqDe(e)&&!etqDe(e).archivado));
+  $('lineas').innerHTML=''; f.items.forEach(i=>addLinea(i)); $('b-cancel').hidden=false; pintaTotal(); pintaChips(); pintaLista();
+  $('lado').scrollIntoView({block:'nearest'});
+}
+function registrarFijo(f){
+  if(!pagoActivo(f.pago)){usarFijo(f);toast('Esa forma de pago ya no está activa. Elige otra y guarda.');return;}
+  if(ultimoFijo.id===f.id&&Date.now()-ultimoFijo.t<1500)return; // doble toque
+  ultimoFijo={id:f.id,t:Date.now()};
+  const {id:_,...datos}=f,n=nid(),h=ahora();
+  const g={...datos,etiquetas:f.etiquetas.filter(e=>etqDe(e)&&!etqDe(e).archivado),fijo:f.id,fecha:hoy(),hora:h,creado:Date.now()};
+  toast(`${f.suplidor} registrado hoy a las ${hora12(h)}`+(pasa(g)?'':'. No aparece con los filtros actuales'),()=>col().doc(n).delete().catch(falla));
+  col().doc(n).set(g).catch(falla);
+}
+function pintaFijos(){
+  const F=[...cfg.fijos].sort((a,b)=>a.suplidor.localeCompare(b.suplidor,'es'));
+  $('fijos-t').textContent='Recurrentes'+(F.length?` (${F.length})`:'');
+  $('fijos').innerHTML=F.length?F.map(f=>{
+    const u=gastos.find(g=>idFijo(g)===f.id);
+    return `<div class="fijo" data-id="${esc(f.id)}"><div class="t"><span>${esc(f.suplidor)}</span><span class="num">${esc(plata(f.total))}</span></div>
+      <div class="nota">${esc(f.items.map(i=>(i.cant===1?'':i.cant+' × ')+i.desc).join(', '))}</div>
+      <div class="nota">${esc([nomPago(pagoDe(f.pago)),...f.etiquetas.map(e=>nomEtq(etqDe(e)))].join(' · '))}</div>
+      ${u?`<div class="nota">Última vez: ${fechaCorta(esc(u.fecha))}</div>`:''}
+      <div class="acc"><button class="btn pri" data-f="reg">Registrar ahora</button><button class="btn" data-f="usar">Cambiar antes</button><button class="ico pin" aria-pressed="true" data-f="quitar" title="Quitar de Recurrentes" aria-label="Quitar ${esc(f.suplidor)} de Recurrentes">📌</button></div></div>`;
+  }).join(''):'<p class="vacio">Toca la pincha 📌 de un gasto de la lista y quedará aquí para registrarlo de nuevo con un toque.</p>';
+}
+$('fijos').onclick=e=>{
+  const b=e.target.closest('[data-f]'); if(!b)return;
+  const f=cfg.fijos.find(x=>x.id===b.closest('.fijo').dataset.id); if(!f)return;
+  ({reg:registrarFijo,usar:usarFijo,quitar:x=>soltar(x.id)})[b.dataset.f](f);
+};
 function borrar(id){
   const g=gastos.find(x=>x.id===id); if(!g)return;
   const {id:_,...datos}=g;
@@ -418,18 +505,18 @@ function pintaLista(){
   L.innerHTML='<div class="tw"><table class="det"><thead><tr><th>Fecha</th><th>Suplidor</th><th>Descripción</th><th class="num">Cant.</th><th class="num">Costo unit.</th><th class="num">Total</th><th>Pagado con</th><th>Corresponde a</th><th></th></tr></thead>'+f.map(g=>{
     const n=g.items.length,r=` rowspan="${n}"`;
     const it=i=>`<td class="desc">${esc(i.desc)}</td><td class="num cant">${esc(i.cant)}</td><td class="num costo">${esc(plata(i.costo))}</td>`;
-    return `<tbody class="g${g.id===editando?' edit':''}" data-id="${esc(g.id)}"><tr><td class="fecha"${r}>${fechaCorta(esc(g.fecha))}</td><td class="sup"${r}>${esc(g.suplidor)}${g.nota?`<div class="nota">${esc(g.nota)}</div>`:''}</td>${it(g.items[0])}<td class="num tot"${r}>${esc(plata(g.total))}</td><td class="pago"${r}>${esc(nomPago(pagoDe(g.pago)))}</td><td class="etq"${r}>${g.etiquetas.map(e=>`<span class="tag">${esc(nomEtq(etqDe(e)))}</span>`).join('')}</td><td class="ops"${r}><button class="ico" data-a="ed" title="Editar" aria-label="Editar gasto de ${esc(g.suplidor)}">✎</button><button class="ico" data-a="bo" title="Eliminar" aria-label="Eliminar gasto de ${esc(g.suplidor)}">✕</button></td></tr>${g.items.slice(1).map(i=>`<tr class="ex">${it(i)}</tr>`).join('')}</tbody>`;
+    return `<tbody class="g${g.id===editando?' edit':''}" data-id="${esc(g.id)}"><tr><td class="fecha"${r}>${fechaCorta(esc(g.fecha))}${g.hora?`<div class="nota">${hora12(esc(g.hora))}</div>`:''}</td><td class="sup"${r}>${esc(g.suplidor)}${g.nota?`<div class="nota">${esc(g.nota)}</div>`:''}</td>${it(g.items[0])}<td class="num tot"${r}>${esc(plata(g.total))}</td><td class="pago"${r}>${esc(nomPago(pagoDe(g.pago)))}</td><td class="etq"${r}>${g.etiquetas.map(e=>`<span class="tag">${esc(nomEtq(etqDe(e)))}</span>`).join('')}</td><td class="ops"${r}><button class="ico pin" data-a="pin" aria-pressed="${estaFijo(g)}" title="${estaFijo(g)?'Quitar de Recurrentes':'Agregar a Recurrentes'}" aria-label="Gasto recurrente: ${esc(g.suplidor)}">📌</button><button class="ico" data-a="ed" title="Editar" aria-label="Editar gasto de ${esc(g.suplidor)}">✎</button><button class="ico" data-a="bo" title="Eliminar" aria-label="Eliminar gasto de ${esc(g.suplidor)}">✕</button></td></tr>${g.items.slice(1).map(i=>`<tr class="ex">${it(i)}</tr>`).join('')}</tbody>`;
   }).join('')+'</table></div>';
 }
-$('lista').onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;const id=b.closest('tbody').dataset.id;b.dataset.a==='ed'?editar(id):borrar(id);};
+$('lista').onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;const id=b.closest('tbody').dataset.id;({ed:editar,bo:borrar,pin:pinchar})[b.dataset.a](id);};
 ['q-per','q-des','q-has','q-pago','q-etq','q-txt'].forEach(i=>$(i).oninput=()=>{$('w-des').hidden=$('w-has').hidden=$('q-per').value!=='rango';pintaLista();});
 function verComo(v){vista=v;$('v-det').setAttribute('aria-pressed',v==='det');$('v-res').setAttribute('aria-pressed',v==='res');pintaLista();}
 $('v-det').onclick=()=>verComo('det'); $('v-res').onclick=()=>verComo('res');
 $('b-csv').onclick=()=>{
   const q=v=>{let s=String(v);if(typeof v==='string'&&/^[=+\-@]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';};
-  const filas=[['Fecha','Suplidor','Descripción','Cantidad','Costo unitario','Importe','Total de la compra','Pagado con','Corresponde a','Nota']];
+  const filas=[['Fecha','Hora','Suplidor','Descripción','Cantidad','Costo unitario','Importe','Total de la compra','Pagado con','Corresponde a','Nota']];
   // El total va solo en la primera línea de cada compra, para poder sumar la columna.
-  gastos.filter(pasa).forEach(g=>g.items.forEach((i,k)=>filas.push([g.fecha,g.suplidor,i.desc,i.cant,i.costo,cent(i.cant*i.costo),k?'':g.total,nomPago(pagoDe(g.pago)),g.etiquetas.map(e=>(etqDe(e)||{nombre:'(eliminada)'}).nombre).join(', '),g.nota||''])));
+  gastos.filter(pasa).forEach(g=>g.items.forEach((i,k)=>filas.push([g.fecha,g.hora||'',g.suplidor,i.desc,i.cant,i.costo,cent(i.cant*i.costo),k?'':g.total,nomPago(pagoDe(g.pago)),g.etiquetas.map(e=>(etqDe(e)||{nombre:'(eliminada)'}).nombre).join(', '),g.nota||''])));
   const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob(['\ufeff'+filas.map(f=>f.map(q).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));
   a.download='gastos_'+hoy()+'.csv'; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),5000);
 };
@@ -456,7 +543,7 @@ function lista(caja,clave,usa){
   };
   $(caja).onclick=e=>{
     const b=e.target.closest('.ico'); if(!b)return;
-    const id=b.closest('.cf').dataset.id,antes=cfg[clave],enUso=gastos.some(g=>usa(g,id));
+    const id=b.closest('.cf').dataset.id,antes=cfg[clave],enUso=[...gastos,...cfg.fijos].some(g=>usa(g,id));
     // Si ya tiene gastos se archiva: deja de ofrecerse pero los registros conservan el nombre.
     cfg[clave]=enUso?antes.map(i=>i.id===id?{...i,archivado:true}:i):antes.filter(i=>i.id!==id);
     if(!guardarCfg()){cfg[clave]=antes;return;}
@@ -472,7 +559,7 @@ $('n-etq').onsubmit=e=>{e.preventDefault();const n=$('ne-nom').value.trim();if(!
 $('c-mon').onchange=e=>{const a=cfg.moneda;cfg.moneda=e.target.value.trim()||'RD$';if(!guardarCfg())cfg.moneda=a;e.target.value=cfg.moneda;pintaTodo();};
 
 function pintaTodo(){
-  pintaChips(); pintaTotal();
+  pintaChips(); pintaTotal(); pintaFijos();
   const sel=(id,ops)=>{const v=$(id).value;$(id).innerHTML=ops;$(id).value=v;if($(id).selectedIndex<0)$(id).value='';};
   sel('q-pago','<option value="">Todo</option>'+pagos().map(p=>`<option value="${esc(p.id)}">${esc(nomPago(p))}</option>`).join(''));
   sel('q-etq','<option value="">Todo</option><option value="-">Sin etiqueta</option>'+cfg.etiquetas.map(e=>`<option value="${esc(e.id)}">${esc(nomEtq(e))}</option>`).join(''));
