@@ -398,6 +398,13 @@ body.vc-full #vc-estado{max-height:84px;overflow:auto;padding:8px 14px;margin:0}
 #u-pop[hidden],#aj-pop[hidden]{display:none}
 .u-wrap + .u-wrap{margin-left:8px}
 @media(min-width:901px) and (max-width:1180px){.topbar{height:auto;padding-top:7px;padding-bottom:7px;row-gap:7px}}
+.mu-d{margin:-4px 0 14px}.mu-d input[type=range]{-webkit-appearance:none;appearance:none;display:block;width:100%;height:26px;margin:0;background:none;cursor:pointer}
+.mu-d input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:var(--mu-f,var(--k-borde))}.mu-d input[type=range]::-moz-range-track{height:8px;border-radius:4px;background:var(--mu-f,var(--k-borde))}
+.mu-d input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;margin-top:-6px;border-radius:50%;background:var(--k-azul);border:3px solid var(--k-panel);box-shadow:0 0 0 1px var(--k-borde2)}.mu-d input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:var(--k-azul);border:3px solid var(--k-panel);box-shadow:0 0 0 1px var(--k-borde2)}
+.mu-d input[type=range]:focus-visible{outline:2px solid var(--k-azul);outline-offset:2px;border-radius:6px}
+.mu-e{display:flex;justify-content:space-between;font-size:11.5px;color:var(--k-tx3)}#mu-t{font-size:12.5px;line-height:1.5;color:var(--k-tx2);margin:4px 0 8px}#guia #mu-fl{display:none}
+.scard-val .mn{font-size:12.5px;font-weight:600;color:var(--k-tx3);margin-left:7px;white-space:nowrap}
+.mn-t{width:100%;border-collapse:collapse;margin:4px 0 10px}.mn-t th{font-weight:400;text-align:left;padding:7px 10px 7px 0}.mn-t th b{display:block}.mn-t td{font-weight:700;text-align:right;white-space:nowrap}.mn-t tr+tr{border-top:1px solid var(--k-borde)}
 .hi-bot{display:flex;gap:4px;margin-right:8px}.hi-bot button{display:flex;align-items:center;justify-content:center;width:34px;height:30px;padding:0;background:var(--k-linea);border:1px solid var(--k-borde);color:var(--k-tx);border-radius:7px;cursor:pointer}.hi-bot button:disabled{opacity:.38;cursor:default}
 #btn-ajustes{display:flex;align-items:center;gap:6px}#btn-ajustes b{font-weight:600}
 @media(min-width:901px) and (max-width:1500px){#btn-ajustes b{display:none}}
@@ -688,6 +695,10 @@ body.vc-full #vc-estado{max-height:84px;overflow:auto;padding:8px 14px;margin:0}
   <div class="pane" role="tabpanel" id="pane-cargas" aria-labelledby="tab-cargas" hidden>
     <div class="field"><label for="i-Mu">Momento último Mu <em data-u="M">kN·m</em></label>
       <input id="i-Mu" type="number" value="100" min="0" step="1" oninput="recalc()"></div>
+    <div class="mu-d"><input id="mu-r" type="range" min="0" max="200" step="1" aria-label="Mover Mu" aria-describedby="mu-t">
+      <div class="mu-e" aria-hidden="true"><span>0</span><span id="mu-max"></span></div>
+      <p id="mu-t"></p>
+      <label class="chk-row only-prac" id="mu-fl"><input type="checkbox" id="mu-fijo"> <span id="mu-fx">Mantener este acero</span></label></div>
     <div class="aci-note">Mu ya mayorado con las combinaciones de carga, en la sección que diseñas. Escríbelo en positivo: la compresión se toma arriba.</div>
     <div class="field"><label for="i-Pu">Carga axial última Pu, opcional <em data-u="F">kN</em></label>
       <input id="i-Pu" type="number" value="" placeholder="0" step="10" oninput="recalc()"></div>
@@ -1221,7 +1232,12 @@ function acFallas(r, p) {
   return l;
 }
 function acEstado() { const f = acFallas(_lastR, _lastP); setDot(f.length ? 'err' : 'ok', f.length ? 'No cumple' : 'Listo'); return f; }
-function acCambio() { drawSection(_lastR, _lastP); renderVerif(_lastR, _lastP); acEstado(); hiAnota(); }     // cambió la varilla elegida, no el cálculo
+// Lo que resisten las varillas elegidas; φMn es el máximo de la sección sin A's
+function acMn(r, p) {
+  if (!selectedTensionBar || (r.needsComp && (r.doubly.err || !selectedCompBar))) return '';
+  return `<small class="mn">con ${selectedTensionBar.n}${selectedTensionBar.short}: ${nM(acSec(r, p, selectedTensionBar.As_prov, r.needsComp ? selectedCompBar.As_prov : 0).sec.phiMn / 1e6)}</small>`;
+}
+function acCambio() { $id('s-phiMn').innerHTML = nM(_lastR.phi_Mmax) + acMn(_lastR, _lastP); drawSection(_lastR, _lastP); renderVerif(_lastR, _lastP); acEstado(); hiAnota(); }     // cambió la varilla elegida, no el cálculo
 
 let _lastR = null, _lastP = null;
 let selectedTensionBar = null, selectedCompBar = null;
@@ -1235,6 +1251,7 @@ function _doCalc() {
   if (modo === 'practico') prDoCalc(); else acDoCalc();
   if (GUIA.abierta) { $id('g-error').hidden = true; guiaDibujo(); } else marcarTabs();
   if (AB.kind) abRender();
+  muPinta();
   hiAnota();
 }
 function acDoCalc() {
@@ -1312,7 +1329,7 @@ function renderSummary(r, p) {
   document.getElementById('s-c').textContent  = nL(r.c);
 
   const phiEl = document.getElementById('s-phiMn');
-  phiEl.textContent = nM(r.phi_Mmax);
+  phiEl.innerHTML = nM(r.phi_Mmax) + acMn(r, p);
   phiEl.className   = 'scard-val ' + (r.needsComp ? 'warn' : 'ok');
 
   document.getElementById('s-dc').innerHTML = dcBoton(r.Mu / r.phi_Mmax);
@@ -2722,7 +2739,7 @@ function prRenderResumen(r) {
     card('As colocado', cm2(r.As), `${uDe('A')} · ${r.n}${prCorto(q.sys, r.dbt)}${r.n2 ? ' en 2 capas' : ''}`),
     card("A's colocado", cm2(r.g.Asp), `${uDe('A')} · ${q.nc}${prCorto(q.sys, q.dbc)}`),
     card('c (E.N.)', nL(r.sec.c / 10), U.L),
-    card('φMn', kNm(r.sec.phiMn), `${U.M} · φ=${f2(r.sec.phi)}`, r.resiste ? 'ok' : 'err'),
+    `<button type="button" class="dc-btn" data-mn aria-describedby="dc-pop"><span class="scard-lbl">φMn</span><span class="scard-val ${r.resiste ? 'ok' : 'err'}">${kNm(r.sec.phiMn)}<small class="mn">falla a ${kNm(r.sec.Mn)}</small></span><span class="scard-unit">${U.M} · φ=${f2(r.sec.phi)} · ver límites</span></button>`,
     dcBoton(q.Mu * 1e6 / r.sec.phiMn),
     card("f's", nS(r.sec.fsp), `${U.S} · ${r.fluye ? 'fluye' : 'no fluye'}`, r.fluye ? 'ok' : 'warn'),
     card('d', nL(r.g.d / 10), U.L),
@@ -3296,12 +3313,25 @@ function dcInfoAcademico(r) {
   const ax = axLeer(); if (ax && ax.fuera) return { v, t: 'No aplica con esa carga axial', L: [`<b class="nofl">${axTxt(ax)}.</b>`], sub: `Mu ${nM(r.Mu)} / φMn máx. ${nM(r.phi_Mmax)} ${U.M}`, pie: 'Solo mide flexión, sin Pu.' };
   return { v, t, L, sub: `Mu ${nM(r.Mu)} / φMn máx. ${nM(r.phi_Mmax)} ${U.M}`, pie: 'En modo académico, φMn es la capacidad máxima de la sección sin acero a compresión, no la de las varillas colocadas. Solo mide flexión.' };
 }
+// Límites de momento: con el acero colocado y, en automático, cambiando el acero
+function mnHtml(r) {
+  const q = r.q, n = r.n + prCorto(q.sys, r.dbt), T = muTope({ ...q, dbt: 0, nt: 0 }), ax = axLeer(), f = (t, d, v) => `<tr><th scope="row"><b>${t}</b>${d}</th><td>${v}</td></tr>`;
+  return `<strong>Hasta qué momento aguanta con ${n}</strong><table class="mn-t"><tbody>${f('Máximo permitido, φMn', 'Mu puede llegar hasta aquí por resistencia', qM(r.sec.phiMn / 1e6))}
+    ${f('Falla teórica, Mn', 'Sin el margen φ. No diseñes con este valor', qM(r.sec.Mn / 1e6))}
+    ${f('Máximo de esta sección', 'Cambiando el acero de tracción, con el mismo A\'s', T > 0 ? qM(T) : '—')}</tbody></table>
+    <p>${r.seguro ? '' : 'Este armado no cumple: revisa las verificaciones. '}${q.nt && q.dbt ? '' : 'El acero se elige solo para cada Mu. Para probar este mismo acero, marca «Mantener este acero» en Cargas. '}Solo mide flexión: el cortante o la flecha pueden limitar antes.${ax ? ' No incluye Pu.' : ''}</p>`;
+}
 function dcVer(btn) {
+  if ('mn' in btn.dataset) { if (!_lastPr) return dcOcultar(); $id('dc-pop').innerHTML = mnHtml(_lastPr); return dcPon(btn); }
   const p = $id('dc-pop'), i = modo === 'practico' ? _lastPr && dcInfoPractico(_lastPr) : _lastR && dcInfoAcademico(_lastR);
   if (!i) return dcOcultar();
   p.innerHTML = `<div class="dc-cab"><b class="scard-val ${dcClase(i.v)}">${dcTxt(i.v)}</b><div><strong>${i.t}</strong><span>${i.sub}</span></div></div>
     <div class="dc-esc"><i style="left:${Math.min(i.v / 1.25, 1) * 100}%"></i></div><div class="dc-num"><span style="left:48%">0.60</span><span style="left:80%">1.00</span></div>
     <ul>${i.L.map(x => `<li>${x}</li>`).join('')}</ul><p>${i.pie}</p>`;
+  dcPon(btn);
+}
+function dcPon(btn) {
+  const p = $id('dc-pop');
   p.hidden = false;
   const b = btn.getBoundingClientRect(), w = p.offsetWidth;
   p.style.left = Math.max(8, Math.min(b.left, innerWidth - w - 8)) + 'px';
@@ -4587,6 +4617,53 @@ function vzPinta(err) {
   $id('vz-res').innerHTML = `<table><thead><tr><th>Uso en el rango</th><th>Antes</th><th>Ahora</th></tr></thead><tbody>${[['Momento +', 'Mp'], ['Momento −', 'Mn'], ['Cortante', 'V']].map(([n, k]) => `<tr><th scope="row">${n}</th>${c(A[k])}${c(B[k])}</tr>`).join('')}<tr><th scope="row">Toda la viga</th>${c(r0.peor.uso)}${c(r.peor.uso)}</tr></tbody></table>${mia.length ? `<p class="no">✗ ${mia.map(x => x[0].toUpperCase() + x.slice(1)).join('.<br>✗ ')}.</p>` : ''}${nota.length ? `<p>${nota.join('<br>')}</p>` : ''}`;
 }
 
+/* ── Deslizador de Mu. Verde: cumple; ámbar: pasa de φMn sin llegar a la falla teórica; rojo: falla ── */
+const MU = { k: '', t: 0, raf: 0, mueve: false, fin: 0 };
+// Mayor Mu (kN·m) con el que la sección cumple todo, con el acero fijo o eligiéndolo para cada Mu
+function muTope(q) {
+  const k = JSON.stringify({ ...q, Mu: 0, op: 0 }); MU.c = MU.c || new Map();
+  if (MU.c.has(k)) return MU.c.get(k);
+  const ok = Mu => { const r = prDesign({ ...q, Mu }); return !!r && r.seguro; };
+  const top = (0.3 * q.fc * q.b * q.h * q.h * 1e3 + 0.9 * q.nc * prArea(q.dbc) * q.fy * q.h * 10) / 1e6, n = 40;
+  let i = n; while (i > 0 && !ok(top * i / n)) i--;
+  let lo = top * i / n, hi = lo + top / n;
+  if (i || ok(0)) for (let j = 0; j < 16; j++) { const m = (lo + hi) / 2; if (ok(m)) lo = m; else hi = m; }
+  if (MU.c.size > 30) MU.c.clear();
+  MU.c.set(k, lo); return lo;
+}
+function muPinta() {
+  const el = $id('mu-r'), prac = modo === 'practico', r = prac ? _lastPr : _lastR, Mu = getV('i-Mu'), u = UN.M[U.M].f;
+  el.disabled = !r; $id('mu-fijo').disabled = !r;
+  if (!r) return;
+  const fijo = prac && !!(r.q.nt && r.q.dbt), cu = prac ? muTope(r.q) : r.phi_Mmax, fa = prac ? (fijo ? Math.max(cu, r.sec.Mn / 1e6) : cu) : Infinity;
+  const base = prac ? muTope({ ...r.q, dbt: 0, nt: 0 }) : r.phi_Mmax * 1.3;
+  // escala redonda, que no depende de Mu salvo que se escriba uno mayor
+  const x = 1.25 * Math.max(base, isFinite(fa) ? fa : 0, 1) / u, p = 10 ** Math.floor(Math.log10(x)), red = v => [1, 1.5, 2, 3, 4, 5, 6, 8, 10].map(k => k * p).find(k => k >= v - 1e-9);
+  let max = red(x); if (Mu / u > max) max = Math.ceil(Mu / u * 1.1 / p) * p;
+  if (!MU.mueve) { el.min = 0; el.step = 10 ** (Math.floor(Math.log10(max)) - 2); el.max = max; el.value = Mu / u; }
+  const pc = v => Math.min(100, v / u / +el.max * 100).toFixed(2) + '%';
+  el.style.setProperty('--mu-f', `linear-gradient(90deg,var(--k-verde) ${pc(cu)},var(--k-ambar) ${pc(cu)} ${pc(fa)},var(--k-rojo) ${pc(fa)})`);
+  el.setAttribute('aria-valuetext', qM(Mu));
+  $id('mu-max').textContent = +(+el.max).toFixed(4) + ' ' + U.M;
+  const n = prac ? r.n + prCorto(r.q.sys, r.dbt) : '';
+  $id('mu-t').innerHTML = !prac ? `Sin acero a compresión, la sección llega a <b>${qM(cu)}</b>.` : cu <= 0 ? `Con ${fijo ? n : 'estos datos'} no cumple con ningún momento: revisa las verificaciones.`
+    : fijo ? `Con ${n} cumple hasta <b>${qM(cu)}</b>. Falla teórica: ${qM(r.sec.Mn / 1e6)}.` : `Cambiando el acero, la sección cumple hasta <b>${qM(cu)}</b>.`;
+  $id('mu-fijo').checked = fijo; $id('mu-fx').textContent = fijo ? `Mantener este acero: ${n}` : `Mantener este acero (${n}) al mover Mu`;
+}
+$id('mu-r').addEventListener('input', e => {
+  MU.mueve = true; clearTimeout(MU.fin); MU.fin = setTimeout(muSuelta, 1200);
+  setV('i-Mu', +e.target.value * UN.M[U.M].f);
+  clearTimeout(_deb);
+  if (!MU.raf) MU.raf = requestAnimationFrame(() => { MU.raf = 0; _doCalc(); });      // como mucho un cálculo por cuadro
+});
+function muSuelta() { clearTimeout(MU.fin); MU.mueve = false; muPinta(); }
+$id('mu-r').addEventListener('change', () => { if (MU.raf) { cancelAnimationFrame(MU.raf); MU.raf = 0; _doCalc(); } muSuelta(); });
+$id('mu-fijo').addEventListener('change', e => {
+  if (!_lastPr) return;
+  $id('pr-dbt').value = e.target.checked ? String(_lastPr.dbt) : '0'; $id('pr-nt').value = e.target.checked ? _lastPr.n : '';
+  clearTimeout(_deb); _doCalc();
+});
+
 /* ── Deshacer y rehacer. Cada paso es una copia de todos los datos (sección, viga completa, unidades y modo); se anota al calcular ── */
 const HI = { at: [], ad: [], ya: null, t: 0, k: '', quieto: false };
 const HI_SEL = ['ex-rs', 'ex-ri', 'ex-rl', 'i-fc', 'i-fy', 'pr-sys', 'pr-de', 'pr-fyt', 'pr-nc', 'pr-dbc', 'pr-nt', 'pr-dbt', 'pr-cap', 'pr-dpi'];
@@ -4612,7 +4689,7 @@ function hiAnota() {
     if (!d.length) return;
     const k = d.join(), a = document.activeElement, t = Date.now();
     // escribir 1, 15, 150 seguido en la misma casilla es un solo paso
-    if (!(a && a.type === 'number' && k === HI.k && t - HI.t < 1500 && HI.at.length && !HI.ad.length)) { HI.at.push(HI.ya); if (HI.at.length > 100) HI.at.shift(); }
+    if (!(a && (a.type === 'number' || a.id === 'mu-r' || MU.mueve) && k === HI.k && t - HI.t < 1500 && HI.at.length && !HI.ad.length)) { HI.at.push(HI.ya); if (HI.at.length > 100) HI.at.shift(); }
     HI.ad = []; HI.k = k; HI.t = t;
   }
   HI.ya = f; hiBotones();
