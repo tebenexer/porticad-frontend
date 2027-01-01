@@ -304,6 +304,7 @@ body.vc-full #vc-estado{max-height:84px;overflow:auto;padding:8px 14px;margin:0}
 .cg-f{display:grid;gap:8px;margin:8px 0}.cg-f div{display:grid;grid-template-columns:11em 1fr;gap:2px 14px;align-items:baseline;border:1px solid var(--k-borde);border-radius:8px;padding:9px 12px}.cg-f b{font-size:17px;color:var(--k-tx);font-variant-numeric:tabular-nums}
 #cg svg{display:block;width:min(260px,40vw);height:auto}.cg-ley{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:12.5px;color:var(--k-tx3)}.cg-ley i{display:inline-block;width:12px;height:9px;margin-right:6px;border-radius:2px}#cg ul{padding-left:20px}#cg .scroll{overflow-x:auto}
 @media(max-width:600px){#cg{padding:0 12px 14px}.cg-f div{grid-template-columns:1fr}#cg .vc-t2 td,#cg .vc-t2 th{padding-right:10px}}
+.logo-vf{width:36px;height:55px;flex:none}.logo-vf.chico{width:16px;height:24px;margin-right:2px}.g-marca{display:flex;align-items:center;gap:14px}.g-marca strong{display:block;font-size:20px;line-height:1.25}.g-marca small{font-size:13px;color:var(--k-tx3)}
 #df::backdrop{background:rgba(1,4,9,.72)}
 .df-cab{position:sticky;top:0;z-index:1;background:var(--k-panel);display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 0 10px}
 .df-cab h2{font-size:18px}.df-sub{color:var(--k-tx2)}.df-pie,.df-ley{color:var(--k-tx3);font-size:12.5px}
@@ -410,7 +411,8 @@ body.vc-full #vc-estado{max-height:84px;overflow:auto;padding:8px 14px;margin:0}
 #u-pop,#aj-pop{position:absolute;right:0;top:calc(100% + 8px);width:340px;max-width:calc(100vw - 24px);background:var(--k-panel);border:1px solid var(--k-borde);border-radius:10px;padding:16px;box-shadow:0 12px 36px var(--k-sombra);z-index:200}
 #u-pop[hidden],#aj-pop[hidden]{display:none}
 .u-wrap + .u-wrap{margin-left:8px}
-@media(min-width:901px) and (max-width:1180px){.topbar{height:auto;padding-top:7px;padding-bottom:7px;row-gap:7px}}
+@media(min-width:1270px) and (max-width:1340px){.topbar{gap:6px;padding-left:10px;padding-right:10px}.topbar>button[id]{margin-left:0!important;padding-left:6px!important;padding-right:6px!important}}
+@media(min-width:901px) and (max-width:1269px){.topbar{height:auto;padding-top:7px;padding-bottom:7px;row-gap:7px}}
 .mu-d{margin:-4px 0 14px}.mu-d input[type=range]{-webkit-appearance:none;appearance:none;display:block;width:100%;height:26px;margin:0;background:none;cursor:pointer}
 .mu-d input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:var(--mu-f,var(--k-borde))}.mu-d input[type=range]::-moz-range-track{height:8px;border-radius:4px;background:var(--mu-f,var(--k-borde))}
 .mu-d input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;margin-top:-6px;border-radius:50%;background:var(--k-azul);border:3px solid var(--k-panel);box-shadow:0 0 0 1px var(--k-borde2)}.mu-d input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:var(--k-azul);border:3px solid var(--k-panel);box-shadow:0 0 0 1px var(--k-borde2)}
@@ -482,11 +484,12 @@ body.vc-full #vc-estado{max-height:84px;overflow:auto;padding:8px 14px;margin:0}
 <body>
 
 <!-- Topbar -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="logo-vf" viewBox="13 3 38 58"><rect x="14" y="4" width="36" height="56" rx="4" fill="#24405f"/><path d="M18 4h28a4 4 0 0 1 4 4v10H14V8a4 4 0 0 1 4-4z" fill="#3f86f2"/><rect x="20" y="10" width="24" height="44" rx="4" fill="none" stroke="#dfe8f3" stroke-width="2.6"/><g fill="#dfe8f3"><circle cx="25" cy="15" r="2.6"/><circle cx="39" cy="15" r="2.6"/></g><g fill="#f5a62b"><circle cx="25" cy="48" r="2.9"/><circle cx="32" cy="48" r="2.9"/><circle cx="39" cy="48" r="2.9"/></g></symbol></svg>
 <div class="topbar">
   <a href="/">PortiCAD</a>
   <span class="topbar-sep">›</span>
   <div class="topbar-crumb">
-    <span class="topbar-title">Diseño de Vigas a Flexión</span>
+    <svg class="logo-vf chico" aria-hidden="true"><use href="#logo-vf"/></svg><span class="topbar-title">Diseño de Vigas a Flexión</span>
   </div>
   <span class="badge" style="margin-left:8px">ACI 318-25</span>
   <button class="vc-oculta" id="btn-aci-info" onclick="openAciModal()"
@@ -620,7 +623,7 @@ body.vc-full #vc-estado{max-height:84px;overflow:auto;padding:8px 14px;margin:0}
 <!-- Inicio guiado: los campos son los mismos del panel izquierdo, movidos aquí mientras está abierto -->
 <div class="guia" id="guia" role="dialog" aria-modal="true" aria-labelledby="g-tit" hidden>
   <div class="g-box">
-    <div class="g-top"><strong>Diseño de vigas a flexión</strong><button type="button" onclick="cerrarGuia()">Saltar guía</button></div>
+    <div class="g-top"><div class="g-marca"><svg class="logo-vf " aria-hidden="true"><use href="#logo-vf"/></svg><div><strong>Diseño de vigas a flexión</strong><small>PortiCAD</small></div></div><button type="button" onclick="cerrarGuia()">Saltar guía</button></div>
     <ol class="g-pasos" id="g-pasos"></ol>
     <h2 id="g-tit" tabindex="-1"></h2>
     <p id="g-sub"></p>
