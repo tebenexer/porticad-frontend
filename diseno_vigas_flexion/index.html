@@ -294,6 +294,7 @@ body.vc-full #vc-estado{max-height:84px;overflow:auto;padding:8px 14px;margin:0}
 #d3{width:min(1100px,calc(100vw - 24px));max-height:calc(100vh - 24px);margin:auto;overflow:auto;background:var(--k-panel);color:var(--k-tx);border:1px solid var(--k-borde2);border-radius:12px;padding:0 20px 16px;font-size:14px;line-height:1.5}#d3::backdrop{background:rgba(1,4,9,.72)}
 .df-bots{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center}.df-bots .vc-b{width:auto;margin:0}
 .df-bots.vc-dos{justify-content:flex-start}
+#cen-fl{justify-content:center;margin:10px 0}
 .d3-bar{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin-bottom:10px}.d3-bar .sys-sw{margin:0;grid-template-columns:repeat(3,1fr);min-width:230px}.d3-bar .chk-row{margin:0}
 #d3-lz{position:relative;height:min(620px,calc(100vh - 210px));min-height:300px;overflow:hidden;border:1px solid var(--k-borde);border-radius:10px;background:var(--k-fondo)}#d3-lz canvas{display:block;touch-action:none;cursor:grab}#d3-lz canvas:active{cursor:grabbing}
 #d3-msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;color:var(--k-tx3)}#d3-msg:empty{display:none}
@@ -835,6 +836,7 @@ body.vc-full #vc-estado{max-height:84px;overflow:auto;padding:8px 14px;margin:0}
         <canvas id="cviz" width="420" height="560"></canvas>
         <div class="df-bots"><button type="button" class="vc-b" id="btn-3d" onclick="d3Abrir()">Ver en 3D</button>
         <button type="button" class="vc-b" id="btn-df" onclick="dfAbrir()" title="También con doble clic en el hormigón">Ver deformaciones, Whitney y φ</button></div>
+        <label class="chk-row" id="cen-fl"><input type="checkbox" id="ver-cen" checked onchange="setCentroide(this.checked)"> Mostrar el centroide del acero a tracción</label>
         <div class="yield-badges" id="yield-badges"></div>
         <div class="legend">
           <span><i style="background:#1f6feb40"></i>Zona compresión (a)</span>
@@ -2130,6 +2132,41 @@ function drawBar(ctx, px, py, rb, tone) {
   ctx.beginPath(); ctx.arc(px - rb * 0.28, py - rb * 0.28, rb * 0.3, 0, Math.PI * 2); ctx.fill();
 }
 
+/* ── Centroide del acero a tracción: el punto hasta donde se mide d ── */
+const CEN_KEY = 'pcad_vigas_flexion_centroide';
+let verCen = true;
+try { verCen = localStorage.getItem(CEN_KEY) !== '0'; } catch (e) {}
+document.getElementById('ver-cen').checked = verCen;
+function setCentroide(si) {
+  verCen = si;
+  try { localStorage.setItem(CEN_KEY, si ? '1' : '0'); } catch (e) {}
+  redibujar();
+}
+// d en cm; ecc en mm: cuánto baja la fuerza cuando cada capa trabaja a un esfuerzo distinto
+function centroideTxt(d, dosCapas, ecc) {
+  return `<b>Centroide del acero a tracción</b><br>d = ${qL(d, 2)} desde la cara de arriba<br>${dosCapas ? 'Centro de las dos capas juntas, según el área de cada una' : 'Con una sola capa, queda en el eje de las varillas'}<br>` +
+    (Math.abs(ecc || 0) > 0.05 ? `La fuerza T actúa ${qL(Math.abs(ecc) / 10, 2)} más ${ecc > 0 ? 'abajo' : 'arriba'}, porque las capas no trabajan al mismo esfuerzo` : 'Aquí actúa la fuerza de tracción T');
+}
+function lineaCentroide(ctx, ox, w, y) {                             // va antes que las varillas, para no taparlas
+  if (!verCen) return;
+  ctx.save();
+  [['rgba(255,255,255,.8)', 3.2, []], ['#9a3412', 1.5, [7, 3, 1.5, 3]]].forEach(([c, lw, raya]) => {
+    ctx.strokeStyle = c; ctx.lineWidth = lw; ctx.setLineDash(raya);
+    ctx.beginPath(); ctx.moveTo(ox - 8, y); ctx.lineTo(ox + w + 14, y); ctx.stroke();
+  });
+  ctx.restore();
+}
+function dibCentroide(ctx, ox, w, y, html) {
+  const cx = ox + w / 2, R = 6.5;
+  ctx.save();
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(cx, y, R, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#111827';                                          // símbolo de centroide: dos cuartos opuestos llenos
+  [0, Math.PI].forEach(a => { ctx.beginPath(); ctx.moveTo(cx, y); ctx.arc(cx, y, R, a, a + Math.PI / 2); ctx.closePath(); ctx.fill(); });
+  ctx.strokeStyle = '#111827'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(cx, y, R, 0, Math.PI * 2); ctx.stroke();
+  ctx.restore();
+  hoverZones.unshift({ x: cx - R - 2, y: y - R - 2, w: 2 * R + 4, h: 2 * R + 4, kind: 'tension', html });   // gana a la varilla de debajo; el clic sigue abriendo su lista
+}
+
 function drawSection(r, p) {
   const { ctx, W, H } = lienzo();
   hoverZones = [];
@@ -2190,6 +2227,7 @@ function drawSection(r, p) {
   for (let i = 0; i < nBarsAs; i++) {
     xs.push(ox + marginX + (nBarsAs === 1 ? (b * esc - 2 * marginX) / 2 : i * (b * esc - 2 * marginX) / (nBarsAs - 1)));
   }
+  lineaCentroide(ctx, ox, b * esc, yAs);
   xs.forEach(px => drawBar(ctx, px, yAs, rb, 'tens'));
 
   // Leader + etiqueta As
@@ -2202,6 +2240,14 @@ function drawSection(r, p) {
   // Zonas de hover: fila de barras + etiqueta
   hoverZones.push({ x: xs[0] - rb - 4, y: yAs - rb - 4, w: (lastX - xs[0]) + 2 * (rb + 4), h: 2 * (rb + 4), kind: 'tension' });
   hoverZones.push({ x: ox + b * esc + 28 - 4, y: yAs + 35 - 15, w: asLabelW + 8, h: 20, kind: 'tension' });
+
+  if (verCen) {
+    const html = centroideTxt(d), yL = Math.max(yAs + 4, r.c > 0 ? oy + r.c * esc + 20 : 0);
+    dibCentroide(ctx, ox, b * esc, yAs, html);
+    ctx.fillStyle = ct('#e8b06a'); ctx.font = 'bold 13px Inter,sans-serif'; ctx.textAlign = 'left';
+    ctx.fillText('Centroide As', ox + b * esc + 28, yL);
+    hoverZones.push({ x: ox + b * esc + 24, y: yL - 13, w: ctx.measureText('Centroide As').width + 8, h: 17, kind: 'tension', html });
+  }
 
   // ── Acero en compresión (A's) — automático (doblemente reforzada) o manual ──
   let yAsp = null;
@@ -2958,6 +3004,7 @@ function prDibujar(r) {
     est: `Estribo ${prCorto(q.sys, q.de)} @ ${qLc(q.s)}`,
     tens: `As: ${r.n}${prCorto(q.sys, r.dbt)} = ${cm2(r.As)} ${uDe('A')}`,
   };
+  if (verCen) lab.cen = 'Centroide As';
   if (r.piel) lab.piel = `Piel: ${r.piel.n}${prCorto(q.sys, r.piel.db)} por cara`;
   ctx.font = 'bold 14px Inter,sans-serif';
   const mr = Math.max(...Object.values(lab).map(t => ctx.measureText(t).width)) + 44;
@@ -3004,11 +3051,14 @@ function prDibujar(r) {
   const tC = `<b>A's — Acero en compresión</b><br>${gradoTxt(q.fy)}<br>${q.nc} varillas Ø ${f2(q.dbc)} mm = ${cm2(r.g.Asp)} ${uDe('A')}<br>f's = ${qS(r.sec.fsp, 1)} · ${r.fluye ? 'fluye' : 'no fluye'}`;
   const tT = `<b>As — Acero de tracción</b><br>${gradoTxt(q.fy)}<br>${r.n} varillas Ø ${f2(r.dbt)} mm = ${cm2(r.As)} ${uDe('A')}${r.n2 ? `<br>Dos capas: ${r.n1} abajo y ${r.n2} encima` : ''}<br>fs = ${qS(r.sec.fs, 1)}`;
   const tE = `<b>Estribo</b><br>${gradoTxt(q.fyt, 'fyt')}<br>Ø ${f2(q.de)} mm cada ${qLc(q.s)}<br>Recubrimiento ${prRecTxt(q)}`;
+  lineaCentroide(ctx, ox, w, yA);
   if (r.n2) fila(r.n2, r.dbt, oy + r.g.d2 * e, 'tens', 'tension', tT, r.n1);
   const xA = fila(r.n1, r.dbt, yt, 'tens', 'tension', tT), xP = fila(q.nc, q.dbc, yP, 'comp', 'comp', tC);
   let yPi = 0; const tPi = r.piel && `<b>Acero de piel</b><br>${r.piel.n} varillas ${prCorto(q.sys, r.piel.db)} por cara, cada ${qL(r.piel.s / 10, 1)}<br>Controla las grietas en las caras; no se suma a la resistencia<br><span class="sub">Su diámetro se cambia en Armado</span>`;
   if (r.piel) r.piel.pos.forEach(p => { const y = oy + h - p * e, rb = Math.max(2.5, r.piel.db * e / 2), a = (R.l + q.de + r.piel.db / 2) * e; yPi = y;
     [ox + a, ox + w - a].forEach(x => { drawBar(ctx, x, y, rb, 'tens'); hoverZones.push({ x: x - rb - 3, y: y - rb - 3, w: 2 * rb + 6, h: 2 * rb + 6, kind: 'x', html: tPi }); }); });
+  const tG = centroideTxt(r.g.d / 10, r.n2, r.sec.ecc);
+  if (verCen) dibCentroide(ctx, ox, w, yA, tG);
   // Los cuatro lados del estribo; las varillas van antes y tienen prioridad donde se tocan
   const m = de / 2 + 4;
   [[sx, sy, sw, 0], [sx, sy + sh, sw, 0], [sx, sy, 0, sh], [sx + sw, sy, 0, sh]]
@@ -3022,6 +3072,7 @@ function prDibujar(r) {
     { t: lab.comp, x: xP, y: yP, c: r.fluye ? '#8fb3d9' : '#d29922', html: tC, kind: 'comp' },
     { t: lab.en, x: ox + w + 14, y: yc, c: '#3fb950' },
     { t: lab.est, x: sx + sw + de / 2, y: sy + sh * 0.62, c: '#4cc38a', html: tE, kind: 'estribo' },
+    ...(verCen ? [{ t: lab.cen, x: ox + w + 14, y: yA, c: '#e8b06a', html: tG, kind: 'tension' }] : []),
     { t: lab.tens, x: xA, y: yt, c: '#e8b06a', html: tT, kind: 'tension' },
     ...(r.piel ? [{ t: lab.piel, x: ox + w - R.r * e, y: yPi, c: '#e8b06a', html: tPi, kind: 'x' }] : []),
   ].sort((m, n) => m.y - n.y);
