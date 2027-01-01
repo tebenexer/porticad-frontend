@@ -196,6 +196,7 @@ body:not(.modo-academico) .only-acad{display:none!important}
 .cambiar-hint{font-size:12px;font-weight:700}
 @keyframes parpadeoRojo{0%,100%{background:var(--k-panel);box-shadow:0 0 0 0 #f8514900}50%{background:var(--k-parpadeo);box-shadow:0 0 0 4px #f8514966}}
 .yield-badge.bad{background:#da363322;color:var(--k-rojo2);border-color:#da363380}
+.msg-box a{color:var(--k-azul)}
 .msg-sub{font-size:13px;font-weight:400;color:var(--k-tx);margin-top:6px;line-height:1.6}
 #pr-strip .scard-lbl{text-transform:none;letter-spacing:0;font-size:12px}
 .nofl{color:var(--k-rojo2)}
@@ -681,6 +682,9 @@ body.vc-full #vc-estado{max-height:84px;overflow:auto;padding:8px 14px;margin:0}
     <div class="field"><label for="i-Mu">Momento último Mu <em data-u="M">kN·m</em></label>
       <input id="i-Mu" type="number" value="100" min="0" step="1" oninput="recalc()"></div>
     <div class="aci-note">Mu ya mayorado con las combinaciones de carga, en la sección que diseñas. Escríbelo en positivo: la compresión se toma arriba.</div>
+    <div class="field"><label for="i-Pu">Carga axial última Pu, opcional <em data-u="F">kN</em></label>
+      <input id="i-Pu" type="number" value="" placeholder="0" step="10" oninput="recalc()"></div>
+    <div class="aci-note">Positiva si comprime la viga, negativa si la estira. No entra en el cálculo: avisa cuando diseñar solo a flexión ya no es válido.</div>
     <button type="button" class="vc-b" onclick="vcAbrir()">Calcular Mu con la viga completa</button>
   </div>
 
@@ -980,6 +984,7 @@ const CAMPOS = {
   'pr-rl': { q: 'L', step: { cm: 0.5, mm: 5, m: 0.005, in: 0.25 }, ini: { in: 1.5 } },
   'pr-s': { q: 'L', step: { cm: 2.5, mm: 25, m: 0.025, in: 1 }, ini: { in: 6 } },
   'i-Mu': { q: 'M', step: { 'kN·m': 1, 'tonf·m': 0.5, 'kgf·m': 100, 'kip·ft': 1 }, ini: { 'tonf·m': 10, 'kgf·m': 10000, 'kip·ft': 75 } },
+  'i-Pu': { q: 'F', step: { kN: 10, tonf: 1, kgf: 1000, kip: 2 }, ini: {} },
   'i-Asp': { q: 'A', step: { 'cm²': 0.1, 'mm²': 10, 'in²': 0.05 }, ini: {} },
 };
 Object.keys(CAMPOS).forEach(id => { const c = CAMPOS[id], el = document.getElementById(id); c.def = c.base = parseFloat(el.value); c.txt = el.value; });
@@ -1145,6 +1150,21 @@ function readParams() {
   };
 }
 
+/* Carga axial: solo decide si el diseño a flexión pura es válido (ACI 318-25 §9.5.2). Pu en kN, compresión positiva; b y h en cm, f'c en MPa.
+   Devuelve null si no hay carga axial. `fuera` = hace falta diseñar con carga axial y momento juntos */
+function axEval(Pu, b, h, fc) {
+  if (!Pu) return null;
+  const lim = 0.1 * fc * b * h / 10;
+  return { Pu, lim, trac: Pu < 0, fuera: Pu < 0 || Pu >= lim * (1 - 1e-9) };
+}
+const axLeer = () => axEval(getV('i-Pu'), getV('i-b'), getV('i-h'), parseFloat($id('i-fc').value));
+const axTxt = a => a.trac ? `Pu = ${qF(a.Pu)} de tracción: reduce la resistencia a momento, así que diseñar solo a flexión no es seguro`
+  : a.fuera ? `Pu = ${qF(a.Pu)} ≥ 0.10·f'c·Ag = ${qF(a.lim)}: hay que diseñar a flexocompresión (§9.5.2.2)`
+  : `Pu = ${qF(a.Pu)} &lt; 0.10·f'c·Ag = ${qF(a.lim)}: se permite diseñar solo a flexión (§9.5.2.1)`;
+const axIr = a => a.trac ? `Usa el <a href="/diagrama_interaccion_biaxial/" target="_blank" rel="noopener">Diagrama de Interacción Biaxial</a>, que admite tracción.`                       // el P-M solo acepta Pu ≥ 0
+  : `Usa el <a href="/diagrama_interaccion/" target="_blank" rel="noopener">Diagrama de Interacción P-M</a> o, con momento en dos direcciones, el <a href="/diagrama_interaccion_biaxial/" target="_blank" rel="noopener">Biaxial</a>.`;
+const axMsg = a => a && a.fuera ? `<div class="msg-box err" style="margin-bottom:8px">⚠ Este resultado no vale con esa carga axial.<div class="msg-sub">${axTxt(a)}. ${axIr(a)} Lo de abajo no incluye Pu.</div></div>` : '';
+
 // Datos del modo académico que no se pueden calcular: campo → qué corregir
 function acValidar(p) {
   const e = {};
@@ -1178,15 +1198,16 @@ function acCombos(r, p) {
 }
 // Por qué no cumple lo que está colocado; vacío = cumple
 function acFallas(r, p) {
-  if (r.needsComp && r.doubly.err) return [r.doubly.err];
-  const k = acCombos(r, p), l = [], ve = (n, sel, mejor, nec) => {
+  const ax = axLeer(), l = ax && ax.fuera ? [axTxt(ax)] : [];
+  if (r.needsComp && r.doubly.err) return [...l, r.doubly.err];
+  const k = acCombos(r, p), ve = (n, sel, mejor, nec) => {
     if (!sel) { if (!mejor) l.push(`${n} no cabe en una capa con ninguna varilla: aumenta b o h`); return; }
     if ((sel.avail_mm - sel.n * sel.mm) / (sel.n - 1) < sel.sMin - 1e-6) l.push(`${n}: ${sel.n}${sel.short} no cabe en una capa`);
     if (sel.As_prov < nec * 0.99999) l.push(`${n}: ${sel.n}${sel.short} = ${qA(sel.As_prov, 2)}, menos que los ${qA(nec, 2)} necesarios`);
   };
   ve('As', selectedTensionBar, k.t, r.As_dis);
   if (r.needsComp) ve("A's", selectedCompBar, k.c, r.doubly.Asp);
-  if (!l.length && selectedTensionBar && (!r.needsComp || selectedCompBar)) {
+  if (l.length === (ax && ax.fuera ? 1 : 0) && selectedTensionBar && (!r.needsComp || selectedCompBar)) {
     const x = acSec(r, p, selectedTensionBar.As_prov, r.needsComp ? selectedCompBar.As_prov : 0);
     if (!acDuctil(x)) l.push(`Con las varillas colocadas εt = ${f4(x.sec.epst)} &lt; ${f4(epsTL(r.fy))}: demasiado As, la sección deja de estar controlada por tracción (§9.3.3.1). ${r.needsComp ? "Pon más A's o agranda la sección" : 'Prueba otra varilla o agranda la sección'}`);
   }
@@ -1314,7 +1335,8 @@ function renderMsg(r) {
   } else {
     html = `<div class="msg-box ok">✓ No necesita acero a compresión — φMn (${qM(r.phi_Mmax, 1)}) ≥ Mu (${qM(r.Mu, 1)}).</div>`;
   }
-  document.getElementById('msg-content').innerHTML = html;
+  const ax = axLeer();
+  document.getElementById('msg-content').innerHTML = axMsg(ax) + (ax && ax.fuera ? html.replace('msg-box ok">✓', 'msg-box warn">Solo a flexión:') : html);
 }
 
 function renderVerif(r, p) {
@@ -1324,6 +1346,7 @@ function renderVerif(r, p) {
   const vInfo = t => `<div class="verif-item info"><div class="vdot"></div><span class="vtext">ℹ ${t}</span></div>`;
 
   let items = acFallas(r, p).map(vErr);
+  const ax = axLeer(); if (ax && !ax.fuera) items.push(vOk(axTxt(ax)));
   items.push(vInfo(`d = h − r = ${qL(r.d_cm, 2)}`));
   items.push(vInfo(`β₁ = ${f2(r.beta_1)}   ·   ρmáx = ${f4(r.rho_max)}`));
 
@@ -1564,7 +1587,7 @@ function addToReport() {
     id: Date.now() + '-' + Math.random().toString(36).slice(2),
     name,
     timestamp: new Date().toLocaleString('es'),
-    b_cm: r.b_cm, h_cm: r.h_cm, r_cm: r.r_cm, fc: r.fc, fy: r.fy, Mu: r.Mu, dp_cm: p.dp_cm,
+    b_cm: r.b_cm, h_cm: r.h_cm, r_cm: r.r_cm, fc: r.fc, fy: r.fy, Mu: r.Mu, Pu: getV('i-Pu') || 0, dp_cm: p.dp_cm,
     needsComp: r.needsComp,
     As: r.As_dis, a: r.a, c: r.c, phi_Mmax: r.phi_Mmax, As_min: r.As_min, As_max: r.As_max,
     doubly: r.doubly,
@@ -1603,10 +1626,10 @@ function closeReportModal() {
 
 const hT = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));     // texto escrito por el usuario dentro de HTML
 const repBarras = e => (e.barras || []).map(([n, t, A]) => `${n}: ${t} = ${qA(A, 2)}`).join(' · ');
-const repFallas = e => (e.fallas || []).filter(f => !(e.doubly && e.doubly.err)).map(f => '⚠ ' + f).join('<br>');
+const repFallas = e => (e.fallas || []).filter(f => !(e.doubly && f === e.doubly.err)).map(f => '⚠ ' + f).join('<br>');
 function reportEntrySummary(e) {
   if (e.modo === 'practico') return e.filas.map(([k, v]) => `<b>${k}:</b> ${v}`).join('<br>');
-  let s = `b=${qL(e.b_cm, 1)} · h=${qL(e.h_cm, 1)} · f'c=${qSc(e.fc)} · fy=${qSc(e.fy)} · Mu=${qM(e.Mu, 1)}<br>`;
+  let s = `b=${qL(e.b_cm, 1)} · h=${qL(e.h_cm, 1)} · f'c=${qSc(e.fc)} · fy=${qSc(e.fy)} · Mu=${qM(e.Mu, 1)}${e.Pu ? ` · Pu=${qF(e.Pu)}` : ''}<br>`;
   if (e.needsComp) {
     s += !e.doubly.err
       ? `As total=${qA(e.As, 2)} (doblemente reforzada) · A's=${qA(e.doubly.Asp, 2)} · ${e.doubly.yields ? 'A\'s fluye' : 'A\'s no fluye'}`
@@ -1651,7 +1674,7 @@ function exportReportPDF() {
         <table>${e.modo === 'practico' ? e.filas.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('') : `
           <tr><td>Sección</td><td>b = ${qL(e.b_cm, 1)} &nbsp;·&nbsp; h = ${qL(e.h_cm, 1)} &nbsp;·&nbsp; r = ${qL(e.r_cm, 1)}</td></tr>
           <tr><td>Materiales</td><td>f'c = ${qSc(e.fc)} &nbsp;·&nbsp; fy = ${qSc(e.fy)}</td></tr>
-          <tr><td>Momento</td><td>Mu = ${qM(e.Mu, 1)}</td></tr>
+          <tr><td>Momento</td><td>Mu = ${qM(e.Mu, 1)}${e.Pu ? ` &nbsp;·&nbsp; Pu = ${qF(e.Pu)}` : ''}</td></tr>
           ${e.needsComp ? `
           <tr><td>Diseño</td><td>Doblemente reforzada (ACI 318-25)</td></tr>
           ${!e.doubly.err ? `
@@ -2666,12 +2689,14 @@ function prDoCalc() {
   _lastPr = r;
   $id('gr-piel').hidden = !r.piel; if (r.piel) $id('piel-nota').innerHTML = `Obligatorio con h mayor de ${qLc(90)}: controla las grietas en las caras. Van ${r.piel.n} por cara, cada ${qL(r.piel.s / 10, 1)}, en la mitad traccionada.`;
   if (GUIA.abierta) return setDot('ok', 'Listo');                    // la guía tapa los resultados; cerrarGuia() los pinta
-  _prSug = (r.seguro && r.fluye) ? [] : prSugerir(q, r.seguro ? 'fluye' : 'seguro');
+  const ax = axLeer(), ejeMal = !!ax && ax.fuera;                   // fuera de flexión pura, las sugerencias no aplican
+  _prSug = ejeMal || (r.seguro && r.fluye) ? [] : prSugerir(q, r.seguro ? 'fluye' : 'seguro').filter(o => { const n = { ...q, ...o.cambio }, x = axEval(getV('i-Pu'), n.b, n.h, n.fc); return !x || !x.fuera; });
+  if (ejeMal) prParpadear('Pu', ax.trac ? 'Tracción: no vale solo a flexión' : `Solo a flexión, debe ser menor de ${qF(ax.lim)}`, true);
   if (_prSug.length) {
     Object.keys(_prSug[0].cambio).sort((x, y) => PR_PESO[x] - PR_PESO[y])
       .forEach((k, i) => prParpadear(k, `${i === 0 ? 'Empieza aquí' : 'Luego'}: ${prValorTxt(k, _prSug[0].cambio[k], q.sys)}`, i === 0));
   }
-  setDot(r.seguro ? 'ok' : 'err', r.seguro ? 'Listo' : 'No cumple');
+  setDot(r.seguro && !ejeMal ? 'ok' : 'err', ejeMal ? 'Revisa Pu' : r.seguro ? 'Listo' : 'No cumple');
   prRenderResumen(r); prRenderMsg(r); prRenderSugerencias(r); prRenderVerif(r); prRenderEfecto(r); prRenderFormulas(r); prDibujar(r);
   if ($id('aci-modal').style.display === 'flex') prRenderAci(r);
   if ($id('bars-modal').style.display === 'flex') prRenderBarras();
@@ -2700,25 +2725,25 @@ function prRenderResumen(r) {
 }
 
 function prRenderMsg(r) {
-  const q = r.q, Mu = nM(q.Mu);
-  let h = r.resiste
-    ? `<div class="msg-box ${r.seguro ? 'ok' : 'err'}">${r.seguro ? '✓' : '⚠'} φMn = ${kNm(r.sec.phiMn)} ${U.M} ≥ Mu = ${Mu} ${U.M}${r.seguro ? '' : ', pero hay requisitos que no se cumplen (ver abajo)'}.<br>
+  const q = r.q, Mu = nM(q.Mu), ax = axLeer(), ejeMal = !!ax && ax.fuera;
+  let h = axMsg(ax) + (r.resiste
+    ? `<div class="msg-box ${!r.seguro ? 'err' : ejeMal ? 'warn' : 'ok'}">${!r.seguro ? '⚠' : ejeMal ? 'Solo a flexión:' : '✓'} φMn = ${kNm(r.sec.phiMn)} ${U.M} ≥ Mu = ${Mu} ${U.M}${r.seguro ? '' : ', pero hay requisitos que no se cumplen (ver abajo)'}.<br>
        ${r.req.compNec ? "A's es necesario por resistencia." : "A's no hace falta por resistencia: son varillas de montaje, y su aporte real ya está en el cálculo."}</div>`
-    : `<div class="msg-box err">⚠ No resiste: φMn = ${kNm(r.sec.phiMn)} ${U.M} &lt; Mu = ${Mu} ${U.M}.</div>`;
+    : `<div class="msg-box err">⚠ No resiste: φMn = ${kNm(r.sec.phiMn)} ${U.M} &lt; Mu = ${Mu} ${U.M}.</div>`);
   const est = prEstadoComp(r);
   if (est !== 'fluye') {
     const cNec = r.g.dp * EPS_U / (EPS_U - r.g.epsy) / 10;
     h += `<div class="msg-box err" style="margin-top:8px">⚠ El acero a compresión NO fluye${est === 'traccion' ? ': el eje neutro queda por encima de A\'s, así que esas varillas trabajan a tracción' : ''}.
       <div class="msg-sub">ε's = ${f4(r.sec.epsp)} &lt; εy = ${f4(r.g.epsy)} → f's = ${qS(r.sec.fsp, 1)} en lugar de ${qSc(q.fy)}.
       Para que fluya con d' = ${qL(r.g.dp / 10, 2)} el eje neutro debe bajar hasta c ≥ ${qL(cNec, 2)}; ahora está en ${qL(r.sec.c / 10, 2)}.<br>
-      ${r.seguro ? "La viga es segura así: φMn ya usa el esfuerzo real f's, no fy. Que A's fluya es cuestión de aprovechar mejor el acero, no un requisito del código." : 'Corrige primero lo que no cumple; la fluencia se revisa después.'}</div></div>`;
+      ${ejeMal ? 'Primero resuelve la carga axial.' : r.seguro ? "La viga es segura así: φMn ya usa el esfuerzo real f's, no fy. Que A's fluya es cuestión de aprovechar mejor el acero, no un requisito del código." : 'Corrige primero lo que no cumple; la fluencia se revisa después.'}</div></div>`;
   }
   $id('msg-content').innerHTML = h;
 }
 
 function prRenderSugerencias(r) {
-  const el = $id('pr-sug');
-  if (r.seguro && r.fluye) { el.innerHTML = ''; return; }
+  const el = $id('pr-sug'), ax = axLeer();
+  if ((ax && ax.fuera) || (r.seguro && r.fluye)) { el.innerHTML = ''; return; }
   const meta = r.seguro ? "Para que A's fluya" : 'Para que la viga cumpla';
   if (!_prSug.length) {
     el.innerHTML = `<div class="res-title">${meta}</div><div class="verif-item warn"><div class="vdot"></div><span class="vtext">${r.seguro
@@ -2739,7 +2764,8 @@ function prRenderSugerencias(r) {
 function prRenderVerif(r) {
   const it = (c, i, t) => `<div class="verif-item ${c}"><div class="vdot"></div><span class="vtext">${i} ${t}</span></div>`;
   const chk = (ok, a, b) => it(ok ? 'ok' : 'err', ok ? '✓' : '✗', ok ? a : b);
-  const q = r.q, S = prCorto(q.sys, q.de), L = [];
+  const q = r.q, S = prCorto(q.sys, q.de), L = [], ax = axLeer();
+  if (ax) L.push(chk(!ax.fuera, axTxt(ax), axTxt(ax)));
   L.push(chk(r.resiste, `φMn = ${kNm(r.sec.phiMn)} ≥ Mu = ${qM(q.Mu, 1)}`, `φMn = ${kNm(r.sec.phiMn)} &lt; Mu = ${qM(q.Mu, 1)}${r.req.compNec && isFinite(r.req.AspReq) ? ` — con esta sección harían falta A's ≥ ${cm2(r.req.AspReq)} ${uDe('A')}` : ''}`));
   L.push(chk(r.ductil, `εt = ${f4(r.sec.epst)} ≥ εty + 0.003 = ${f4(r.g.epsy + 0.003)}: controlada por tracción (§9.3.3.1)`, `εt = ${f4(r.sec.epst)} &lt; ${f4(r.g.epsy + 0.003)}: demasiado As, falla no dúctil (§9.3.3.1). As máx. = ${cm2(r.req.Asmax)} ${uDe('A')}`));
   L.push(chk(r.minimo, `As = ${cm2(r.As)} ≥ As mín. = ${cm2(r.Asmin)} ${uDe('A')} (§9.6.1.2)`, `As = ${cm2(r.As)} &lt; As mín. = ${cm2(r.Asmin)} ${uDe('A')} (§9.6.1.2)`));
@@ -2978,11 +3004,12 @@ function prDibujar(r) {
 
 /* ── Reporte ── */
 function prEntradaReporte() {
-  const r = _lastPr, q = r.q, b = (mm) => prCorto(q.sys, mm);
-  return { modo: 'practico', b_cm: q.b, h_cm: q.h, fc: q.fc, fy: q.fy, Mu: q.Mu, cumple: r.seguro, filas: [
+  const ax = axLeer(), r = _lastPr, q = r.q, b = (mm) => prCorto(q.sys, mm);
+  return { modo: 'practico', b_cm: q.b, h_cm: q.h, fc: q.fc, fy: q.fy, Mu: q.Mu, cumple: r.seguro && !(ax && ax.fuera), filas: [
     ['Sección', `b = ${qL(q.b, 1)} · h = ${qL(q.h, 1)} · recubrimiento al estribo: ${prRecTxt(q)}`],
     ['Materiales', `f'c = ${qSc(q.fc)} · fy = ${qSc(q.fy)} (${gradoCorto(q.fy)})`],
     ['Momento', `Mu = ${qM(q.Mu, 1)}`],
+    ...(ax ? [['Carga axial', axTxt(ax)]] : []),
     ['As', `${r.n}${b(r.dbt)}${r.n2 ? ` en dos capas (${r.n1} + ${r.n2})` : ''} = ${cm2(r.As)} ${uDe('A')} (requerido ${cm2(r.need)}) · d = ${qL(r.g.d / 10, 2)}`],
     ["A's", `${q.nc}${b(q.dbc)} = ${cm2(r.g.Asp)} ${uDe('A')} · d' = ${qL(r.g.dp / 10, 2)} · ${r.fluye ? 'fluye' : `no fluye (f's = ${qS(r.sec.fsp, 1)})`}`],
     ...(r.piel ? [['Acero de piel', `${r.piel.n}${b(r.piel.db)} por cara, cada ${qL(r.piel.s / 10, 1)}`]] : []),
@@ -3243,6 +3270,7 @@ function dcInfoPractico(r) {
       'En pórticos sísmicos, una viga más fuerte de lo necesario exige más a las columnas y al cortante: revísalo.'];
   }
   if (v <= 1.00001 && !r.seguro) L.unshift('<b class="nofl">Aunque el factor cumple, la viga no cumple otros requisitos. Mira las verificaciones.</b>');
+  const ax = axLeer(); if (ax && ax.fuera) { t = 'No aplica con esa carga axial'; L = [`<b class="nofl">${axTxt(ax)}.</b>`]; }
   return { v, t, L, sub: `Mu ${kNm(Mu)} / φMn ${kNm(r.sec.phiMn)} ${U.M}`, pie: 'Solo mide flexión: no cubre cortante, flecha ni anclaje. El código exige un valor de 1.00 o menos; los demás tramos son una guía práctica.' };
 }
 function dcInfoAcademico(r) {
@@ -3255,6 +3283,7 @@ function dcInfoAcademico(r) {
     : [`Usa el ${f1(v * 100)} % de lo máximo que resiste la sección con solo acero a tracción (As máx.).`,
       v > 0.95 ? 'Un pequeño aumento de carga obligaría a poner acero a compresión o a agrandar la sección.' : v >= 0.6 ? 'Hay espacio para aumentar As si sube la carga.' : 'La sección podría reducirse, si la flecha y el cortante lo permiten.',
       'El As calculado es el justo para Mu: la reserva real depende de las varillas que coloques.'];
+  const ax = axLeer(); if (ax && ax.fuera) return { v, t: 'No aplica con esa carga axial', L: [`<b class="nofl">${axTxt(ax)}.</b>`], sub: `Mu ${nM(r.Mu)} / φMn máx. ${nM(r.phi_Mmax)} ${U.M}`, pie: 'Solo mide flexión, sin Pu.' };
   return { v, t, L, sub: `Mu ${nM(r.Mu)} / φMn máx. ${nM(r.phi_Mmax)} ${U.M}`, pie: 'En modo académico, φMn es la capacidad máxima de la sección sin acero a compresión, no la de las varillas colocadas. Solo mide flexión.' };
 }
 function dcVer(btn) {
@@ -4005,6 +4034,9 @@ function vcForm() {
     <div class="field"><label>Carga puntual que recorre la viga <em>${fu}</em>${vcIn('P', 'F', v.P, 'Carga móvil', 'min="0"')}</label></div>
     <label class="chk-row"><input type="checkbox" data-c="conMovil" ${v.conMovil ? 'checked' : ''}> Contarla al elegir el armado</label>
     <div class="aci-note">Se mayora con 1.6, como carga viva, sin impacto. Quita la marca para ver dónde fallaría una viga que no se armó para ella.</div></section>
+  <section class="input-group"><h3 class="sec-title">Carga axial</h3>
+    <div class="field"><label>Pu mayorada, opcional <em>${fu}</em>${vcIn('Pu', 'F', isFinite(getV('i-Pu')) ? getV('i-Pu') : null, 'Carga axial Pu', 'placeholder="0"')}</label></div>
+    <div class="aci-note">Positiva si comprime la viga, negativa si la estira. No entra en el cálculo: avisa cuando diseñar solo a flexión ya no es válido.</div></section>
   <section class="input-group"><h3 class="sec-title">Límite de flechas</h3>
     <div class="field"><label>Qué es y qué sostiene${vcSel('fl', [['piso', 'Entrepiso, sin elementos frágiles: L/360'], ['techo', 'Techo plano, sin elementos frágiles: L/180'], ['fragil', 'Sostiene elementos que se pueden dañar: L/480'], ['otro', 'Sostiene elementos que no se dañan: L/240']], v.fl, 'Qué es y qué sostiene la viga')}</label></div>
     <div class="row2"><div class="field"><label>Viva sostenida <em>%</em>${vcIn('sos', 'n', v.sos, 'Parte de la viva que es sostenida, en %', 'min="0" max="100"')}</label></div>
@@ -4052,6 +4084,7 @@ function vcLeerCampo(e) {
     const x = el.value.trim() === '' ? null : parseFloat(el.value) * vcU[el.dataset.k]().f;
     if (c === 'b' || c === 'h') setV('i-' + c, x === null ? NaN : x);
     else if (/^r[sil]$/.test(c)) setV(PR_CAMPO[c], x === null ? NaN : x);
+    else if (c === 'Pu') { setV('i-Pu', x === null ? NaN : x); if (x === null) CAMPOS['i-Pu'].txt = $id('i-Pu').value = ''; }
     else if (c === 'c') vcV.c = (x || 0) / 100;
     else if (/^tramos\.\d+\.L$/.test(c)) {
       const i = +c.split('.')[1], t = vcV.tramos[i], L0 = vcLargo.get(t) ?? t.L;
@@ -4113,7 +4146,7 @@ function vcCalc() {
   const ancho = $id('vc-dib').clientWidth;                         // se lee antes de cambiar la página, para no recolocarla dos veces
   const q = prLeer(), e = vcValidar(vcV, q);
   let r = null;
-  if (!e.length) { r = vcDisenar(vcV, q, vcSS()); if (r.err) { e.push(r.err); r = null; } else { r.fl = vcServicio(r); r.cumple = r.cumple && r.fl.every(x => x.ok); } }
+  if (!e.length) { r = vcDisenar(vcV, q, vcSS()); if (r.err) { e.push(r.err); r = null; } else { r.fl = vcServicio(r); r.ax = axLeer(); r.cumple = r.cumple && r.fl.every(x => x.ok) && !(r.ax && r.ax.fuera); } }
   VC_TABS.forEach(t => $id('vt-' + t).classList.toggle('avisa', e.some(m => vcTabDe(m) === t)));
   VC.r = r;
   const arm = !r && $id('vt-armado').classList.contains('avisa');   // deja a la vista la casilla que hay que corregir
@@ -4133,12 +4166,13 @@ function vcCalc() {
 const VC_QUE = { 'M+': 'flexión (tracción abajo)', 'M−': 'flexión (tracción arriba)', V: 'cortante' };
 function vcResumen() {
   const r = VC.r, p = r.peor, l = [], P = r.Pm;
+  if (r.ax && r.ax.fuera) l.push(`${axTxt(r.ax)}. ${axIr(r.ax)}`);
   r.lista.filter(x => x.uso > 1.00001).forEach(x => l.push(`Tramo ${x.t + 1}: falla por ${VC_QUE[x.tipo]} a ${vcX(x.x)}. Pide ${x.tipo === 'V' ? vcFz(x.u) : qM(x.u)} y aguanta ${x.tipo === 'V' ? vcFz(x.r) : qM(x.r)}`));
   r.av.forEach(a => l.push(a.replace(/‹([\d.]+)›/g, (_, v) => qL(+v, 1))));
   r.fl.filter(x => !x.ok).forEach(x => l.push(`Tramo ${x.t + 1}: la flecha es ${vcFl(x.val).slice(0, -2)} y el límite ${vcFl(x.lim).slice(0, -2)} (${x.lib ? '2L' : 'L'}/${VC_LIM[x.k]}). Aumenta h a unos ${qLc(vcHFl(r, x))}`));
   r.levanta.forEach(j => l.push(`El apoyo ${vcLetra(j)} se levanta (${vcFz(r.env.reac[j].min)}): necesita anclaje`));
   $id('vc-estado').className = 'msg-box ' + (r.cumple ? 'ok' : 'err');
-  $id('vc-estado').innerHTML = r.cumple ? `✓ El armado aguanta en toda la viga. Lo más exigido: ${VC_QUE[p.tipo]} a ${vcX(p.x)}, al ${f1(p.uso * 100)} %.` : `✗ No cumple<ul>${l.map(x => `<li>${x}</li>`).join('')}</ul>`;
+  $id('vc-estado').innerHTML = r.cumple ? `✓ El armado aguanta en toda la viga. Lo más exigido: ${VC_QUE[p.tipo]} a ${vcX(p.x)}, al ${f1(p.uso * 100)} %.${r.ax ? `<div class="msg-sub">${axTxt(r.ax)}.</div>` : ''}` : `✗ No cumple<ul>${l.map(x => `<li>${x}</li>`).join('')}</ul>`;
   $id('vc-pmax').innerHTML = !isFinite(P.P) ? '' : P.P <= 1e-6 ? 'Con las cargas fijas ya no queda resistencia para una carga móvil.' : `Mayor carga móvil que aguanta este armado: <b>${vcFz(P.P)}</b>. La limita ${VC_QUE[P.tipo]} a ${vcX(P.x)}.`;
 }
 // Altura aproximada que cumple la flecha: la rigidez crece más o menos con h³
