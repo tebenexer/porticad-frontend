@@ -120,7 +120,10 @@ dialog section h2{margin-bottom:4px}
 .cf.nueva{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
 
 .foto{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
-#f-mini{width:64px;height:64px;object-fit:cover;border:1px solid var(--border);border-radius:8px;background:var(--line)}
+.mini{position:relative;width:72px;height:72px}
+.mini .abre{width:100%;height:100%;padding:0;overflow:hidden;border:1px solid var(--border);border-radius:8px;background:var(--line);font-size:12px;color:var(--muted)}
+.mini img{display:block;width:100%;height:100%;object-fit:cover}
+.mini .fuera{position:absolute;right:-6px;top:-6px;width:30px;height:30px;border-radius:50%;border:1px solid var(--border);background:var(--surface);font-size:13px;line-height:1}
 .factura{display:block;background:none;border:none;color:var(--accent);font-size:13px;font-weight:600;padding:4px 0;min-height:32px}
 #corte,#ver{width:min(820px,calc(100vw - 16px));padding:14px}
 #corte .acc{flex-wrap:wrap;margin-top:12px}
@@ -134,6 +137,10 @@ dialog section h2{margin-bottom:4px}
 #k-caja i:nth-child(1){left:-5px;top:-5px;border-right:0;border-bottom:0}#k-caja i:nth-child(2){right:-5px;top:-5px;border-left:0;border-bottom:0}
 #k-caja i:nth-child(3){left:-5px;bottom:-5px;border-right:0;border-top:0}#k-caja i:nth-child(4){right:-5px;bottom:-5px;border-left:0;border-top:0}
 #v-caja{overflow:auto;max-height:calc(100vh - 110px);margin-top:10px;text-align:center}
+#ver .cab-d{flex-wrap:wrap;gap:8px}
+#resp p{margin-top:10px}#resp .btn.pri{width:100%;margin-top:12px}#resp label{display:flex;gap:10px;align-items:flex-start;margin-top:14px}#resp input{width:22px;min-height:22px;height:22px;flex:none}
+.btn:disabled{opacity:.5;cursor:default}
+#recordar{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:10px;border-color:var(--orange)}#recordar span{flex:1 1 220px}
 #v-img{max-width:100%;cursor:zoom-in}#v-img.zoom{max-width:none;width:220%;cursor:zoom-out}
 
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:60;background:var(--text);color:var(--bg);border-radius:10px;padding:10px 16px;display:flex;gap:14px;align-items:center;max-width:calc(100vw - 24px)}
@@ -194,6 +201,7 @@ dialog section h2{margin-bottom:4px}
   </header>
   <main>
     <div class="panel" id="aviso" role="alert" hidden></div>
+    <div class="panel" id="recordar" role="status" hidden><span></span><button class="btn pri" id="r-si">Hacer respaldo</button><button class="btn" id="r-no">Mañana</button></div>
 
     <div class="panel" id="lado">
     <div class="seg"><button id="form-t" aria-pressed="true">Nuevo gasto</button><button id="fijos-t" aria-pressed="false">Recurrentes</button></div>
@@ -213,13 +221,13 @@ dialog section h2{margin-bottom:4px}
       </div>
       <div class="grupo"><span id="t-etq">Corresponde a</span><div class="chips" id="c-etq" role="group" aria-labelledby="t-etq"></div></div>
       <label class="f">Nota (opcional)<input id="i-nota" maxlength="300"></label>
-      <div class="grupo"><span id="t-foto">Foto de la factura (opcional)</span>
+      <div class="grupo"><span id="t-foto">Fotos: factura, voucher u otras (opcional)</span>
         <div class="foto" role="group" aria-labelledby="t-foto">
-          <img id="f-mini" alt="Foto de la factura" hidden><span class="nota" id="f-nota" hidden></span>
-          <button type="button" class="btn" id="f-camara" hidden>📷 Tomar foto</button><button type="button" class="btn" id="f-subir">Subir foto</button>
-          <button type="button" class="btn" id="f-recortar" hidden>Recortar</button><button type="button" class="btn link" id="f-quitar" hidden>Quitar</button>
+          <div class="foto" id="f-minis"></div>
+          <button type="button" class="btn" id="f-camara" hidden>📷 Tomar foto</button><button type="button" class="btn" id="f-subir">Subir fotos</button>
         </div>
-        <input type="file" id="f-arch" accept="image/*" hidden><input type="file" id="f-cam" accept="image/*" capture="environment" hidden>
+        <p class="nota" id="f-nota" hidden>Toca una foto para volver a recortarla.</p>
+        <input type="file" id="f-arch" accept="image/*" multiple hidden><input type="file" id="f-cam" accept="image/*" capture="environment" hidden>
       </div>
       <div class="total"><span>Total</span><b id="o-total"></b></div>
       <p class="err" id="f-err" role="alert" hidden></p>
@@ -238,7 +246,7 @@ dialog section h2{margin-bottom:4px}
       </div>
       <div class="barra">
         <div class="seg"><button id="v-det" aria-pressed="true">Detalle</button><button id="v-res" aria-pressed="false">Totales</button></div>
-        <button class="btn" id="b-csv">Exportar a Excel (CSV)</button>
+        <button class="btn" id="b-csv">Exportar a Excel (CSV)</button><button class="btn" id="b-resp">Respaldo de fotos</button>
         <span class="suma"><span id="o-n"></span><b id="o-suma"></b></span>
       </div>
       <div id="lista"></div>
@@ -262,14 +270,27 @@ dialog section h2{margin-bottom:4px}
 </dialog>
 
 <dialog id="corte" aria-labelledby="k-t">
-  <div class="cab-d"><h2 id="k-t">Recortar factura</h2><button type="button" class="btn" id="k-girar">⟳ Girar</button></div>
+  <div class="cab-d"><h2 id="k-t">Recortar foto</h2><button type="button" class="btn" id="k-girar">⟳ Girar</button></div>
   <p class="nota" id="k-ayuda">Arrastra las esquinas o los bordes. Desde el centro se mueve el recorte.</p>
   <div id="k-zona" tabindex="0" role="group" aria-label="Recorte. Flechas para moverlo, Mayús y flechas para cambiar su tamaño" aria-describedby="k-ayuda"><div id="k-marco"><canvas id="k-foto"></canvas><div id="k-sombra"></div><div id="k-caja"><i></i><i></i><i></i><i></i></div></div></div>
   <div class="acc"><button type="button" class="btn pri" id="k-ok">Usar esta foto</button><button type="button" class="btn" id="k-todo">Foto completa</button><button type="button" class="btn" id="k-no">Cancelar</button></div>
 </dialog>
 <dialog id="ver" aria-labelledby="v-t">
-  <div class="cab-d"><h2 id="v-t"></h2><span class="acc"><a class="btn" id="v-baja" style="text-decoration:none">Descargar</a><button type="button" class="btn" id="v-x">Cerrar</button></span></div>
+  <div class="cab-d"><h2 id="v-t"></h2><span class="acc"><button type="button" class="btn" id="v-ant" aria-label="Foto anterior">‹</button><button type="button" class="btn" id="v-sig" aria-label="Foto siguiente">›</button><a class="btn" id="v-baja" style="text-decoration:none">Descargar</a><button type="button" class="btn" id="v-x">Cerrar</button></span></div>
   <div id="v-caja"><img id="v-img" alt="Foto de la factura" title="Toca para acercar o alejar"></div>
+</dialog>
+
+<dialog id="resp" aria-labelledby="s-t">
+  <div class="cab-d"><h2 id="s-t">Respaldo de fotos</h2><button type="button" class="btn" id="s-x">Cerrar</button></div>
+  <p id="s-n"></p>
+  <p class="nota">Se descarga un archivo ZIP con todas las fotos, con fecha y suplidor en el nombre, y una tabla de tus gastos. Después puedes borrar las fotos de la nube. Los gastos no se borran.</p>
+  <button type="button" class="btn pri" id="s-baja">1. Descargar respaldo</button>
+  <div id="s-dos" hidden>
+    <p id="s-hecho"></p>
+    <label><input type="checkbox" id="s-ok"><span>Abrí el archivo y ahí están mis fotos. Entiendo que se borrarán de la nube y solo quedarán en ese archivo.</span></label>
+    <button type="button" class="btn pri" id="s-borra" disabled></button>
+  </div>
+  <p class="err" id="s-err" role="alert" hidden></p>
 </dialog>
 
 <datalist id="dl-sup"></datalist><datalist id="dl-desc"></datalist>
@@ -280,7 +301,8 @@ dialog section h2{margin-bottom:4px}
 /* Página personal, sin enlazar desde Multi-Tools. Lo que protege los datos es el
    inicio de sesión y las reglas de Firestore, no la dirección.
    Datos: users/{uid}/gastos_rapidos/{id} y users/{uid}/config/gastos_rapidos
-   Fotos: users/{uid}/gastos_rapidos_fotos/{gasto.foto}, aparte para que la lista no las descargue. */
+   Fotos: users/{uid}/gastos_rapidos_fotos/{id}, aparte para que la lista no las descargue.
+   gasto.fotos = ids en la nube; gasto.respaldos = [{archivo, fotos}] ya descargadas y borradas de la nube. */
 firebase.initializeApp({
   apiKey:"AIzaSyBcmTo28tpDlyvbBqE8FwQcZVoVDTjePDQ", authDomain:"porticad-gastos.firebaseapp.com",
   projectId:"porticad-gastos", storageBucket:"porticad-gastos.firebasestorage.app",
@@ -318,20 +340,21 @@ const pagoDe=id=>pagos().find(p=>p.id===id);
 const etqDe=id=>cfg.etiquetas.find(e=>e.id===id);
 const nomEtq=e=>e?(e.tipo==='persona'?'👤 ':'')+e.nombre:'(eliminada)';
 const col=()=>db.collection('users').doc(user.uid).collection('gastos_rapidos');
-const docFoto=id=>db.collection('users').doc(user.uid).collection('gastos_rapidos_fotos').doc(id);
+const colFotos=()=>db.collection('users').doc(user.uid).collection('gastos_rapidos_fotos'), docFoto=id=>colFotos().doc(id);
+const fotosDe=g=>g.fotos||(g.foto?[g.foto]:[]); // `foto`: los primeros gastos admitían una sola
 const docCfg=()=>db.collection('users').doc(user.uid).collection('config').doc('gastos_rapidos');
 
 /* ── Avisos ── */
 let tT;
 function toast(msg,deshacer){
   const t=$('toast'),b=t.querySelector('button');
-  ($('conf').open?$('conf'):document.body).append(t); // con el diálogo abierto, lo de fuera no se puede pulsar
+  (document.querySelector('dialog[open]')||document.body).append(t); // con el diálogo abierto, lo de fuera no se puede pulsar
   t.querySelector('span').textContent=msg; b.hidden=!deshacer; b.onclick=()=>{t.hidden=true;deshacer();};
   t.hidden=false; clearTimeout(tT); tT=setTimeout(()=>t.hidden=true,deshacer?7000:3500);
 }
 function falla(e){
   console.error(e);
-  const a=$('aviso'); a.hidden=false; $('toast').hidden=true; if($('conf').open)$('conf').close();
+  const a=$('aviso'); a.hidden=false; $('toast').hidden=true; document.querySelectorAll('dialog[open]').forEach(d=>d.close());
   if(e.code==='permission-denied') a.innerHTML='<b>Firebase no permite guardar o leer estos datos.</b> Lo último que anotaste no quedó guardado. Revisa en Firebase › Firestore › Reglas que exista este permiso:<pre>match /users/{uid}/{document=**} {\n  allow read, write: if request.auth != null &amp;&amp; request.auth.uid == uid;\n}</pre>';
   else a.textContent='No se pudo sincronizar ('+(e.code||e.message)+'). Recarga la página para intentarlo de nuevo.';
   $('sync').textContent='Error'; $('sync').className='pend'; scrollTo(0,0);
@@ -449,7 +472,7 @@ $('i-fecha').oninput=()=>{
 function limpiar(mantenerFecha){
   editando=null; fijoForm=null; $('form-t').textContent='Nuevo gasto'; $('b-guardar').textContent='Guardar gasto'; $('b-cancel').hidden=true; $('f-err').hidden=true;
   reloj=!mantenerFecha||$('i-fecha').value===hoy(); if(reloj)alReloj(); else $('i-hora').value='';
-  $('i-sup').value=''; $('i-nota').value=''; etqSel=new Set(); $('lineas').innerHTML=''; addLinea(); pintaTotal(); pintaChips(); ponFoto(null);
+  $('i-sup').value=''; $('i-nota').value=''; etqSel=new Set(); $('lineas').innerHTML=''; addLinea(); pintaTotal(); pintaChips(); ponFotos([]);
 }
 $('b-cancel').onclick=()=>{limpiar();pintaLista();};
 function malo(m,el){$('f-err').textContent=m;$('f-err').hidden=false;el.focus();}
@@ -468,12 +491,13 @@ $('form').onsubmit=e=>{
   if(reloj)alReloj();
   const g={fecha:$('i-fecha').value,hora:$('i-hora').value,suplidor:sup,pago:pagoSel,etiquetas:[...etqSel],nota:$('i-nota').value.trim(),items,total:totalDe(items),creado:ant?ant.creado:Date.now()};
   const fijo=ant?ant.fijo:fijoForm; if(fijo)g.fijo=fijo;
-  if(fotoForm)g.foto=fotoForm.id;
-  // Gasto y foto van juntos: o se guardan los dos o ninguno.
+  if(fotosForm.length)g.fotos=fotosForm.map(f=>f.id);
+  if(ant&&ant.respaldos)g.respaldos=ant.respaldos;
+  // Gasto y fotos van juntos: o se guarda todo o nada.
   // No se espera la respuesta: sin conexión queda en cola y el encabezado lo indica.
   const lote=db.batch(); lote.set(col().doc(editando||nid()),g);
-  if(fotoForm&&fotoForm.nueva)lote.set(docFoto(fotoForm.id),{img:fotoForm.img,creado:Date.now()});
-  if(ant&&ant.foto&&ant.foto!==g.foto)lote.delete(docFoto(ant.foto));
+  fotosForm.filter(f=>f.nueva).forEach(f=>lote.set(docFoto(f.id),{img:f.img,creado:Date.now()}));
+  if(ant)fotosDe(ant).filter(i=>!fotosForm.some(f=>f.id===i)).forEach(i=>lote.delete(docFoto(i)));
   lote.commit().catch(falla);
   toast((ant?'Cambios guardados':'Gasto guardado')+(pasa(g)?'':'. No aparece con los filtros actuales'));
   const era=!!ant; limpiar(!era); pintaLista();
@@ -483,7 +507,7 @@ function editar(id){
   const g=gastos.find(x=>x.id===id); if(!g)return;
   limpiar(); verLado('form'); editando=id; reloj=false; $('form-t').textContent='Editar gasto'; $('b-guardar').textContent='Guardar cambios'; $('b-cancel').hidden=false;
   $('i-fecha').value=g.fecha; $('i-hora').value=g.hora||''; $('i-sup').value=g.suplidor; $('i-nota').value=g.nota||''; pagoSel=g.pago; etqSel=new Set(g.etiquetas);
-  $('lineas').innerHTML=''; g.items.forEach(i=>addLinea(i)); if(g.foto)ponFoto({id:g.foto}); pintaTotal(); pintaChips(); pintaLista(); $('lado').scrollIntoView({block:'nearest'}); $('i-sup').focus({preventScroll:true});
+  $('lineas').innerHTML=''; g.items.forEach(i=>addLinea(i)); ponFotos(fotosDe(g).map(id=>({id}))); pintaTotal(); pintaChips(); pintaLista(); $('lado').scrollIntoView({block:'nearest'}); $('i-sup').focus({preventScroll:true});
 }
 /* ── Recurrentes ──
    La pincha guarda una copia del gasto en la configuración (cfg.fijos), así que
@@ -550,36 +574,41 @@ function borrar(id){
   const {id:_,...datos}=g;
   if(editando===id)limpiar();
   col().doc(id).delete().catch(falla);
-  // La foto se lee antes de borrarla, para poder devolverla con «Deshacer».
+  // Cada foto se lee antes de borrarla, para poder devolverla con «Deshacer».
   let vuelve=false;
-  const foto=g.foto?leerFoto(g.foto).then(img=>{if(vuelve)return null;docFoto(g.foto).delete().catch(falla);return img;},()=>null):Promise.resolve(null);
+  const fotos=Promise.all(fotosDe(g).map(f=>leerFoto(f).then(img=>{if(vuelve)return null;docFoto(f).delete().catch(falla);return {f,img};},()=>null)));
   toast('Gasto eliminado',async()=>{
-    vuelve=true; const img=await foto,lote=db.batch();
-    lote.set(col().doc(id),datos); if(img)lote.set(docFoto(g.foto),{img,creado:Date.now()});
-    lote.commit().catch(falla);
+    vuelve=true; const lote=db.batch();
+    (await fotos).forEach(x=>{if(x)lote.set(docFoto(x.f),{img:x.img,creado:Date.now()});});
+    lote.set(col().doc(id),datos); lote.commit().catch(falla);
   });
 }
 
-/* ── Foto de la factura ──
+/* ── Fotos del gasto ──
    Se recorta y comprime aquí; a la nube solo sube el resultado, sin los datos de ubicación de la cámara. */
-let fotoForm=null; // {id, img, nueva, base}: base es la foto sin recortar, mientras dure el formulario
-const MAX_FOTO=700000; // Firestore admite 1 MB por documento
+let fotosForm=[]; // {id, img, nueva, base, caja}: base es la foto sin recortar, mientras dure el formulario
+const MAX_FOTO=700000; // Firestore admite 1 MB por documento y 10 MB por guardado
+const MAX_FOTOS=10;
 async function leerFoto(id){
   const s=await docFoto(id).get(),img=s.exists&&s.data().img;
   if(!/^data:image\/jpeg;base64,/.test(img||''))throw new Error('sin foto');
   return img;
 }
-function ponFoto(f){
-  fotoForm=f; pintaFoto();
-  if(f&&!f.img)leerFoto(f.id).then(i=>{f.img=i;},()=>{f.error=true;}).then(()=>{if(fotoForm===f)pintaFoto();});
+function ponFotos(l){
+  fotosForm=l; pintaFotos();
+  l.forEach(f=>{if(!f.img)leerFoto(f.id).then(i=>{f.img=i;},()=>{f.error=true;}).then(()=>{if(fotosForm.includes(f))pintaFotos();});});
 }
-function pintaFoto(){
-  const f=fotoForm,n=$('f-nota');
-  $('f-mini').hidden=!(f&&f.img); if(f&&f.img)$('f-mini').src=f.img; else $('f-mini').removeAttribute('src');
-  n.hidden=!f||!!f.img; n.textContent=f&&f.error?'La foto no se pudo abrir. Revisa la conexión.':'Abriendo la foto…';
-  $('f-recortar').hidden=!(f&&f.img); $('f-quitar').hidden=!f;
-  $('f-camara').hidden=!!f||!matchMedia('(pointer:coarse)').matches; $('f-subir').textContent=f?'Cambiar':'Subir foto';
+function pintaFotos(){
+  $('f-minis').innerHTML=fotosForm.map((f,i)=>`<div class="mini" data-i="${i}"><button type="button" class="abre" aria-label="Recortar foto ${i+1}"${f.img?'':' disabled'}>${f.img?'<img alt="">':f.error?'No se pudo abrir':'Abriendo…'}</button><button type="button" class="fuera" aria-label="Quitar foto ${i+1}">✕</button></div>`).join('');
+  fotosForm.forEach((f,i)=>{if(f.img)$('f-minis').children[i].querySelector('img').src=f.img;});
+  const n=fotosForm.length; $('f-nota').hidden=!n; $('f-minis').hidden=!n;
+  $('f-camara').hidden=n>=MAX_FOTOS||!matchMedia('(pointer:coarse)').matches; $('f-subir').hidden=n>=MAX_FOTOS; $('f-subir').textContent=n?'+ Otra foto':'Subir fotos';
 }
+$('f-minis').onclick=async e=>{
+  const b=e.target.closest('button'); if(!b)return; const f=fotosForm[b.closest('.mini').dataset.i];
+  if(b.className==='fuera'){fotosForm=fotosForm.filter(x=>x!==f);pintaFotos();return;}
+  try{abrirCorte(f.base||await aLienzo(f.img),f.caja,f);}catch(x){toast('La foto no se pudo abrir.');}
+};
 function lienzo(w,h){const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w));c.height=Math.max(1,Math.round(h));return c;}
 function copia(src,x,y,w,h,area,lado){ // parte de la imagen, reducida a un tamaño máximo y con fondo blanco
   const k=Math.min(1,Math.sqrt(area/(w*h)),lado/Math.max(w,h)),c=lienzo(w*k,h*k),q=c.getContext('2d');
@@ -595,20 +624,27 @@ function comprimir(c){
     for(const q of [.82,.7,.58]){const d=x.toDataURL('image/jpeg',q);if(d.length<=MAX_FOTO)return d;}
   }
 }
-async function elegida(e){
-  const a=e.target.files[0]; e.target.value=''; if(!a)return;
-  const u=URL.createObjectURL(a);
-  try{abrirCorte(await aLienzo(u));}catch(x){toast('Ese archivo no se pudo abrir como foto. Prueba con una imagen JPG o PNG.');}
-  finally{URL.revokeObjectURL(u);}
+/* Si se eligen varias, se recortan una tras otra. */
+let cola=[], nCola=0;
+function elegida(e){
+  const a=[...e.target.files]; e.target.value=''; if(!a.length)return;
+  const caben=MAX_FOTOS-fotosForm.length; if(a.length>caben)toast('Máximo '+MAX_FOTOS+' fotos por gasto.');
+  cola=a.slice(0,caben); nCola=cola.length; siguiente();
+}
+async function siguiente(){
+  while(cola.length){
+    const u=URL.createObjectURL(cola.shift());
+    try{abrirCorte(await aLienzo(u));if(nCola>1)$('k-t').textContent=`Recortar foto ${nCola-cola.length} de ${nCola}`;return;}
+    catch(x){toast('Un archivo no se pudo abrir como foto. Prueba con una imagen JPG o PNG.');}
+    finally{URL.revokeObjectURL(u);}
+  }
 }
 $('f-arch').onchange=$('f-cam').onchange=elegida;
 $('f-subir').onclick=()=>$('f-arch').click(); $('f-camara').onclick=()=>$('f-cam').click();
-$('f-quitar').onclick=()=>ponFoto(null);
-$('f-recortar').onclick=async()=>{const f=fotoForm;try{abrirCorte(f.base||await aLienzo(f.img),f.caja);}catch(x){toast('La foto no se pudo abrir.');}};
 
-let corte=null, caja=null, agarre=null; // caja: recorte en fracciones de la foto {x,y,w,h}
+let corte=null, caja=null, agarre=null, cambia=null; // caja: recorte en fracciones de la foto {x,y,w,h}
 const ENTERA=()=>({x:0,y:0,w:1,h:1}), lim=(v,a,b)=>Math.min(b,Math.max(a,v));
-function abrirCorte(base,c){ponBase(base);caja=c?{...c}:ENTERA();agarre=null;$('corte').showModal();pintaCaja();}
+function abrirCorte(base,c,f){cambia=f||null;$('k-t').textContent='Recortar foto';ponBase(base);caja=c?{...c}:ENTERA();agarre=null;$('corte').showModal();pintaCaja();}
 function ponBase(b){corte=b;const k=$('k-foto');k.width=b.width;k.height=b.height;k.getContext('2d').drawImage(b,0,0);}
 function pintaCaja(){
   const p=n=>n*100+'%',{x,y,w,h}=caja,s=$('k-caja').style,X=x+w,Y=y+h;
@@ -651,18 +687,118 @@ $('k-todo').onclick=()=>{caja=ENTERA();pintaCaja();};
 $('k-no').onclick=()=>$('corte').close();
 $('k-ok').onclick=()=>{
   const W=corte.width,H=corte.height,w=Math.max(1,caja.w*W),h=Math.max(1,caja.h*H);
-  ponFoto({id:nid(),nueva:true,base:corte,caja,img:comprimir(copia(corte,caja.x*W,caja.y*H,w,h,6e6,4096))});
+  const f={id:nid(),nueva:true,base:corte,caja,img:comprimir(copia(corte,caja.x*W,caja.y*H,w,h,6e6,4096))};
+  ponFotos(cambia?fotosForm.map(x=>x===cambia?f:x):[...fotosForm,f]);
   $('corte').close();
 };
-$('corte').onclose=()=>{if($('corte').open)return;corte=null;$('k-foto').width=$('k-foto').height=1;};
-async function verFoto(id){
-  const g=gastos.find(x=>x.id===id); if(!g||!g.foto)return;
-  let img; try{img=await leerFoto(g.foto);}catch(x){return toast(navigator.onLine?'No se encontró la foto de esta factura.':'Sin conexión: esa foto no está en este equipo.');}
-  $('v-t').textContent=g.suplidor+' · '+fechaCorta(g.fecha); $('v-img').src=img; $('v-img').className='';
-  $('v-baja').href=img; $('v-baja').download='factura_'+g.fecha+'_'+(norm(g.suplidor).replace(/[^a-z0-9]+/g,'_')||'gasto')+'.jpg';
+$('corte').onclose=()=>{if($('corte').open)return;corte=null;$('k-foto').width=$('k-foto').height=1;siguiente();};
+const limpio=t=>norm(t).replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'').slice(0,40)||'gasto';
+let viendo=null; // {g, i}
+async function pintaVer(){
+  const {g,i}=viendo,l=fotosDe(g),yo=viendo; let img;
+  try{img=await leerFoto(l[i]);}catch(x){return toast(navigator.onLine?'No se encontró esa foto.':'Sin conexión: esa foto no está en este equipo.');}
+  if(viendo!==yo)return;
+  $('v-t').textContent=g.suplidor+' · '+fechaCorta(g.fecha)+(l.length>1?` · ${i+1} de ${l.length}`:''); $('v-img').src=img; $('v-img').className='';
+  $('v-ant').hidden=$('v-sig').hidden=l.length<2;
+  $('v-baja').href=img; $('v-baja').download=g.fecha+'_'+limpio(g.suplidor)+'_'+(i+1)+'.jpg';
   if(!$('ver').open)$('ver').showModal();
 }
+function verFoto(id){const g=gastos.find(x=>x.id===id);if(!g||!fotosDe(g).length)return;viendo={g,i:0};pintaVer();}
+const pasar=d=>{const n=fotosDe(viendo.g).length;viendo={g:viendo.g,i:(viendo.i+d+n)%n};pintaVer();};
+$('v-ant').onclick=()=>pasar(-1); $('v-sig').onclick=()=>pasar(1);
 $('v-img').onclick=()=>$('v-img').classList.toggle('zoom'); $('v-x').onclick=()=>$('ver').close();
+
+/* ── Respaldo de fotos ──
+   1) ZIP con todas las fotos de la nube. 2) Solo si la persona confirma que lo abrió, se borran
+   exactamente las que van en ese ZIP y cada gasto recuerda en qué archivo quedaron. */
+const TABLA_CRC=Array.from({length:256},(_,n)=>{for(let k=0;k<8;k++)n=n&1?0xEDB88320^(n>>>1):n>>>1;return n>>>0;});
+function crc32(d){let c=~0;for(let i=0;i<d.length;i++)c=TABLA_CRC[(c^d[i])&255]^(c>>>8);return ~c>>>0;}
+function hacerZip(archivos){ // sin compresión: las fotos JPEG ya vienen comprimidas
+  const d=new Date(),hora=d.getHours()<<11|d.getMinutes()<<5|d.getSeconds()>>1,dia=(d.getFullYear()-1980)<<9|(d.getMonth()+1)<<5|d.getDate();
+  const partes=[],indice=[]; let pos=0,tam=0;
+  archivos.forEach(({nombre,datos})=>{
+    const n=new TextEncoder().encode(nombre),crc=crc32(datos);
+    const cab=(firma,extra)=>{ // los dos encabezados comparten estos campos
+      const b=new Uint8Array((extra?46:30)+n.length),v=new DataView(b.buffer),o=extra?6:4; v.setUint32(0,firma,true); if(extra)v.setUint16(4,20,true);
+      [[20,2],[0x800,2],[0,2],[hora,2],[dia,2],[crc,4],[datos.length,4],[datos.length,4],[n.length,2]].reduce((q,[x,t])=>{t===2?v.setUint16(q,x,true):v.setUint32(q,x,true);return q+t;},o);
+      if(extra)v.setUint32(42,pos,true); b.set(n,extra?46:30); return b;
+    };
+    const local=cab(0x04034b50),central=cab(0x02014b50,true);
+    partes.push(local,datos); indice.push(central); pos+=local.length+datos.length; tam+=central.length;
+  });
+  const f=new DataView(new ArrayBuffer(22)); f.setUint32(0,0x06054b50,true); f.setUint16(8,archivos.length,true); f.setUint16(10,archivos.length,true); f.setUint32(12,tam,true); f.setUint32(16,pos,true);
+  return new Blob([...partes,...indice,f.buffer],{type:'application/zip'});
+}
+const totalFotos=()=>gastos.reduce((n,g)=>n+fotosDe(g).length,0);
+const nFotos=n=>n+(n===1?' foto':' fotos');
+let hecho=null, ocupado=false; // hecho: {archivo, fotos: Map id → nombre} del último ZIP descargado
+function errResp(m){$('s-err').textContent=m||'';$('s-err').hidden=!m;}
+function abrirResp(){
+  hecho=null; errResp(); $('s-dos').hidden=true; const n=totalFotos();
+  $('s-n').textContent=n?`Tienes ${nFotos(n)} en la nube.`:'No hay fotos en la nube. Todo está limpio.';
+  $('s-baja').disabled=!n; $('s-baja').textContent='1. Descargar respaldo'; $('resp').showModal();
+}
+$('b-resp').onclick=$('r-si').onclick=abrirResp; $('s-x').onclick=()=>$('resp').close();
+$('resp').oncancel=e=>{if(ocupado)e.preventDefault();};
+$('s-ok').onchange=()=>{$('s-borra').disabled=!$('s-ok').checked;};
+const trabajando=v=>{ocupado=v;$('s-x').disabled=$('s-baja').disabled=$('s-ok').disabled=v;};
+$('s-baja').onclick=async()=>{
+  errResp(); $('s-dos').hidden=true; hecho=null;
+  if(!navigator.onLine||pend.g)return errResp('Espera a tener conexión y a que arriba diga «Guardado en la nube».');
+  trabajando(true);
+  try{
+    const total=totalFotos(),fotos=new Map(),archivos=[],cuenta=new Map(); let ult=null,malas=0;
+    for(;;){ // se piden por tandas y al servidor, para incluir lo subido desde otros equipos
+      let q=colFotos().orderBy('__name__').limit(10); if(ult)q=q.startAfter(ult);
+      const s=await q.get({source:'server'}); if(!s.docs.length)break; ult=s.docs[s.docs.length-1];
+      for(const d of s.docs){
+        const m=/^data:image\/jpeg;base64,(.+)$/.exec(d.data().img||''); if(!m){malas++;continue;}
+        const g=gastos.find(x=>fotosDe(x).includes(d.id)),b=g?g.fecha+'_'+limpio(g.suplidor):'sin_gasto',n=(cuenta.get(b)||0)+1; cuenta.set(b,n);
+        const nombre=`fotos/${b}_${n}.jpg`; fotos.set(d.id,nombre);
+        archivos.push({nombre,datos:Uint8Array.from(atob(m[1]),c=>c.charCodeAt(0))});
+      }
+      $('s-baja').textContent=`Descargando ${Math.min(archivos.length,total)} de ${total}…`;
+    }
+    if(!archivos.length)throw new Error('no se encontró ninguna foto');
+    archivos.unshift({nombre:'gastos.csv',datos:new TextEncoder().encode(hacerCsv(gastos,g=>fotosDe(g).map(i=>fotos.get(i)||'').concat(enRespaldo(g)).filter(Boolean).join(' | ')))});
+    const z=hacerZip(archivos),archivo=`facturas_${hoy()}_${ahora().replace(':','')}.zip`;
+    bajar(z,archivo); hecho={archivo,fotos};
+    $('s-hecho').innerHTML=`Se descargó <b>${esc(archivo)}</b> con ${nFotos(fotos.size)} (${(z.size/1048576).toFixed(1)} MB). Búscalo en tus descargas, ábrelo y guárdalo en un lugar seguro.`+(malas?` ${nFotos(malas)} no se pudo leer y no se borrará.`:'');
+    $('s-ok').checked=false; $('s-borra').disabled=true; $('s-borra').textContent=`2. Borrar ${nFotos(fotos.size)} de la nube`; $('s-dos').hidden=false;
+  }catch(x){console.error(x);errResp('No se pudo crear el respaldo ('+(x.code||x.message)+'). No se borró nada.');}
+  trabajando(false); $('s-baja').textContent=hecho?'Descargar otra vez':'1. Descargar respaldo';
+};
+$('s-borra').onclick=async()=>{
+  if(!hecho||!$('s-ok').checked)return;
+  if(!navigator.onLine)return errResp('Sin conexión. No se borró nada.');
+  const {archivo,fotos}=hecho,libres=new Set(fotos.keys()); let borradas=0;
+  errResp(); trabajando(true); $('s-borra').disabled=true;
+  try{
+    // Cada gasto se actualiza junto con el borrado de sus fotos; por grupos, por el límite de Firestore.
+    const grupos=gastos.filter(g=>fotosDe(g).some(i=>fotos.has(i))).map(g=>{
+      const van=fotosDe(g).filter(i=>fotos.has(i)),{id,foto:_,fotos:__,...datos}=g,quedan=fotosDe(g).filter(i=>!fotos.has(i));
+      if(quedan.length)datos.fotos=quedan; datos.respaldos=[...(g.respaldos||[]),{archivo,fotos:van.map(i=>fotos.get(i))}];
+      van.forEach(i=>libres.delete(i)); return {id,datos,van};
+    });
+    libres.forEach(i=>grupos.push({van:[i]}));
+    while(grupos.length){
+      const lote=db.batch(); let n=0;
+      while(grupos.length&&n<200){const x=grupos.shift();if(x.id){lote.set(col().doc(x.id),x.datos);n++;}x.van.forEach(i=>{lote.delete(docFoto(i));n++;borradas++;});}
+      await lote.commit();
+    }
+    hecho=null; $('resp').close(); toast(nFotos(borradas)+(borradas===1?' borrada':' borradas')+' de la nube. Quedan en '+archivo);
+  }catch(x){console.error(x);errResp('No se pudo terminar de borrar ('+(x.code||x.message)+'). Lo que falte sigue en la nube; puedes intentarlo otra vez.');$('s-dos').hidden=true;}
+  trabajando(false);
+};
+/* Aviso semanal: los ids de foto empiezan con la hora en que se crearon. */
+const SEMANA=7*864e5, edadFoto=id=>Date.now()-parseInt(id.slice(0,8),36);
+function pintaRecordar(){
+  const dias=Math.floor(Math.max(0,...gastos.flatMap(fotosDe).map(edadFoto).filter(n=>n>0))/864e5);
+  let calla=0; try{calla=+localStorage.getItem('g27_luego')||0;}catch(e){}
+  $('recordar').hidden=dias<SEMANA/864e5||Date.now()<calla;
+  $('recordar').querySelector('span').textContent=`Toca hacer el respaldo semanal: ${nFotos(totalFotos())} en la nube, la más antigua de hace ${dias} días.`;
+}
+$('r-no').onclick=()=>{try{localStorage.setItem('g27_luego',Date.now()+864e5);}catch(e){}$('recordar').hidden=true;};
 
 /* ── Lista, filtros y totales ── */
 function rango(){
@@ -688,21 +824,23 @@ function pintaLista(){
   L.innerHTML='<div class="tw"><table class="det"><thead><tr><th>Fecha</th><th>Suplidor</th><th>Descripción</th><th class="num">Cant.</th><th class="num">Costo unit.</th><th class="num">Total</th><th>Pagado con</th><th>Corresponde a</th><th></th></tr></thead>'+f.map(g=>{
     const n=g.items.length,r=` rowspan="${n}"`;
     const it=i=>`<td class="desc">${esc(i.desc)}</td><td class="num cant">${esc(i.cant)}</td><td class="num costo">${esc(plata(i.costo))}</td>`;
-    return `<tbody class="g${g.id===editando?' edit':''}" data-id="${esc(g.id)}"><tr><td class="fecha"${r}>${fechaCorta(esc(g.fecha))}${g.hora?`<div class="nota">${hora12(esc(g.hora))}</div>`:''}</td><td class="sup"${r}>${esc(g.suplidor)}${g.nota?`<div class="nota">${esc(g.nota)}</div>`:''}${g.foto?`<button class="factura" data-a="foto" aria-label="Ver factura de ${esc(g.suplidor)}">🧾 Ver factura</button>`:''}</td>${it(g.items[0])}<td class="num tot"${r}>${esc(plata(g.total))}</td><td class="pago"${r}>${esc(nomPago(pagoDe(g.pago)))}</td><td class="etq"${r}>${g.etiquetas.map(e=>`<span class="tag">${esc(nomEtq(etqDe(e)))}</span>`).join('')}</td><td class="ops"${r}><button class="ico pin" data-a="pin" aria-pressed="${estaFijo(g)}" title="${estaFijo(g)?'Quitar de Recurrentes':'Agregar a Recurrentes'}" aria-label="Gasto recurrente: ${esc(g.suplidor)}">📌</button><button class="ico" data-a="ed" title="Editar" aria-label="Editar gasto de ${esc(g.suplidor)}">✎</button><button class="ico" data-a="bo" title="Eliminar" aria-label="Eliminar gasto de ${esc(g.suplidor)}">✕</button></td></tr>${g.items.slice(1).map(i=>`<tr class="ex">${it(i)}</tr>`).join('')}</tbody>`;
+    return `<tbody class="g${g.id===editando?' edit':''}" data-id="${esc(g.id)}"><tr><td class="fecha"${r}>${fechaCorta(esc(g.fecha))}${g.hora?`<div class="nota">${hora12(esc(g.hora))}</div>`:''}</td><td class="sup"${r}>${esc(g.suplidor)}${g.nota?`<div class="nota">${esc(g.nota)}</div>`:''}${fotosDe(g).length?`<button class="factura" data-a="foto" aria-label="Ver fotos de ${esc(g.suplidor)}">🧾 ${fotosDe(g).length>1?'Ver '+fotosDe(g).length+' fotos':'Ver foto'}</button>`:''}${g.respaldos?`<div class="nota">📦 Fotos en ${esc(enRespaldo(g).join(', '))}</div>`:''}</td>${it(g.items[0])}<td class="num tot"${r}>${esc(plata(g.total))}</td><td class="pago"${r}>${esc(nomPago(pagoDe(g.pago)))}</td><td class="etq"${r}>${g.etiquetas.map(e=>`<span class="tag">${esc(nomEtq(etqDe(e)))}</span>`).join('')}</td><td class="ops"${r}><button class="ico pin" data-a="pin" aria-pressed="${estaFijo(g)}" title="${estaFijo(g)?'Quitar de Recurrentes':'Agregar a Recurrentes'}" aria-label="Gasto recurrente: ${esc(g.suplidor)}">📌</button><button class="ico" data-a="ed" title="Editar" aria-label="Editar gasto de ${esc(g.suplidor)}">✎</button><button class="ico" data-a="bo" title="Eliminar" aria-label="Eliminar gasto de ${esc(g.suplidor)}">✕</button></td></tr>${g.items.slice(1).map(i=>`<tr class="ex">${it(i)}</tr>`).join('')}</tbody>`;
   }).join('')+'</table></div>';
 }
 $('lista').onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;const id=b.closest('tbody').dataset.id;({ed:editar,bo:borrar,pin:pinchar,foto:verFoto})[b.dataset.a](id);};
 ['q-per','q-des','q-has','q-pago','q-etq','q-txt'].forEach(i=>$(i).oninput=()=>{$('w-des').hidden=$('w-has').hidden=$('q-per').value!=='rango';pintaLista();});
 function verComo(v){vista=v;$('v-det').setAttribute('aria-pressed',v==='det');$('v-res').setAttribute('aria-pressed',v==='res');pintaLista();}
 $('v-det').onclick=()=>verComo('det'); $('v-res').onclick=()=>verComo('res');
-$('b-csv').onclick=()=>{
+const enRespaldo=g=>(g.respaldos||[]).map(x=>x.archivo);
+function bajar(blob,nombre){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nombre;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);}
+function hacerCsv(lista,fotos){
   const q=v=>{let s=String(v);if(typeof v==='string'&&/^[=+\-@]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';};
-  const filas=[['Fecha','Hora','Suplidor','Descripción','Cantidad','Costo unitario','Importe','Total de la compra','Pagado con','Corresponde a','Nota']];
+  const filas=[['Fecha','Hora','Suplidor','Descripción','Cantidad','Costo unitario','Importe','Total de la compra','Pagado con','Corresponde a','Nota','Fotos']];
   // El total va solo en la primera línea de cada compra, para poder sumar la columna.
-  gastos.filter(pasa).forEach(g=>g.items.forEach((i,k)=>filas.push([g.fecha,g.hora||'',g.suplidor,i.desc,i.cant,i.costo,cent(i.cant*i.costo),k?'':g.total,nomPago(pagoDe(g.pago)),g.etiquetas.map(e=>(etqDe(e)||{nombre:'(eliminada)'}).nombre).join(', '),g.nota||''])));
-  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob(['\ufeff'+filas.map(f=>f.map(q).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));
-  a.download='gastos_'+hoy()+'.csv'; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),5000);
-};
+  lista.forEach(g=>g.items.forEach((i,k)=>filas.push([g.fecha,g.hora||'',g.suplidor,i.desc,i.cant,i.costo,cent(i.cant*i.costo),k?'':g.total,nomPago(pagoDe(g.pago)),g.etiquetas.map(e=>(etqDe(e)||{nombre:'(eliminada)'}).nombre).join(', '),g.nota||'',k?'':fotos(g)])));
+  return '\ufeff'+filas.map(f=>f.map(q).join(',')).join('\r\n');
+}
+$('b-csv').onclick=()=>bajar(new Blob([hacerCsv(gastos.filter(pasa),g=>[...(fotosDe(g).length?[nFotos(fotosDe(g).length)+' en la nube']:[]),...enRespaldo(g)].join(' | '))],{type:'text/csv;charset=utf-8'}),'gastos_'+hoy()+'.csv');
 
 /* ── Configuración ── */
 function guardarCfg(){
@@ -742,7 +880,7 @@ $('n-etq').onsubmit=e=>{e.preventDefault();const n=$('ne-nom').value.trim();if(!
 $('c-mon').onchange=e=>{const a=cfg.moneda;cfg.moneda=e.target.value.trim()||'RD$';if(!guardarCfg())cfg.moneda=a;e.target.value=cfg.moneda;pintaTodo();};
 
 function pintaTodo(){
-  pintaChips(); pintaTotal(); pintaFijos();
+  pintaChips(); pintaTotal(); pintaFijos(); pintaRecordar();
   const sel=(id,ops)=>{const v=$(id).value;$(id).innerHTML=ops;$(id).value=v;if($(id).selectedIndex<0)$(id).value='';};
   sel('q-pago','<option value="">Todo</option>'+pagos().map(p=>`<option value="${esc(p.id)}">${esc(nomPago(p))}</option>`).join(''));
   sel('q-etq','<option value="">Todo</option><option value="-">Sin etiqueta</option>'+cfg.etiquetas.map(e=>`<option value="${esc(e.id)}">${esc(nomEtq(e))}</option>`).join(''));
