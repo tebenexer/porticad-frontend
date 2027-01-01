@@ -232,13 +232,50 @@
   .canvas-tooltip3d .tt-title { font-weight: 700; color: var(--teal); margin-bottom: 2px; }
 
   .cards-title { font-size: 12px; font-weight: 700; color: var(--tenue); letter-spacing: .6px; text-transform: uppercase; }
-  .plegar { display: flex; align-items: center; gap: 8px; align-self: flex-start; background: none; border: none; padding: 6px 4px; margin: -6px -4px; font-family: inherit; cursor: pointer; border-radius: 6px; }
-  .plegar:hover { color: var(--teal); }
-  .plegar:focus-visible { outline: 2px solid var(--teal); }
-  .plegar i { font-style: normal; font-size: 15px; line-height: 1; }
-  .plegar i::before { content: '▼'; }
-  .plegar[aria-expanded="false"] i::before { content: '▲'; }
-  .plegar #calidadAviso { color: var(--ambar); }
+
+  /* ── Barra inferior: control de calidad ── */
+  .barra-calidad {
+    position: sticky; bottom: 0; z-index: 50; margin: auto -18px 0; min-height: 40px; padding: 0 10px; flex: none;
+    display: flex; align-items: center; gap: 12px; background: var(--panel); border-top: 1px solid var(--borde); font-size: 13px;
+  }
+  .barra-calidad > button {
+    display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 10px; background: none; border: none; cursor: pointer;
+    color: var(--texto); font: 700 13px inherit; font-family: inherit;
+  }
+  .barra-calidad > button:hover, .barra-calidad > button[aria-expanded="true"] { background: var(--hover); color: var(--teal); }
+  .barra-calidad > button:focus-visible { outline: 2px solid var(--teal); outline-offset: -2px; }
+  #calidadBtn i { font-style: normal; font-size: 12px; }
+  #calidadBtn i::before { content: '▲'; }
+  #calidadBtn[aria-expanded="true"] i::before { content: '▼'; }
+  #calidadAviso { color: var(--tenue); }
+  #calidadAviso.mal { color: var(--ambar); font-weight: 700; }
+  #calidadCuadro {
+    position: absolute; left: 10px; bottom: calc(100% + 8px); width: min(560px, calc(100% - 20px)); max-height: min(320px, 50vh);
+    display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--borde); border-radius: 10px;
+    box-shadow: 0 8px 24px rgba(0,0,0,.35); overflow: hidden;
+  }
+  #calidadCuadro[hidden] { display: none; }
+  .cuadro-tit { display: flex; align-items: center; justify-content: space-between; padding: 4px 4px 4px 14px; border-bottom: 1px solid var(--borde2); font-weight: 700; flex: none; }
+  .cuadro-tit button { width: 40px; height: 36px; background: none; border: none; border-radius: 6px; color: var(--tenue); font-size: 20px; cursor: pointer; }
+  .cuadro-tit button:hover { background: var(--hover); color: var(--texto); }
+  #closureNotes { overflow-y: auto; overscroll-behavior: contain; padding: 4px 14px; line-height: 1.45; }
+  #closureNotes:focus-visible { outline: 2px solid var(--teal); outline-offset: -2px; }
+  #closureNotes > div { display: flex; gap: 8px; padding: 8px 0; overflow-wrap: anywhere; }
+  #closureNotes > div + div { border-top: 1px solid var(--borde2); }
+  #closureNotes i { font-style: normal; flex: none; width: 18px; text-align: center; color: var(--tenue); }
+  #closureNotes .mal i { color: var(--ambar); }
+  #closureNotes .bien i { color: var(--verde); }
+
+  /* En pantalla ancha todo cabe en la ventana y el dibujo se queda con el espacio libre */
+  @media (min-width: 961px) {
+    body { height: 100vh; display: flex; flex-direction: column; }
+    .topbar { flex: none; }
+    .main { flex: 1; min-height: 0; grid-template-rows: minmax(0, 1fr); }
+    .panel-inputs { max-height: none; min-height: 0; }
+    .panel-results { min-height: 0; padding: 12px 18px 0; gap: 10px; }
+    .viewer-wrap { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+    canvas#viewer3d { flex: 1 1 0; height: 0; min-height: 0; }
+  }
   .mode-tag.tri { background: color-mix(in srgb, var(--teal) 13%, transparent); color: var(--teal); }
 
   /* ── Panel de datos ── */
@@ -302,7 +339,7 @@
   .copia:hover { color: var(--teal); }
   @media (pointer: coarse) { .copia { padding: 12px 4px; margin: -8px -4px; } .row-actions button { padding: 11px 8px; min-width: 32px; } }
   #toast {
-    position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 310; max-width: 92vw; background: var(--texto); color: var(--bg);
+    position: fixed; left: 50%; bottom: 60px; transform: translateX(-50%); z-index: 310; max-width: 92vw; background: var(--texto); color: var(--bg);
     font-size: 14px; font-weight: 600; padding: 9px 14px; border-radius: 8px; opacity: 0; width: max-content; pointer-events: none; transition: opacity .15s;
   }
   #toast.show { opacity: 1; }
@@ -596,8 +633,14 @@
       <div class="viewer-note"><span class="con-raton">Arrastra para rotar · rueda para acercar donde está el puntero · botón derecho para mover · pasa sobre un punto para ver su detalle</span><span class="con-dedos">Un dedo rota · dos dedos acercan y mueven</span><span id="notaProv" class="prov" style="display:none"> · ◇ estación provisional</span></div>
     </div>
 
-    <button type="button" class="cards-title plegar" id="calidadBtn" aria-controls="closureNotes" onclick="ponerCalidad(this.getAttribute('aria-expanded') !== 'true')">Control de calidad <span id="calidadAviso"></span><i aria-hidden="true"></i></button>
-    <div id="closureNotes" style="font-size:13px; color:var(--tenue); display:flex; flex-direction:column; gap:4px;"></div>
+    <div class="barra-calidad">
+      <button type="button" id="calidadBtn" aria-expanded="false" aria-controls="calidadCuadro" onclick="ponerCalidad(this.getAttribute('aria-expanded') !== 'true')">Control de calidad <i aria-hidden="true"></i></button>
+      <span id="calidadAviso" role="status"></span>
+      <div id="calidadCuadro" role="region" aria-label="Avisos del control de calidad" hidden>
+        <div class="cuadro-tit"><span>Avisos</span><button type="button" onclick="ponerCalidad(false)" title="Cerrar" aria-label="Cerrar">×</button></div>
+        <div id="closureNotes" tabindex="0"></div>
+      </div>
+    </div>
 
   </div>
 
@@ -1868,35 +1911,32 @@ function renderTable() {
   `).join('');
 }
 
-// Flecha abajo: ocultar. Flecha arriba: volver a mostrar. Se recuerda en este navegador.
+// Cuadro de avisos que se abre sobre la barra inferior
 function ponerCalidad(abierto) {
-  const b = document.getElementById('calidadBtn');
+  const b = document.getElementById('calidadBtn'), c = document.getElementById('calidadCuadro');
+  if (!abierto && c.contains(document.activeElement)) b.focus();
   b.setAttribute('aria-expanded', abierto);
-  b.title = abierto ? 'Ocultar el control de calidad' : 'Mostrar el control de calidad';
-  document.getElementById('closureNotes').style.display = abierto ? 'flex' : 'none';
-  try { localStorage.setItem('porticad_topo_calidad', abierto ? '1' : '0'); } catch (e) {}
-  avisoCalidad();
+  c.hidden = !abierto;
 }
-// Oculto, el título sigue avisando si hay puntos por revisar
-function avisoCalidad() {
-  const n = (document.getElementById('closureNotes').textContent.match(/⚠/g) || []).length;
-  const oculto = document.getElementById('calidadBtn').getAttribute('aria-expanded') === 'false';
-  document.getElementById('calidadAviso').textContent = oculto && n ? '⚠ ' + n : '';
-}
+document.addEventListener('keydown', e => { if (e.key === 'Escape') ponerCalidad(false); });
 
 function renderClosureNotes() {
-  const el = document.getElementById('closureNotes');
-  const notas = stations.filter(s => !s.error).map(s => {
-    if (s.fit) {
-      const mal = s.fit.max > 3 * s.tri.sigma, pm = Math.max(s.fit.pm.x, s.fit.pm.y, s.fit.pm.z);
-      return `<div>${escapeHtml(s.name)}: diferencia máxima entre medidas = ${mm(s.fit.max)} mm ${mal ? '⚠' : s.tri.obs.length > 3 ? '✓' : '(sin medida de control)'}${mal ? '' : ` · posición ± ${mm(pm)} mm`}</div>`;
-    }
-    if (s.closure !== null && s.closure !== undefined)
-      return `<div>${escapeHtml(s.name)}: cierre de altura = ${fmt(s.closure, 3)} m ${s.closure > 0.02 ? '⚠' : '✓'}</div>`;
-    return '';
-  }).join('');
-  el.innerHTML = notas || '<div>Aquí aparece el control de calidad de los puntos medidos con 3 o más referencias, o con desnivel desde B.</div>';
-  avisoCalidad();
+  const notas = []; // {t: 'mal' | 'bien' | 'nota', txt}
+  stations.forEach(s => {
+    if (s.error) notas.push({ t: 'mal', txt: `${s.name}: ${s.error}` });
+    else if (s.fit) {
+      const mal = s.fit.max > 3 * s.tri.sigma, control = s.tri.obs.length > 3, pm = Math.max(s.fit.pm.x, s.fit.pm.y, s.fit.pm.z);
+      notas.push({ t: mal ? 'mal' : control ? 'bien' : 'nota', txt: `${s.name}: diferencia máxima entre medidas = ${mm(s.fit.max)} mm${mal ? '' : `${control ? '' : ' (sin medida de control)'} · posición ± ${mm(pm)} mm`}` });
+    } else if (s.closure !== null && s.closure !== undefined)
+      notas.push({ t: s.closure > 0.02 ? 'mal' : 'bien', txt: `${s.name}: cierre de altura = ${fmt(s.closure, 3)} m` });
+  });
+  const mal = notas.filter(n => n.t === 'mal'), n = mal.length;
+  document.getElementById('closureNotes').innerHTML = mal.concat(notas.filter(x => x.t !== 'mal'))
+    .map(x => `<div class="${x.t}"><i>${{ mal: '⚠', bien: '✓', nota: 'ℹ' }[x.t]}</i><span>${escapeHtml(x.txt)}</span></div>`).join('')
+    || '<div>Aquí aparece el control de calidad de los puntos medidos con 3 o más referencias, o con desnivel desde B.</div>';
+  const a = document.getElementById('calidadAviso');
+  a.className = n ? 'mal' : '';
+  a.textContent = n ? `⚠ ${n} ${n === 1 ? 'advertencia' : 'advertencias'}` : notas.length ? '✓ Sin advertencias' : '';
 }
 
 function renderAll() {
@@ -2176,12 +2216,9 @@ function project3D(p, cx, cy, cz, w, h, scale) {
 
 function render3D() {
   const canvas = document.getElementById('viewer3d');
-  const wrap = canvas.parentElement;
-  const cssW = wrap.clientWidth - 12;
-  const cssH = 480;
+  const cssW = canvas.clientWidth, cssH = canvas.clientHeight; // el tamaño lo pone el CSS
   const dpr = window.devicePixelRatio || 1;
   canvas.width = cssW * dpr; canvas.height = cssH * dpr;
-  canvas.style.width = cssW + 'px'; canvas.style.height = cssH + 'px';
   const ctx = canvas.getContext('2d');
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, cssW, cssH);
@@ -2440,6 +2477,7 @@ function hideTip3D() { document.getElementById('tip3d').style.display = 'none'; 
   }, { passive: false });
 
   window.addEventListener('resize', () => render3D());
+  if (window.ResizeObserver) new ResizeObserver(() => render3D()).observe(canvas);
 })();
 
 // ────────────────────────── Init ──────────────────────────
@@ -2449,7 +2487,6 @@ recomputeAll();
 renderAll();
 resetForm();
 _actualizarTituloArchivo();
-{ let c = null; try { c = localStorage.getItem('porticad_topo_calidad'); } catch (e) {} ponerCalidad(c !== '0'); }
 </script>
 
 </body>
