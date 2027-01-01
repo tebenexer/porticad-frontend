@@ -291,6 +291,13 @@ body.vc-full #vc-estado{max-height:84px;overflow:auto;padding:8px 14px;margin:0}
 @media(max-width:900px){.vs-pop{left:8px!important;right:8px;top:auto!important;bottom:8px;width:auto;max-height:62vh}}
 #vz-pop{z-index:610}
 #df{width:min(1240px,calc(100vw - 24px));max-height:calc(100vh - 24px);margin:auto;overflow:auto;background:var(--k-panel);color:var(--k-tx);border:1px solid var(--k-borde2);border-radius:12px;padding:0 20px 20px;font-size:14px;line-height:1.5}
+#d3{width:min(1100px,calc(100vw - 24px));max-height:calc(100vh - 24px);margin:auto;overflow:auto;background:var(--k-panel);color:var(--k-tx);border:1px solid var(--k-borde2);border-radius:12px;padding:0 20px 16px;font-size:14px;line-height:1.5}#d3::backdrop{background:rgba(1,4,9,.72)}
+.df-bots{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center}.df-bots .vc-b{width:auto;margin:0}
+.d3-bar{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin-bottom:10px}.d3-bar .sys-sw{margin:0;grid-template-columns:repeat(3,1fr);min-width:230px}.d3-bar .chk-row{margin:0}
+#d3-lz{position:relative;height:min(620px,calc(100vh - 210px));min-height:300px;overflow:hidden;border:1px solid var(--k-borde);border-radius:10px;background:var(--k-fondo)}#d3-lz canvas{display:block;touch-action:none;cursor:grab}#d3-lz canvas:active{cursor:grabbing}
+#d3-msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;color:var(--k-tx3)}#d3-msg:empty{display:none}
+#d3-ln{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#d3-et{position:absolute;inset:0;pointer-events:none}#d3-et span{position:absolute;left:0;top:0;white-space:nowrap;font-size:13px;font-weight:600;padding:2px 7px;border-radius:5px;background:var(--k-panel);border:1px solid currentColor;line-height:1.35}#d3-nota{font-size:12.5px;color:var(--k-tx3);margin-top:8px}
+@media(max-width:900px){#d3{padding:0 12px 12px}#d3-et span{font-size:11px;padding:1px 5px}}
 #df::backdrop{background:rgba(1,4,9,.72)}
 .df-cab{position:sticky;top:0;z-index:1;background:var(--k-panel);display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 0 10px}
 .df-cab h2{font-size:18px}.df-sub{color:var(--k-tx2)}.df-pie,.df-ley{color:var(--k-tx3);font-size:12.5px}
@@ -541,6 +548,10 @@ body.vc-full #vc-estado{max-height:84px;overflow:auto;padding:8px 14px;margin:0}
 <div id="vs-pop" class="vs-pop" role="dialog" aria-labelledby="vs-tit" tabindex="-1" hidden></div>
 <div id="ab-pop" role="dialog" aria-labelledby="ab-tit" tabindex="-1" hidden></div>
 <div id="dc-pop" role="tooltip" hidden></div>
+<dialog id="d3" aria-labelledby="d3-tit"><div class="df-cab"><h2 id="d3-tit">Modelo 3D de la sección</h2><button type="button" class="vc-x" aria-label="Cerrar" onclick="this.closest('dialog').close()">✕</button></div>
+  <div class="d3-bar"><div class="sys-sw" role="group" aria-label="Vista"><button type="button" data-v3="iso" aria-pressed="true" onclick="d3Vista('iso')">3D</button><button type="button" data-v3="frente" aria-pressed="false" onclick="d3Vista('frente')">Frente</button><button type="button" data-v3="lado" aria-pressed="false" onclick="d3Vista('lado')">Lado</button></div>
+    <label class="chk-row"><input type="checkbox" id="d3-tr" onchange="d3Ver()"> Hormigón transparente</label><label class="chk-row"><input type="checkbox" id="d3-fl" checked onchange="d3Ver()"> Fuerzas y momento</label><label class="chk-row"><input type="checkbox" id="d3-tx" checked onchange="d3Ver()"> Textos</label></div>
+  <div id="d3-lz" role="img"><p id="d3-msg" role="status"></p><svg id="d3-ln" aria-hidden="true"></svg><div id="d3-et" aria-hidden="true"></div></div><p id="d3-nota"></p></dialog>
 <dialog id="df" aria-labelledby="df-tit"><div class="df-cab"><h2 id="df-tit">Deformaciones, bloque de Whitney y φ</h2><button type="button" class="vc-x" aria-label="Cerrar" onclick="this.closest('dialog').close()">✕</button></div><div id="df-cuerpo"></div></dialog>
 
 <!-- ══════════════ MODAL: REPORTE ACUMULADO DE VIGAS ══════════════ -->
@@ -812,7 +823,8 @@ body.vc-full #vc-estado{max-height:84px;overflow:auto;padding:8px 14px;margin:0}
       <div class="res-title" style="align-self:stretch">Detalle de Refuerzo</div>
       <div class="viz-section">
         <canvas id="cviz" width="420" height="560"></canvas>
-        <button type="button" class="vc-b" id="btn-df" onclick="dfAbrir()" title="También con doble clic en el hormigón">Ver deformaciones, Whitney y φ</button>
+        <div class="df-bots"><button type="button" class="vc-b" id="btn-3d" onclick="d3Abrir()">Ver en 3D</button>
+        <button type="button" class="vc-b" id="btn-df" onclick="dfAbrir()" title="También con doble clic en el hormigón">Ver deformaciones, Whitney y φ</button></div>
         <div class="yield-badges" id="yield-badges"></div>
         <div class="legend">
           <span><i style="background:#1f6feb40"></i>Zona compresión (a)</span>
@@ -3261,6 +3273,194 @@ $id('df').addEventListener('click', e => { if (e.target === e.currentTarget) e.c
 $id('df').addEventListener('keydown', e => { if (e.key === 'Escape') e.stopPropagation(); });                  // Esc cierra solo esta ventana
 $id('vs-pop').addEventListener('dblclick', e => { if (e.target.closest('svg')) dfAbrir('vc'); });
 
+/* ════════════════════════════════════════════════════════
+   MODELO 3D de la sección. three.js se descarga solo al abrirlo. Solo dibuja: medidas y fuerzas salen del cálculo.
+   x = ancho, y = alto, z = largo de la viga hacia quien mira; el corte está en z = 0. Todo en mm dividido entre la altura h
+════════════════════════════════════════════════════════ */
+const D3 = { v: null, lib: null, n: 0 };
+function d3Lib() {
+  const carga = u => new Promise((ok, no) => { const e = document.createElement('script'); e.src = u; e.onload = ok; e.onerror = () => { e.remove(); no(new Error('three.js')); }; document.head.appendChild(e); });
+  const de = b => (window.THREE ? Promise.resolve() : carga(b + 'build/three.min.js')).then(() => carga(b + 'examples/js/controls/OrbitControls.js'));
+  if (!D3.lib) D3.lib = de('https://cdn.jsdelivr.net/npm/three@0.128.0/').catch(() => de('https://unpkg.com/three@0.128.0/')).catch(e => { D3.lib = null; throw e; });
+  return D3.lib;
+}
+// Geometría y fuerzas, iguales para los dos modos. Barras: { x, y desde arriba, db, t: tens | comp | piel }
+function d3Datos() {
+  const f = DF.fuente, c = DF.col; DF.fuente = 'sec'; DF.col = true;
+  const D = dfDatos(); DF.fuente = f; DF.col = c;
+  if (!D) return null;
+  const g = D.g, B = [], fila = (n, db, y, t, a, base = n) => { for (let i = 0; i < n; i++) B.push({ x: n === 1 ? 0 : -g.b / 2 + a + Math.round(i * (base - 1) / (n - 1)) * (g.b - 2 * a) / (base - 1), y, db, t }); };
+  const o = { g, sec: D.sec, As: D.As, B, est: null };
+  if (modo === 'practico') {
+    const r = _lastPr, q = r.q, R = prRec(q), a = db => R.l + q.de + db / 2;
+    fila(r.n1, r.dbt, g.dt || g.d, 'tens', a(r.dbt)); if (r.n2) fila(r.n2, r.dbt, g.d2, 'tens', a(r.dbt), r.n1);
+    fila(q.nc, q.dbc, g.dp, 'comp', a(q.dbc));
+    if (r.piel) r.piel.pos.forEach(p => [-1, 1].forEach(l => B.push({ x: l * (g.b / 2 - a(r.piel.db)), y: g.h - p, db: r.piel.db, t: 'piel' })));
+    o.est = { de: q.de, s: q.s * 10, R, dbc: q.dbc, t: `Estribo ${prCorto(q.sys, q.de)} @ ${qLc(q.s)}` };
+    o.nT = `${r.n}${prCorto(q.sys, r.dbt)}`; o.nC = `${q.nc}${prCorto(q.sys, q.dbc)}`;
+  } else {
+    const T = selectedTensionBar, C = _lastR.needsComp && selectedCompBar;
+    if (!T) return null;
+    fila(T.n, T.mm, g.d, 'tens', g.h - g.d); if (C) fila(C.n, C.mm, g.dp, 'comp', g.dp);
+    o.nT = T.n + T.short; o.nC = C ? C.n + C.short : '';
+  }
+  return o;
+}
+function d3Abrir() {
+  const D = d3Datos();
+  if (!D) return showToast(modo === 'academico' && _lastR && !selectedTensionBar ? '⚠ No hay varillas que quepan en una capa: cambia la sección o usa el modo práctico.' : '⚠ Corrige los datos para ver el modelo 3D.');
+  abCerrar(); $id('bar-tooltip').style.display = 'none';
+  const d = $id('d3'); d3Quitar(); if (!d.open) d.showModal();
+  $id('d3-msg').textContent = 'Cargando el modelo 3D…';
+  $id('d3-nota').textContent = `Arrastra para girar y usa la rueda o dos dedos para acercar. Las fuerzas son las del momento de falla teórico, Mn; tu momento de diseño es Mu = ${qM(getV('i-Mu'), 1)}.${D.est ? '' : ' El modo académico no incluye estribo: pasa al modo práctico para verlo.'}`;
+  const n = ++D3.n;
+  return d3Lib().then(() => { if (!d.open || n !== D3.n) return; d3Crear(D); $id('d3-msg').textContent = ''; d3Vista('iso'); })
+    .catch(e => { if (n !== D3.n) return; console.warn(e); d3Quitar(); $id('d3-msg').textContent = window.THREE ? 'Este navegador no pudo mostrar el modelo 3D. Revisa que la aceleración gráfica esté activada.' : 'No se pudo cargar la librería 3D. Revisa tu conexión y vuelve a abrirlo.'; });
+}
+function d3Quitar() {
+  const v = D3.v; D3.v = null; $id('d3-et').innerHTML = $id('d3-ln').innerHTML = ''; if (!v) return;
+  cancelAnimationFrame(v.raf); v.ro.disconnect(); v.ctl.dispose();
+  v.esc.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) [].concat(o.material).forEach(m => { if (m.map) m.map.dispose(); m.dispose(); }); });
+  v.ren.dispose(); v.ren.forceContextLoss(); v.ren.domElement.remove();
+}
+function d3Textura(ancho, alto, pinta) { const c = document.createElement('canvas'); c.width = ancho; c.height = alto; pinta(c.getContext('2d')); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; }
+function d3Crear(D) {
+  const T = THREE, { g, sec: s } = D, k = 1 / g.h, V3 = (x, y, z) => new T.Vector3(x, y, z), css = getComputedStyle(document.documentElement), col = n => css.getPropertyValue('--k-' + n).trim();
+  const b = g.b * k, Y = y => 0.5 - y * k, sale = 0.62, largo = Math.max(1.5, D.est ? Math.min(2.6, 2.3 * D.est.s * k) : 0);
+  const ren = new T.WebGLRenderer({ antialias: true, alpha: true }), lz = $id('d3-lz');
+  ren.setPixelRatio(Math.min(2, devicePixelRatio || 1)); lz.insertBefore(ren.domElement, lz.firstChild);
+  const esc = new T.Scene(), cam = new T.PerspectiveCamera(32, 1, 0.05, 250), ctl = new T.OrbitControls(cam, ren.domElement);
+  ctl.enablePan = false;
+  const v = D3.v = { ren, esc, cam, ctl, raf: 0, et: [], fl: new T.Group(), horm: [], b, sale, largo, w: 0, h: 0 };
+  esc.add(new T.HemisphereLight(0xffffff, 0x8a8f98, 0.75));
+  [[2.5, 4, 5, 0.6], [-4, 1.5, 2, 0.25]].forEach(([x, y, z, i]) => { const l = new T.DirectionalLight(0xffffff, i); l.position.set(x, y, z); esc.add(l); });
+  // Hormigón en tres partes: bloque de compresión (a), resto de la zona comprimida (hasta c) y zona traccionada
+  let sem = 7; const az = () => (sem = (sem * 16807) % 2147483647) / 2147483647;
+  const grano = d3Textura(256, 256, c => { c.fillStyle = '#fff'; c.fillRect(0, 0, 256, 256); for (let i = 0; i < 900; i++) { const t = 150 + az() * 90 | 0; c.fillStyle = `rgba(${t},${t},${t - 6},${0.25 + az() * 0.4})`; c.beginPath(); c.ellipse(az() * 256, az() * 256, 0.8 + az() * 4, 0.8 + az() * 3, az() * 3, 0, 7); c.fill(); } });
+  const parte = (y0, y1, color) => {
+    const al = (y1 - y0) * k; if (al < 1e-4) return;
+    const ge = new T.BoxGeometry(b, al, largo), uv = ge.attributes.uv, ta = [[largo, al], [largo, al], [b, largo], [b, largo], [b, al], [b, al]];
+    for (let i = 0; i < uv.count; i++) { const [p, q] = ta[i / 4 | 0]; uv.setXY(i, uv.getX(i) * p * 1.6, uv.getY(i) * q * 1.6 - y1 * k * 1.6); }
+    const m = new T.Mesh(ge, new T.MeshStandardMaterial({ color, map: grano, roughness: 0.95 })); m.position.set(0, Y((y0 + y1) / 2), -largo / 2); esc.add(m); v.horm.push(m);
+  };
+  parte(0, s.a, '#5b93dc'); parte(s.a, s.c, '#a5bfdf'); parte(s.c, g.h, '#b9b8ae');
+  const bor = new T.LineSegments(new T.EdgesGeometry(new T.BoxGeometry(b, 1, largo)), new T.LineBasicMaterial({ color: col('tx4') })); bor.position.z = -largo / 2; esc.add(bor);
+  // Eje neutro: plano verde a todo el largo y línea gruesa en el corte
+  const pl = new T.Mesh(new T.PlaneGeometry(b + 0.14, largo + 0.1), new T.MeshBasicMaterial({ color: col('verde'), transparent: true, opacity: 0.32, side: T.DoubleSide, depthWrite: false }));
+  pl.rotation.x = -Math.PI / 2; pl.position.set(0, Y(s.c), -largo / 2 + 0.05); esc.add(pl);
+  const li = new T.Mesh(new T.BoxGeometry(b + 0.14, 0.009, 0.009), new T.MeshBasicMaterial({ color: col('verde') })); li.position.set(0, Y(s.c), 0.006); esc.add(li);
+  // Acero
+  const raya = () => d3Textura(8, 16, c => { c.fillStyle = '#fff'; c.fillRect(0, 0, 8, 16); c.fillStyle = '#a9a9a9'; c.fillRect(0, 0, 8, 5); });
+  const mat = { tens: '#c8792f', comp: '#5f86b3', piel: '#9a6a3c' }, lb = largo + sale;
+  D.B.forEach(x => {
+    const t = raya(), rad = x.db * k / 2, sl = x.t === 'piel' ? lb - 0.2 : lb; t.repeat.set(1, sl / (x.db * k * 0.7));
+    const m = new T.Mesh(new T.CylinderGeometry(rad, rad, sl, 20), [new T.MeshStandardMaterial({ color: mat[x.t], map: t, roughness: 0.5, metalness: 0.25 }), ...[0, 1].map(() => new T.MeshStandardMaterial({ color: mat[x.t], roughness: 0.5, metalness: 0.25 }))]);
+    m.rotation.x = Math.PI / 2; m.position.set(x.x * k, Y(x.y), -largo + sl / 2); esc.add(m);
+  });
+  let zE = 0;
+  if (D.est) {
+    const { de, R, dbc } = D.est, r0 = de * k / 2, X0 = -b / 2 + R.l * k + r0, X1 = b / 2 - R.r * k - r0, Y1 = Y(R.s + de / 2), Y0 = Y(g.h - R.i - de / 2), rc = Math.min(2.5 * de * k, (X1 - X0) / 2.2), me = new T.MeshStandardMaterial({ color: '#2ea36a', roughness: 0.5, metalness: 0.2 });
+    const G = new T.Group(), tubo = (a, c) => { const d = c.clone().sub(a), m = new T.Mesh(new T.CylinderGeometry(r0, r0, d.length(), 12), me); m.position.copy(a).addScaledVector(d, 0.5); m.quaternion.setFromUnitVectors(V3(0, 1, 0), d.normalize()); G.add(m); };
+    tubo(V3(X0 + rc, Y1, 0), V3(X1 - rc, Y1, 0)); tubo(V3(X0 + rc, Y0, 0), V3(X1 - rc, Y0, 0)); tubo(V3(X0, Y0 + rc, 0), V3(X0, Y1 - rc, 0)); tubo(V3(X1, Y0 + rc, 0), V3(X1, Y1 - rc, 0));
+    [[X1 - rc, Y1 - rc, 0], [X0 + rc, Y1 - rc, 1], [X0 + rc, Y0 + rc, 2], [X1 - rc, Y0 + rc, 3]].forEach(([x, y, n]) => { const m = new T.Mesh(new T.TorusGeometry(rc, r0, 10, 10, Math.PI / 2), me); m.position.set(x, y, 0); m.rotation.z = n * Math.PI / 2; G.add(m); });
+    const gl = Math.min(Math.max(6 * de, 75) * k, (X1 - X0) * 0.4) * 0.71, of = (dbc + de) * k * 0.71 * 1.7, dz = r0 * 0.9;          // ganchos a 135°, uno a cada lado para que no se crucen
+    tubo(V3(X0 + of, Y1, dz), V3(X0 + of + gl, Y1 - gl, dz)); tubo(V3(X0, Y1 - of, -dz), V3(X0 + gl, Y1 - of - gl, -dz));
+    const paso = D.est.s * k; zE = Math.min(0.3, Math.max(0.1, paso * 0.6));
+    for (let z = zE, n = 0; z > -largo + r0 && n < 40; z -= paso, n++) { const e = n ? G.clone() : G; e.position.z = z; esc.add(e); }      // con la separación real
+    v.et.push({ t: D.est.t, c: '#2ea36a', p: V3(X0, Y0 + (Y1 - Y0) * 0.45, zE), dx: -1 });
+  }
+  // Fuerzas sobre el corte: la compresión empuja hacia la viga y la tracción sale de ella
+  const cAz = col('azul'), cNa = col('cap'), cMo = col('mom');
+  const flecha = (x, y, z0, z1, gr, color) => {
+    const L = Math.abs(z1 - z0), sg = Math.sign(z1 - z0), ca = Math.min(L * 0.5, gr * 5), me = new T.MeshStandardMaterial({ color, roughness: 0.6, emissive: color, emissiveIntensity: 0.12 });
+    const c = new T.Mesh(new T.CylinderGeometry(gr, gr, L - ca, 12), me), p = new T.Mesh(new T.ConeGeometry(gr * 2.5, ca, 16), me);
+    c.rotation.x = p.rotation.x = sg * Math.PI / 2; c.position.set(x, y, z0 + sg * (L - ca) / 2); p.position.set(x, y, z1 - sg * ca / 2); v.fl.add(c, p);
+  };
+  const nx = b > 0.75 ? 4 : 3, ny = s.a * k > 0.16 ? 2 : 1, gr = Math.min(0.011, s.a * k / ny / 6);
+  for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) flecha((-0.5 + (i + 0.5) / nx) * b, Y(s.a * (j + 0.5) / ny), 0.4, 0.006, gr, cAz);
+  const kN = x => qF(Math.abs(x) / 1000), tip = (t, f, n) => {
+    const l = D.B.filter(x => x.t === t); if (!l.length || Math.abs(f) < 1) return null;
+    l.forEach(x => { const gl = Math.max(0.1, 0.34 * Math.min(1, Math.abs(f))), gg = Math.min(0.013, Math.max(0.008, x.db * k * 0.3)); n > 0 ? flecha(x.x * k, Y(x.y), sale + 0.01, sale + 0.01 + gl, gg, cNa) : flecha(x.x * k, Y(x.y), sale + 0.01 + gl, sale + 0.01, gg, cAz); });
+    return l;
+  };
+  tip('tens', D.sec.fs / g.fy * 10, 1); if (g.Asp > 0) tip('comp', s.fsp / g.fy * (Math.abs(s.fsp) > 0.01 * g.fy ? 10 : 0), s.fsp < 0 ? 1 : -1);
+  // Momento: gira empujando arriba hacia la viga y tirando abajo hacia afuera
+  const xm = b / 2 + 0.26, Rm = 0.44, an = 1.25, arco = new T.Curve(); arco.getPoint = t => { const q = -an + 2 * an * t; return V3(xm, Rm * Math.sin(q), Rm * Math.cos(q)); };
+  const mm = new T.MeshStandardMaterial({ color: cMo, roughness: 0.6, emissive: cMo, emissiveIntensity: 0.12 }), cono = new T.Mesh(new T.ConeGeometry(0.042, 0.11, 20), mm), fin = arco.getPoint(1), ta = V3(0, Math.cos(an), -Math.sin(an));
+  cono.quaternion.setFromUnitVectors(V3(0, 1, 0), ta); cono.position.copy(fin).addScaledVector(ta, 0.05); v.fl.add(new T.Mesh(new T.TubeGeometry(arco, 48, 0.014, 12), mm), cono);
+  esc.add(v.fl);
+  const at = D.B.filter(x => x.t === 'tens'), ac = D.B.filter(x => x.t === 'comp'), yt = Y(g.dt || g.d);
+  v.et.push({ t: `Zona comprimida: a = ${qL(s.a / 10, 1)}`, c: cAz, p: V3(b / 2, Y(s.a / 2), -largo * 0.55), dx: 1 }, { t: `Eje neutro: c = ${qL(s.c / 10, 1)}`, c: col('verde'), p: V3(b / 2 + 0.07, Y(s.c), -largo * 0.35), dx: 1 },
+    { t: `Compresión del hormigón: ${kN(s.Cc)}`, c: cAz, p: V3((-0.5 + 0.5 / nx) * b, Y(s.a * 0.5 / ny), 0.34), dx: -1, fl: 1 }, { t: `As ${D.nT}, tracción: ${kN(D.As * s.fs)}`, c: cNa, p: V3(at[0].x * k, yt, sale + 0.3), dx: -1, fl: 1 },
+    { t: `Mn = ${qM(s.Mn / 1e6, 1)}`, c: cMo, p: V3(xm, 0, Rm), dx: 1, fl: 1 });
+  if (ac.length) v.et.push({ t: `A's ${D.nC}, ${s.fsp < 0 ? 'tracción' : 'compresión'}: ${kN(s.fsp < 0 ? g.Asp * s.fsp : s.Cs)}`, c: s.fsp < 0 ? cNa : cAz, p: V3(ac[0].x * k, Y(g.dp), sale + 0.25), dx: -1, fl: 1 });
+  v.et.forEach(e => { e.el = document.createElement('span'); e.el.textContent = e.t; e.el.style.color = e.c; $id('d3-et').appendChild(e.el); });
+  lz.setAttribute('aria-label', 'Modelo 3D de la viga cortada. ' + v.et.map(e => e.t).join('. '));
+  ctl.addEventListener('change', () => { d3Pide(); });
+  ctl.addEventListener('start', () => document.querySelectorAll('[data-v3]').forEach(x => x.setAttribute('aria-pressed', 'false')));
+  v.ro = new ResizeObserver(() => d3Tam()); v.ro.observe(lz); d3Tam(); d3Ver();
+}
+function d3Tam() {
+  const v = D3.v, lz = $id('d3-lz'), w = lz.clientWidth, h = lz.clientHeight; if (!v || !w || !h || (w === v.w && h === v.h)) return;
+  const antes = v.w; v.w = w; v.h = h; v.ren.setSize(w, h); v.cam.aspect = w / h; v.cam.updateProjectionMatrix();
+  if (antes) d3Vista(v.vista); else d3Pide();
+}
+// Se dibuja solo cuando algo cambia
+function d3Pide() { const v = D3.v; if (v && !v.raf) v.raf = requestAnimationFrame(() => { v.raf = 0; if (D3.v === v) d3Pinta(); }); }
+function d3Pinta() {
+  const v = D3.v; v.ren.render(v.esc, v.cam);
+  const ver = $id('d3-tx').checked, fl = $id('d3-fl').checked, l = [];
+  v.et.forEach(e => {
+    const on = ver && (fl || !e.fl); e.el.style.display = on ? '' : 'none'; if (!on) return;
+    const p = e.p.clone().project(v.cam), h = e.el.offsetHeight, y = (1 - p.y) / 2 * v.h;
+    l.push({ e, w: e.el.offsetWidth, h, px: (p.x + 1) / 2 * v.w, py: y, y: y - h / 2 });
+  });
+  // textos en dos columnas, a los lados; si la viga se gira, cambian de lado para que las guías no la crucen
+  const m = d => { const a = l.filter(o => o.e.dx === d); return a.reduce((t, o) => t + o.px, 0) / (a.length || 1); }, gira = m(-1) > m(1) + 20 ? -1 : 1;
+  let g = '';
+  const pon = (o, x, x1, y1, guia) => { const f = n => n.toFixed(1); o.e.el.style.transform = `translate(${f(x)}px,${f(o.y)}px)`;
+    if (guia) g += `<path d="M${f(x1)} ${f(y1)}L${f(o.px)} ${f(o.py)}" stroke="${o.e.c}" stroke-width="1.3"/>`;
+    g += `<circle cx="${f(o.px)}" cy="${f(o.py)}" r="3.5" fill="${o.e.c}" stroke="var(--k-fondo)"/>`; };
+  if (v.w < 640) {                                                   // pantalla estrecha: textos arriba y abajo de la viga
+    const yc = l.slice().sort((a, c) => a.py - c.py), ar = yc.slice(0, Math.ceil(l.length / 2)), ab = yc.slice(Math.ceil(l.length / 2)).reverse();
+    [[ar, 1], [ab, -1]].forEach(([a, sg]) => a.forEach((o, i) => { const x = o.px < v.w / 2 ? 8 : v.w - o.w - 8; o.y = sg > 0 ? 8 + i * (o.h + 5) : v.h - 8 - o.h - i * (o.h + 5); pon(o, x, Math.max(x + 8, Math.min(x + o.w - 8, o.px)), sg > 0 ? o.y + o.h : o.y, true); }));
+  } else [-1, 1].forEach(d => {
+    const a = l.filter(o => o.e.dx * gira === d).sort((x, y) => x.y - y.y), sep = 6;
+    a.forEach((o, i) => { o.y = Math.max(8, i ? a[i - 1].y + a[i - 1].h + sep : 0, o.y); });
+    for (let i = a.length - 1, max = v.h - 8; i >= 0; i--) { a[i].y = Math.min(a[i].y, max - a[i].h); max = a[i].y - sep; }
+    a.forEach(o => { const x = d < 0 ? 10 : v.w - o.w - 10, x1 = d < 0 ? x + o.w : x; pon(o, x, x1, o.y + o.h / 2, (o.px - x1) * -d > 4); });
+  });
+  $id('d3-ln').innerHTML = g;
+}
+function d3Ver() {
+  const v = D3.v; if (!v) return;
+  const t = $id('d3-tr').checked;
+  v.horm.forEach((m, i) => { m.material.transparent = t; m.material.opacity = t ? (i < v.horm.length - 1 ? 0.45 : 0.25) : 1; m.material.depthWrite = !t; m.material.needsUpdate = true; });
+  v.fl.visible = $id('d3-fl').checked; d3Pide();
+}
+function d3Vista(n) {
+  const v = D3.v; if (!v) return;
+  v.vista = n = n || 'iso';
+  const dir = { iso: [0.72, 0.4, 1], frente: [0, 0.0001, 1], lado: [1, 0.0001, 0] }[n], an = v.w < 640;
+  v.cam.fov = n === 'iso' ? 32 : 6; v.cam.updateProjectionMatrix();          // de frente y de lado, casi sin perspectiva
+  if (!v.pts) {                                                              // esquinas de todo lo dibujado, para encuadrarlo
+    const B = new THREE.Box3(); v.pts = []; v.esc.updateMatrixWorld(true);
+    v.esc.traverse(o => { if (!o.isMesh) return; const c = new THREE.Box3().setFromObject(o); B.union(c); [c.min.x, c.max.x].forEach(x => [c.min.y, c.max.y].forEach(y => [c.min.z, c.max.z].forEach(z => v.pts.push(new THREE.Vector3(x, y, z))))); });
+    v.cen = B.getCenter(new THREE.Vector3());
+  }
+  // deja sitio para los textos: a los lados o, en pantalla estrecha, arriba y abajo
+  const mx = an ? 0.94 : n === 'lado' ? 0.72 : 0.6, my = an ? 0.6 : 0.9, u = new THREE.Vector3(...dir).normalize(), cabe = d => {
+    v.cam.position.copy(v.cen).addScaledVector(u, d); v.cam.lookAt(v.cen); v.cam.updateMatrixWorld();
+    return v.pts.every(p => { const q = p.clone().project(v.cam); return q.z < 1 && Math.abs(q.x) <= mx && Math.abs(q.y) <= my; }); };
+  let lo = 1, hi = 200; for (let i = 0; i < 18; i++) { const m = (lo + hi) / 2; if (cabe(m)) hi = m; else lo = m; }
+  cabe(hi); v.ctl.target.copy(v.cen); v.ctl.minDistance = hi * 0.3; v.ctl.maxDistance = hi * 2.5; v.ctl.update();
+  document.querySelectorAll('[data-v3]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.v3 === n)));
+  d3Pide();
+}
+$id('d3').addEventListener('click', e => { if (e.target === e.currentTarget) e.currentTarget.close(); });
+$id('d3').addEventListener('keydown', e => { if (e.key === 'Escape') e.stopPropagation(); });
+$id('d3').addEventListener('close', d3Quitar);
+
 /* ── Factor demanda/capacidad (Mu/φMn) y qué implica ── */
 // Los tramos por debajo de 1 son criterio de práctica; el código solo exige Mu ≤ φMn (§9.5.1.1)
 function dcTxt(v) { return !isFinite(v) ? '—' : (v > 1.00001 ? Math.ceil(v * 100 - 1e-6) / 100 : v).toFixed(2); }
@@ -4759,7 +4959,7 @@ function hiPoner(f0, d) {
 document.addEventListener('keydown', e => {
   if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
   const k = e.key.toLowerCase(), s = k === 'z' ? (e.shiftKey ? 1 : -1) : k === 'y' ? 1 : 0;
-  if (!s || GUIA.abierta || $id('df').open || e.target.matches('textarea,input[type=text],input:not([type])')) return;     // en el nombre, el deshacer normal del texto
+  if (!s || GUIA.abierta || $id('df').open || $id('d3').open || e.target.matches('textarea,input[type=text],input:not([type])')) return;     // en el nombre, el deshacer normal del texto
   e.preventDefault(); hiIr(s);
 });
 
