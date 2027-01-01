@@ -288,6 +288,18 @@ body.vc-full #vc-estado{max-height:84px;overflow:auto;padding:8px 14px;margin:0}
 .vs-bot{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.vs-bot .vc-b{font-size:12px;padding:7px 10px}
 @media(max-width:900px){.vs-pop{left:8px!important;right:8px;top:auto!important;bottom:8px;width:auto;max-height:62vh}}
 #vz-pop{z-index:610}
+#df{width:min(1240px,calc(100vw - 24px));max-height:calc(100vh - 24px);margin:auto;overflow:auto;background:var(--k-panel);color:var(--k-tx);border:1px solid var(--k-borde2);border-radius:12px;padding:0 20px 20px;font-size:14px;line-height:1.5}
+#df::backdrop{background:rgba(1,4,9,.72)}
+.df-cab{position:sticky;top:0;z-index:1;background:var(--k-panel);display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 0 10px}
+.df-cab h2{font-size:18px}.df-sub{color:var(--k-tx2)}.df-pie,.df-ley{color:var(--k-tx3);font-size:12.5px}
+.df-sw{max-width:360px;margin:10px 0 0}.df-ancho{overflow-x:auto;margin:10px 0 4px}.df-ancho svg{min-width:1000px}
+#df svg{display:block;width:100%;font-family:Inter,sans-serif;font-size:13px}#df svg text:not([fill]){fill:var(--k-tx2)}#df svg .b{font-weight:600;paint-order:stroke;stroke:var(--k-panel);stroke-width:4px;stroke-linejoin:round}#df svg .t{font-size:15px;font-weight:600;fill:var(--k-tx)}
+.df-dos{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:20px}.df-dos section{min-width:0}.df-dos h3{font-size:15px;margin-bottom:8px}
+.df-ley{display:flex;flex-wrap:wrap;gap:4px 16px}.df-ley i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px}
+.df-cri{list-style:none;display:grid;gap:10px}.df-cri .si{color:var(--k-verde)}.df-cri .no{color:var(--k-rojo2);font-weight:600}.df-cri .av{color:var(--k-ambar)}
+#df table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}#df th,#df td{text-align:left;padding:6px 10px 6px 0;border-top:1px solid var(--k-linea);font-weight:400}#df td:last-child{text-align:right;padding-right:0;white-space:nowrap}#df td:nth-child(2){color:var(--k-tx3)}
+#cviz{touch-action:manipulation}
+@media(max-width:900px){.df-dos{grid-template-columns:minmax(0,1fr);gap:20px}#df{padding:0 14px 16px}}
 #vz-pop input,#vz-pop select{background:var(--k-fondo);border:1px solid var(--k-borde);border-radius:6px;color:var(--k-tx);font-size:13px;padding:7px;width:100%;min-width:0}
 #vz-pop input:focus,#vz-pop select:focus{border-color:var(--k-azul);outline:1px solid var(--k-azul)}#vz-pop input::placeholder{color:var(--k-tx3)}
 .vz-g{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px;margin-top:10px}.vz-g label{font-size:12px;color:var(--k-tx2)}.vz-g label input{margin-top:4px}
@@ -429,6 +441,7 @@ body.vc-full #vc-estado{max-height:84px;overflow:auto;padding:8px 14px;margin:0}
   .g-lado svg{max-height:190px}.g-pasos li{font-size:0}.g-pasos li.on{font-size:12px;flex:3}
   .g-pie{flex-wrap:wrap}.g-pie .chk-row{width:100%}.g-pie button{flex:1}
 }
+@media(min-width:901px) and (max-width:1280px){.results-body{grid-template-columns:minmax(0,1fr);align-content:start;overflow-y:auto}.res-card{overflow:visible;border-right:none;border-bottom:1px solid var(--k-linea)}}
 @media(max-width:900px){.panel-pie{position:static}.tb-der{margin-left:0;flex-wrap:wrap;row-gap:8px}.main,.results-body{grid-template-columns:minmax(0,1fr)!important}#btn-unidades span{display:inline}#u-pop,#aj-pop{right:auto;left:0}.tb-der{position:relative}.u-wrap{position:static}}
 @media(prefers-reduced-motion:reduce){.tabs button.primero::after{animation:none}}
 
@@ -513,6 +526,7 @@ body.vc-full #vc-estado{max-height:84px;overflow:auto;padding:8px 14px;margin:0}
 <div id="vs-pop" class="vs-pop" role="dialog" aria-labelledby="vs-tit" tabindex="-1" hidden></div>
 <div id="ab-pop" role="dialog" aria-labelledby="ab-tit" tabindex="-1" hidden></div>
 <div id="dc-pop" role="tooltip" hidden></div>
+<dialog id="df" aria-labelledby="df-tit"><div class="df-cab"><h2 id="df-tit">Deformaciones, bloque de Whitney y φ</h2><button type="button" class="vc-x" aria-label="Cerrar" onclick="this.closest('dialog').close()">✕</button></div><div id="df-cuerpo"></div></dialog>
 
 <!-- ══════════════ MODAL: REPORTE ACUMULADO DE VIGAS ══════════════ -->
 <div id="report-modal" style="display:none;position:fixed;inset:0;background:rgba(1,4,9,0.72);
@@ -688,6 +702,12 @@ body.vc-full #vc-estado{max-height:84px;overflow:auto;padding:8px 14px;margin:0}
     <div class="grupo only-prac"><h3>Varillas en tracción (As)</h3>
       <div class="field"><label for="pr-nt">Cantidad</label><input id="pr-nt" type="number" min="2" step="1" placeholder="Auto" oninput="recalc()"></div>
       <div class="field"><label for="pr-dbt">Diámetro</label><select id="pr-dbt" onchange="recalc()"></select></div>
+      <div class="field" style="grid-column:1/-1"><label for="pr-cap">Capas</label><select id="pr-cap" onchange="recalc()"><option value="0">Automático: dos si no cabe en una</option><option value="1">Una capa</option><option value="2">Dos capas</option></select></div>
+      <div class="aci-note">La segunda capa va justo encima de la primera, con 25 mm libres. Baja el peralte d, y el cálculo ya lo cuenta.</div>
+    </div>
+    <div class="grupo only-prac" id="gr-piel" hidden><h3>Acero de piel</h3>
+      <div class="field" style="grid-column:1/-1"><label for="pr-dpi">Diámetro</label><select id="pr-dpi" onchange="recalc()"></select></div>
+      <div class="aci-note" id="piel-nota"></div>
     </div>
     <div class="grupo only-acad"><h3>Acero en compresión</h3>
       <div class="field"><label for="i-dp">Recubrimiento al acero de compresión, d' <em data-u="L">cm</em></label>
@@ -770,6 +790,7 @@ body.vc-full #vc-estado{max-height:84px;overflow:auto;padding:8px 14px;margin:0}
       <div class="res-title" style="align-self:stretch">Detalle de Refuerzo</div>
       <div class="viz-section">
         <canvas id="cviz" width="420" height="560"></canvas>
+        <button type="button" class="vc-b" id="btn-df" onclick="dfAbrir()" title="También con doble clic en el hormigón">Ver deformaciones, Whitney y φ</button>
         <div class="yield-badges" id="yield-badges"></div>
         <div class="legend">
           <span><i style="background:#1f6feb40"></i>Zona compresión (a)</span>
@@ -807,12 +828,12 @@ body.vc-full #vc-estado{max-height:84px;overflow:auto;padding:8px 14px;margin:0}
    ACI 318-25 — bloque rectangular equivalente (Whitney)
    Simple: portado desde vigaflexionv0.0.9.py
    Doble: método clásico de compatibilidad de deformaciones,
-          fijando c en el límite controlado por tracción (εt=0.005)
+          fijando c en el límite controlado por tracción (εt = εty + 0.003)
 ════════════════════════════════════════════════════════ */
 const GAMMA = 0.85;      // 0.85·f'c — intensidad del bloque equivalente (§22.2.2.4.1)
 const EPS_U = 0.003;     // deformación última del hormigón (§22.2.2.1)
-const EPS_TL = 0.005;    // límite inferior de εt para sección controlada por tracción (Tabla 21.2.2)
 const ES = 200000;       // módulo de elasticidad del acero, MPa (§20.2.2.2)
+const epsTL = fy => fy / ES + 0.003;   // εt mínimo para sección controlada por tracción, φ = 0.9 (Tabla 21.2.2, §9.3.3.1)
 
 function beta1(fc) {
   if (fc <= 28) return 0.85;
@@ -820,7 +841,7 @@ function beta1(fc) {
   return 0.85 - (0.05 * (fc - 28) / 7);
 }
 function rhoMax(beta_1, fc, fy) {
-  return ((GAMMA * beta_1 * fc) / fy) * (EPS_U / (EPS_U + EPS_TL));
+  return ((GAMMA * beta_1 * fc) / fy) * (EPS_U / (EPS_U + epsTL(fy)));
 }
 
 function calcViga(p) {
@@ -832,7 +853,7 @@ function calcViga(p) {
   const beta_1 = beta1(fc);
   const rho_max = rhoMax(beta_1, fc, fy);
 
-  const As_max = rho_max * b * d * 10000;   // cm² — As máx. sección simplemente reforzada (εt=0.005)
+  const As_max = rho_max * b * d * 10000;   // cm² — As máx. sección simplemente reforzada (εt = εty + 0.003)
   const phi_Mmax = 0.9 * As_max * fy * (d * 100 - (As_max * fy) / (2 * GAMMA * fc * b * 100)) / 1000; // kN·m
 
   const Asmin1 = (Math.sqrt(fc) * b * d / (4 * fy)) * 10000;
@@ -868,17 +889,17 @@ function calcViga(p) {
     b_cm, h_cm, r_cm, d_cm: d * 100,
     fc, fy, Mu,
     beta_1, rho_max, As_max, phi_Mmax, As_min, Asmin1, Asmin2,
-    As, a, c, needsComp, detail, doubly,
+    As, As_dis: Math.max(As, As_min), a, c, needsComp, detail, doubly,      // As: el que pide Mu; As_dis: el que hay que colocar
   };
 }
 
 /* ── Diseño doblemente reforzado — ACI 318-25 ──
    Se fija c = c1 (el máximo permitido para sección controlada por
-   tracción, εt=0.005 → φ=0.9, Tabla 21.2.2) y se añade el par
+   tracción, εt = εty + 0.003 → φ=0.9, Tabla 21.2.2) y se añade el par
    As2/A's para cubrir el momento adicional sobre M n1 sin mover
    el eje neutro (así φ=0.9 se mantiene exacto). */
 function calcDoublyReinforced(dcm, bcm, dp_cm, fc, fy, beta_1, As1, phi_Mn1, Mu) {
-  const c1 = dcm * EPS_U / (EPS_U + EPS_TL);   // cm — c máx. controlado por tracción
+  const c1 = dcm * EPS_U / (EPS_U + epsTL(fy));   // cm — c máx. controlado por tracción
   const a1 = beta_1 * c1;
 
   const Mn1 = phi_Mn1 / 0.9;      // kN·m nominal (sección simplemente reforzada, As1)
@@ -1112,20 +1133,71 @@ function recalc() {
 
 function readParams() {
   return {
-    b_cm: getV('i-b') || 30,
-    h_cm: getV('i-h') || 50,
-    r_cm: getV('i-r') || 5,
+    b_cm: getV('i-b'),
+    h_cm: getV('i-h'),
+    r_cm: getV('i-r'),
     fc:   parseFloat(document.getElementById('i-fc').value) || 28,
     fy:   parseFloat(document.getElementById('i-fy').value) || 420,
-    Mu:   getV('i-Mu') || 0,
+    Mu:   getV('i-Mu'),
     hasComp: document.getElementById('i-hascomp').checked,
-    dp_cm: getV('i-dp') || 6,
-    Asp_cm2: getV('i-Asp') || 0,
+    dp_cm: getV('i-dp'),
+    Asp_cm2: getV('i-Asp'),
   };
 }
 
+// Datos del modo académico que no se pueden calcular: campo → qué corregir
+function acValidar(p) {
+  const e = {};
+  if (!(p.b_cm >= 10)) e.b = `La base b debe ser de al menos ${qLc(10)}.`;
+  if (!(p.h_cm >= 15)) e.h = `La altura h debe ser de al menos ${qLc(15)}.`;
+  if (!(p.r_cm > 0 && (e.h || p.r_cm < p.h_cm))) e.r = 'El recubrimiento r debe ser mayor que 0 y menor que h.';
+  if (!(p.dp_cm > 0 && (e.h || e.r || p.dp_cm < p.h_cm - p.r_cm))) e.dp = "El recubrimiento d' debe ser mayor que 0 y menor que d.";
+  if (!(p.Mu >= 0)) e.Mu = 'Indica el momento Mu (0 o mayor).';
+  if (p.hasComp && !(p.Asp_cm2 >= 0)) e.Asp = "Indica el A's manual (0 o mayor).";
+  return e;
+}
+// Sección académica con áreas concretas de As y A's (cm²), resuelta por compatibilidad de deformaciones
+function acSec(r, p, As, Asp) {
+  const g = { b: r.b_cm * 10, h: r.h_cm * 10, d: r.d_cm * 10, dp: p.dp_cm * 10, Asp: Asp * 100, fc: r.fc, fy: r.fy, b1: r.beta_1, epsy: r.fy / ES };
+  return { g, As: As * 100, sec: prSolve(g, As * 100) };
+}
+const acDuctil = x => x.sec.epst >= x.g.epsy + 0.003 - 1e-6;
+/* Combinaciones del modo académico y la recomendada: la de menos acero que cabe, llega al área de diseño y mantiene εt ≥ εty + 0.003
+   con las varillas ya redondeadas. Si A's es necesario, As y A's se eligen juntos: redondear solo As hacia arriba haría la falla menos dúctil */
+function acCombos(r, p) {
+  if (r.needsComp && r.doubly.err) return { T: [], C: [], t: null, c: null };
+  const T = findBarCombos(r.As_dis, r.b_cm, r.r_cm), C = r.needsComp ? findBarCombos(r.doubly.Asp, r.b_cm, p.dp_cm) : [];
+  const orden = l => l.filter(x => x.feasible).sort((x, y) => x.As_prov - y.As_prov), lt = orden(T);
+  const mas = (x, n) => ({ ...x, n, As_prov: n * x.area, excess: (n * x.area / r.doubly.Asp - 1) * 100, sReal: (x.avail_mm - n * x.mm) / (n - 1), feasible: n <= 10 && (x.avail_mm - n * x.mm) / (n - 1) >= x.sMin - 1e-6 });
+  const lc = orden(C.flatMap(x => Array.from({ length: Math.max(1, 11 - x.n) }, (_, i) => mas(x, x.n + i))));
+  let t = lt[0] || null, c = lc[0] || null;
+  if (r.needsComp) { buscar: for (const x of lt) for (const y of lc) if (acDuctil(acSec(r, p, x.As_prov, y.As_prov))) { t = x; c = y; break buscar; } }
+  else t = lt.find(x => acDuctil(acSec(r, p, x.As_prov, 0))) || t;
+  const pon = (l, m) => l.map(x => (m && x.code === m.code ? m : x));
+  return { T: pon(T, t), C: pon(C, c), t, c };
+}
+// Por qué no cumple lo que está colocado; vacío = cumple
+function acFallas(r, p) {
+  if (r.needsComp && r.doubly.err) return [r.doubly.err];
+  const k = acCombos(r, p), l = [], ve = (n, sel, mejor, nec) => {
+    if (!sel) { if (!mejor) l.push(`${n} no cabe en una capa con ninguna varilla: aumenta b o h`); return; }
+    if ((sel.avail_mm - sel.n * sel.mm) / (sel.n - 1) < sel.sMin - 1e-6) l.push(`${n}: ${sel.n}${sel.short} no cabe en una capa`);
+    if (sel.As_prov < nec * 0.99999) l.push(`${n}: ${sel.n}${sel.short} = ${qA(sel.As_prov, 2)}, menos que los ${qA(nec, 2)} necesarios`);
+  };
+  ve('As', selectedTensionBar, k.t, r.As_dis);
+  if (r.needsComp) ve("A's", selectedCompBar, k.c, r.doubly.Asp);
+  if (!l.length && selectedTensionBar && (!r.needsComp || selectedCompBar)) {
+    const x = acSec(r, p, selectedTensionBar.As_prov, r.needsComp ? selectedCompBar.As_prov : 0);
+    if (!acDuctil(x)) l.push(`Con las varillas colocadas εt = ${f4(x.sec.epst)} &lt; ${f4(epsTL(r.fy))}: demasiado As, la sección deja de estar controlada por tracción (§9.3.3.1). ${r.needsComp ? "Pon más A's o agranda la sección" : 'Prueba otra varilla o agranda la sección'}`);
+  }
+  return l;
+}
+function acEstado() { const f = acFallas(_lastR, _lastP); setDot(f.length ? 'err' : 'ok', f.length ? 'No cumple' : 'Listo'); return f; }
+function acCambio() { drawSection(_lastR, _lastP); renderVerif(_lastR, _lastP); acEstado(); }     // cambió la varilla elegida, no el cálculo
+
 let _lastR = null, _lastP = null;
 let selectedTensionBar = null, selectedCompBar = null;
+let SEC_R = null;    // rectángulo del hormigón en el lienzo, para el doble clic
 let hoverZones = []; // regiones del canvas (As/A's) para el tooltip de barra
 
 function _doCalc() {
@@ -1137,31 +1209,31 @@ function _doCalc() {
   if (AB.kind) abRender();
 }
 function acDoCalc() {
-  const p = readParams();
-  const r = calcViga(p);
+  prLimpiarParpadeo();
+  const p = readParams(), errs = acValidar(p), ke = Object.keys(errs);
+  const r = ke.length ? { err: ke.map(k => errs[k]).join('<br>') } : calcViga(p);
   _lastR = r.err ? null : r;
   _lastP = p;
   selectedTensionBar = null;
   selectedCompBar = null;
   if (r.err) {
-    setDot('err', 'Error');
+    setDot('err', 'Revisar datos');
+    if (!GUIA.abierta) ke.forEach((k, i) => prParpadear(k, 'Corrige este dato', i === 0));
+    ['s-As', 's-a', 's-c', 's-phiMn', 's-Asmin', 's-Asmax', 's-Asp'].forEach(id => { $id(id).textContent = '—'; $id(id).className = 'scard-val'; });
+    $id('s-dc').innerHTML = ''; lienzo(); hoverZones = []; SEC_R = null;
+    closeBarsModal(); closeAciModal(); abCerrar();
     document.getElementById('msg-content').innerHTML = `<div class="msg-box err">${r.err}</div>`;
     document.getElementById('verif-content').innerHTML = '';
     document.getElementById('formula-detail').innerHTML = '';
     document.getElementById('yield-badges').innerHTML = '';
     return;
   }
-  setDot('ok', 'Listo');
   document.getElementById('manual-comp-row').style.display = r.needsComp ? 'none' : '';
 
   // Auto-selecciona la combinación de barras más óptima para este cálculo;
   // el usuario puede cambiarla luego en "📐 Combinación de Barras".
-  if (!(r.needsComp && r.doubly && r.doubly.err)) {
-    selectedTensionBar = bestBarCombo(findBarCombos(r.As, r.b_cm, r.r_cm));
-  }
-  if (r.needsComp && r.doubly && !r.doubly.err) {
-    selectedCompBar = bestBarCombo(findBarCombos(r.doubly.Asp, r.b_cm, p.dp_cm));
-  }
+  ({ t: selectedTensionBar, c: selectedCompBar } = acCombos(r, p));
+  acEstado();
 
   if (GUIA.abierta) return;                                         // la guía tapa los resultados; cerrarGuia() los pinta
   renderSummary(r, p);
@@ -1179,7 +1251,7 @@ function renderYieldBadges(r) {
   const eps_y = r.fy / ES;
 
   let eps_t = null;
-  if (r.needsComp) eps_t = EPS_TL;
+  if (r.needsComp) eps_t = epsTL(r.fy);
   else if (r.detail) eps_t = EPS_U * (r.d_cm - r.c) / r.c;
 
   let html = '';
@@ -1206,7 +1278,7 @@ function f2(v) { return typeof v === 'number' && isFinite(v) ? v.toFixed(2) : '�
 function f4(v) { return typeof v === 'number' && isFinite(v) ? v.toFixed(4) : '—'; }
 
 function renderSummary(r, p) {
-  document.getElementById('s-As').textContent = nA(r.As);
+  document.getElementById('s-As').textContent = nA(r.As_dis);
   document.getElementById('s-a').textContent  = nL(r.a);
   document.getElementById('s-c').textContent  = nL(r.c);
 
@@ -1237,7 +1309,7 @@ function renderMsg(r) {
       html = `<div class="msg-box err">⚠ Se requiere acero de compresión pero el diseño no es válido con el d' actual:<br>${r.doubly.err}</div>`;
     } else {
       html = `<div class="msg-box warn">⚠ Sección doblemente reforzada (ACI 318-25) — φMn simple (${qM(r.phi_Mmax, 1)}) &lt; Mu (${qM(r.Mu, 1)}).<br>
-        As total = ${qA(r.As, 2)} (As₁=${f2(r.doubly.As1)} + As₂=${f2(r.doubly.As2)}) · A's = ${qA(r.doubly.Asp, 2)}</div>`;
+        As total = ${qA(r.As, 2)} (As₁=${nA(r.doubly.As1)} + As₂=${nA(r.doubly.As2)}) · A's = ${qA(r.doubly.Asp, 2)}</div>`;
     }
   } else {
     html = `<div class="msg-box ok">✓ No necesita acero a compresión — φMn (${qM(r.phi_Mmax, 1)}) ≥ Mu (${qM(r.Mu, 1)}).</div>`;
@@ -1251,18 +1323,16 @@ function renderVerif(r, p) {
   const vWarn = t => `<div class="verif-item warn"><div class="vdot"></div><span class="vtext">⚠ ${t}</span></div>`;
   const vInfo = t => `<div class="verif-item info"><div class="vdot"></div><span class="vtext">ℹ ${t}</span></div>`;
 
-  let items = [];
+  let items = acFallas(r, p).map(vErr);
   items.push(vInfo(`d = h − r = ${qL(r.d_cm, 2)}`));
   items.push(vInfo(`β₁ = ${f2(r.beta_1)}   ·   ρmáx = ${f4(r.rho_max)}`));
 
   if (r.needsComp) {
     const d = r.doubly;
     items.push(vWarn(`Mu/φ = ${qM(d.Mn_req, 1)} &gt; Mn₁ = ${qM(d.Mn1, 1)} — se añade el par As₂/A's (§22.2, diseño doblemente reforzado)`));
-    items.push(vInfo(`c fijado en el límite controlado por tracción: c = c₁ = ${qL(d.c1, 2)} (εt = 0.005 → φ = 0.9, Tabla 21.2.2)`));
+    items.push(vInfo(`c fijado en el límite controlado por tracción: c = c₁ = ${qL(d.c1, 2)} (εt = εty + 0.003 = ${f4(epsTL(r.fy))} → φ = 0.9, Tabla 21.2.2)`));
 
-    if (d.err) {
-      items.push(vErr(d.err));
-    } else {
+    if (!d.err) {
       items.push(vInfo(`εs' = ${f4(d.eps_sp)}   ·   εy = ${f4(d.eps_y)}`));
       items.push(d.yields
         ? vOk(`El acero de compresión fluye (εs' ≥ εy) → f's' = fy = ${qS(r.fy, 1)}`)
@@ -1274,13 +1344,13 @@ function renderVerif(r, p) {
       const cumpleMin = r.As >= r.As_min;
       items.push(cumpleMin
         ? vOk(`As total = ${qA(r.As, 2)} ≥ As mín = ${qA(r.As_min, 2)}`)
-        : vWarn(`As total = ${qA(r.As, 2)} &lt; As mín = ${qA(r.As_min, 2)} — usar As mín`));
+        : vWarn(`As total = ${qA(r.As, 2)} &lt; As mín = ${qA(r.As_min, 2)} — se coloca As mín`));
     }
   } else {
     const cumpleMin = r.As >= r.As_min;
     items.push(cumpleMin
       ? vOk(`As = ${qA(r.As, 2)} ≥ As mín = ${qA(r.As_min, 2)}`)
-      : vWarn(`As = ${qA(r.As, 2)} &lt; As mín = ${qA(r.As_min, 2)} — usar As mín`));
+      : vWarn(`As = ${qA(r.As, 2)} &lt; As mín = ${qA(r.As_min, 2)} — se coloca As mín`));
 
     const cumpleMax = r.As <= r.As_max;
     items.push(cumpleMax
@@ -1298,7 +1368,7 @@ function renderVerif(r, p) {
 function renderFormulas(r) {
   let html = `<div class="formula-box">
     <span class="lbl">β₁ =</span> <span class="val">${f2(r.beta_1)}</span><br>
-    <span class="lbl">ρmáx = (γ·β₁·f'c/fy)·(εu/(εu+0.005)) =</span> <span class="val">${f4(r.rho_max)}</span><br>
+    <span class="lbl">ρmáx = (γ·β₁·f'c/fy)·(εu/(εu+εty+0.003)) =</span> <span class="val">${f4(r.rho_max)}</span><br>
     <span class="lbl">As máx = ρmáx·b·d =</span> <span class="val">${qA(r.As_max, 2)}</span><br>
     <span class="lbl">φMn (As máx) =</span> <span class="val">${qM(r.phi_Mmax, 1)}</span><br><br>
     <span class="lbl">As mín = max(√f'c·b·d/4fy , 1.4·b·d/fy)</span><br>
@@ -1328,7 +1398,7 @@ function renderFormulas(r) {
     const d = r.doubly;
     html += `<div class="formula-box" style="margin-top:6px">
       <span class="lbl">Diseño doblemente reforzado — c fijo en el límite controlado por tracción:</span><br>
-      c₁ = d·εu/(εu+0.005) = <span class="val">${qL(d.c1, 2)}</span>
+      c₁ = d·εu/(εu+εty+0.003) = <span class="val">${qL(d.c1, 2)}</span>
       <span class="lbl">&nbsp;&nbsp;a₁ = β₁·c₁ =</span> <span class="val">${qL(d.a1, 2)}</span><br>
       As₁ = As máx = <span class="val">${qA(d.As1, 2)}</span>
       <span class="lbl">&nbsp;&nbsp;Mn₁ = φMn(As máx)/0.9 =</span> <span class="val">${qM(d.Mn1, 1)}</span><br><br>
@@ -1367,7 +1437,7 @@ function renderAciModalBody(r, p) {
   let eps_t, cUsed;
   if (r.needsComp) {
     cUsed = r.doubly.c1;
-    eps_t = EPS_TL; // fijado por construcción en el límite controlado por tracción
+    eps_t = epsTL(r.fy); // fijado por construcción en el límite controlado por tracción
   } else if (r.detail) {
     cUsed = r.c;
     eps_t = EPS_U * (r.d_cm - r.c) / r.c;
@@ -1385,7 +1455,7 @@ function renderAciModalBody(r, p) {
         εy = fy/Es = ${nSc(r.fy)}/${nSc(ES)} = <b>${f4(eps_y)}</b></div>
         <div style="margin-top:8px">
         ${tensYields
-          ? `Como εt (${f4(eps_t)}) ≥ εy (${f4(eps_y)}), el acero de tracción fluye antes de que el hormigón alcance su deformación última εu=0.003 — esto valida usar fs=fy en la ecuación de equilibrio. Además εt ≥ 0.005, el límite inferior de las secciones <b>controladas por tracción</b> (Tabla 21.2.2), por lo que φ=0.9 exacto.
+          ? `Como εt (${f4(eps_t)}) ≥ εy (${f4(eps_y)}), el acero de tracción fluye antes de que el hormigón alcance su deformación última εu=0.003 — esto valida usar fs=fy en la ecuación de equilibrio. Además εt ≥ εty + 0.003 = ${f4(epsTL(r.fy))}, el límite inferior de las secciones <b>controladas por tracción</b> (Tabla 21.2.2), por lo que φ=0.9 exacto.
              Esta condición es <b>intencional</b>: la herramienta restringe el diseño a As ≤ As máx precisamente para garantizarla — así la falla es dúctil (grandes deflexiones y fisuración visibles antes del colapso) en vez de frágil por aplastamiento súbito del hormigón.`
           : `Esto no debería ocurrir en un diseño válido de esta herramienta (As siempre se limita a As máx). Si lo ves, revisa los datos de entrada.`}
         </div>
@@ -1424,7 +1494,7 @@ function renderAciModalBody(r, p) {
           <tr><td>Bloque rectangular equivalente (Whitney)</td><td>C = 0.85·f'c·a·b</td><td class="aci-ref">§22.2.2.4.1</td></tr>
           <tr><td>Factor β₁ según f'c</td><td>a = β₁·c</td><td class="aci-ref">§22.2.2.4.3</td></tr>
           <tr><td>Módulo de elasticidad del acero</td><td>Es = 200 000 MPa</td><td class="aci-ref">§20.2.2.2</td></tr>
-          <tr><td>Secciones controladas por tracción → φ=0.9</td><td>εt ≥ 0.005</td><td class="aci-ref">Tabla 21.2.2 / §21.2.2</td></tr>
+          <tr><td>Secciones controladas por tracción → φ=0.9</td><td>εt ≥ εty + 0.003</td><td class="aci-ref">Tabla 21.2.2 / §21.2.2</td></tr>
           <tr><td>Deformación de fluencia del acero</td><td>εy = fy/Es</td><td class="aci-ref">§21.2.2</td></tr>
           <tr><td>Acero mínimo a flexión</td><td>As,mín = max(0.25√f'c/fy, 1.4/fy)·b·d</td><td class="aci-ref">§9.6.1.2</td></tr>
           <tr><td>Equilibrio de fuerzas, sección simplemente reforzada</td><td>As·fy = 0.85·f'c·a·b</td><td class="aci-ref">§22.2 (aplicación de §22.2.1–22.2.2)</td></tr>
@@ -1488,7 +1558,7 @@ function addToReport() {
   const r = _lastR, p = _lastP;
   const nameInput = document.getElementById('i-nombre');
   const name = nameInput.value.trim() || `Viga ${reportList.length + 1}`;
-  const cumple = r.needsComp ? !(r.doubly && r.doubly.err) : true;
+  const fallas = acFallas(r, p), cumple = !fallas.length;
 
   const entry = {
     id: Date.now() + '-' + Math.random().toString(36).slice(2),
@@ -1496,9 +1566,10 @@ function addToReport() {
     timestamp: new Date().toLocaleString('es'),
     b_cm: r.b_cm, h_cm: r.h_cm, r_cm: r.r_cm, fc: r.fc, fy: r.fy, Mu: r.Mu, dp_cm: p.dp_cm,
     needsComp: r.needsComp,
-    As: r.As, a: r.a, c: r.c, phi_Mmax: r.phi_Mmax, As_min: r.As_min, As_max: r.As_max,
+    As: r.As_dis, a: r.a, c: r.c, phi_Mmax: r.phi_Mmax, As_min: r.As_min, As_max: r.As_max,
     doubly: r.doubly,
-    cumple,
+    cumple, fallas,
+    barras: [['As', selectedTensionBar], ["A's", r.needsComp && selectedCompBar]].filter(x => x[1]).map(([n, x]) => [n, x.n + x.short, x.As_prov]),
     img: imgReporte(),
   };
   reportList.push(entry);
@@ -1530,16 +1601,21 @@ function closeReportModal() {
   document.getElementById('report-modal').style.display = 'none';
 }
 
+const hT = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));     // texto escrito por el usuario dentro de HTML
+const repBarras = e => (e.barras || []).map(([n, t, A]) => `${n}: ${t} = ${qA(A, 2)}`).join(' · ');
+const repFallas = e => (e.fallas || []).filter(f => !(e.doubly && e.doubly.err)).map(f => '⚠ ' + f).join('<br>');
 function reportEntrySummary(e) {
   if (e.modo === 'practico') return e.filas.map(([k, v]) => `<b>${k}:</b> ${v}`).join('<br>');
   let s = `b=${qL(e.b_cm, 1)} · h=${qL(e.h_cm, 1)} · f'c=${qSc(e.fc)} · fy=${qSc(e.fy)} · Mu=${qM(e.Mu, 1)}<br>`;
   if (e.needsComp) {
-    s += e.cumple
+    s += !e.doubly.err
       ? `As total=${qA(e.As, 2)} (doblemente reforzada) · A's=${qA(e.doubly.Asp, 2)} · ${e.doubly.yields ? 'A\'s fluye' : 'A\'s no fluye'}`
       : `⚠ ${e.doubly.err}`;
   } else {
     s += `As=${qA(e.As, 2)} · φMn=${qM(e.phi_Mmax, 1)} ≥ Mu (no necesita compresión)`;
   }
+  if (repBarras(e)) s += `<br>Varillas: ${repBarras(e)}`;
+  if (repFallas(e)) s += `<br>${repFallas(e)}`;
   return s;
 }
 
@@ -1553,7 +1629,7 @@ function renderReportModal() {
     <div class="report-item ${e.cumple ? '' : 'err'}">
       <img class="report-thumb" src="${e.img}">
       <div class="report-info">
-        <div class="report-name">${i + 1}. ${e.name}
+        <div class="report-name">${i + 1}. ${hT(e.name)}
           <span class="report-status ${e.cumple ? 'ok' : 'err'}">${e.cumple ? '✓ Cumple' : '✗ No cumple'}</span>
         </div>
         <div class="report-meta">${reportEntrySummary(e)}</div>
@@ -1566,9 +1642,10 @@ function renderReportModal() {
 function exportReportPDF() {
   if (!reportList.length) { showToast('⚠ El reporte está vacío.'); return; }
   const win = window.open('', '', 'width=900,height=1000');
+  if (!win) { showToast('⚠ El navegador bloqueó la ventana del reporte. Permite las ventanas emergentes de esta página.'); return; }
   const rows = reportList.map((e, i) => `
     <div class="sec">
-      <h3>${i + 1}. ${e.name} <span class="st ${e.cumple ? 'ok' : 'err'}">${e.cumple ? 'CUMPLE' : 'NO CUMPLE'}</span></h3>
+      <h3>${i + 1}. ${hT(e.name)} <span class="st ${e.cumple ? 'ok' : 'err'}">${e.cumple ? 'CUMPLE' : 'NO CUMPLE'}</span></h3>
       <div class="grid">
         <img src="${e.img}">
         <table>${e.modo === 'practico' ? e.filas.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('') : `
@@ -1577,16 +1654,16 @@ function exportReportPDF() {
           <tr><td>Momento</td><td>Mu = ${qM(e.Mu, 1)}</td></tr>
           ${e.needsComp ? `
           <tr><td>Diseño</td><td>Doblemente reforzada (ACI 318-25)</td></tr>
-          ${e.cumple ? `
-          <tr><td>As total</td><td>${qA(e.As, 2)} (As₁=${f2(e.doubly.As1)} + As₂=${f2(e.doubly.As2)})</td></tr>
+          ${!e.doubly.err ? `
+          <tr><td>As total</td><td>${qA(e.As, 2)} (As₁=${nA(e.doubly.As1)} + As₂=${nA(e.doubly.As2)})</td></tr>
           <tr><td>A's</td><td>${qA(e.doubly.Asp, 2)} — d'=${qL(e.dp_cm, 1)} — ${e.doubly.yields ? 'fluye (f\'s\'=fy)' : `no fluye (f's'=${qS(e.doubly.fsp, 1)})`}</td></tr>
           <tr><td>c / a</td><td>c = ${qL(e.c, 2)} &nbsp;·&nbsp; a = ${qL(e.a, 2)}</td></tr>` : `
           <tr><td colspan="2" class="errtxt">⚠ ${e.doubly.err}</td></tr>`}
           ` : `
           <tr><td>Diseño</td><td>Simplemente reforzada</td></tr>
-          <tr><td>As</td><td>${qA(e.As, 2)} (As mín=${f2(e.As_min)} · As máx=${f2(e.As_max)})</td></tr>
+          <tr><td>As</td><td>${qA(e.As, 2)} (As mín=${nA(e.As_min)} · As máx=${nA(e.As_max)})</td></tr>
           <tr><td>φMn</td><td>${qM(e.phi_Mmax, 1)} ≥ Mu</td></tr>
-          <tr><td>c / a</td><td>c = ${qL(e.c, 2)} &nbsp;·&nbsp; a = ${qL(e.a, 2)}</td></tr>`}`}
+          <tr><td>c / a</td><td>c = ${qL(e.c, 2)} &nbsp;·&nbsp; a = ${qL(e.a, 2)}</td></tr>`}${repBarras(e) ? `<tr><td>Varillas</td><td>${repBarras(e)}</td></tr>` : ''}${repFallas(e) ? `<tr><td colspan="2" class="errtxt">${repFallas(e)}</td></tr>` : ''}`}
         </table>
       </div>
     </div>`).join('');
@@ -1683,25 +1760,22 @@ function renderBarsModal() {
 
   const noneFeasibleMsg = `<div class="msg-box err" style="color:#b91c1c;background:#fef2f2;border:1px solid #fca5a5">
     ⚠ Ninguna combinación en una sola capa cabe con este ancho y recubrimiento. Considera: aumentar b,
-    usar dos capas de refuerzo (no evaluado automáticamente por esta herramienta), o aumentar f'c/fy para reducir el As requerido.
+    usar dos capas de refuerzo (el modo práctico las calcula), o aumentar f'c/fy para reducir el As requerido.
   </div>`;
 
   // ── Tracción ──
-  const tensCombos = findBarCombos(r.As, r.b_cm, r.r_cm);
-  const tensBest = bestBarCombo(tensCombos);
+  const { T: tensCombos, C: compCombos, t: tensBest, c: compBest } = acCombos(r, p);
   const tensIsAuto = selectedTensionBar && tensBest && selectedTensionBar.code === tensBest.code;
   html += `<div>
-    <div class="aci-h">Acero de Tracción — As requerido = ${qA(r.As, 2)}</div>
+    <div class="aci-h">Acero de Tracción — As requerido = ${qA(r.As_dis, 2)}${r.As < r.As_min ? ' (manda el mínimo)' : ''}</div>
     ${selectedTensionBar ? `<div class="bars-current">Usando (${tensIsAuto ? 'óptima automática' : 'elegida manualmente'}): ${selectedTensionBar.label} × ${selectedTensionBar.n} barras (As provista = ${qA(selectedTensionBar.As_prov, 2)})
       <button onclick="clearTensionSelection()">Usar genérica</button></div>` : ''}
     ${!tensBest ? noneFeasibleMsg : ''}
-    ${barsTableHtml(tensCombos, tensBest, r.As, selectedTensionBar, 'selectTensionBar')}
+    ${barsTableHtml(tensCombos, tensBest, r.As_dis, selectedTensionBar, 'selectTensionBar')}
   </div>`;
 
   // ── Compresión (si aplica) ──
   if (r.needsComp && r.doubly && !r.doubly.err) {
-    const compCombos = findBarCombos(r.doubly.Asp, r.b_cm, p.dp_cm);
-    const compBest = bestBarCombo(compCombos);
     const compIsAuto = selectedCompBar && compBest && selectedCompBar.code === compBest.code;
     html += `<div>
       <div class="aci-h">Acero de Compresión — A's requerido = ${qA(r.doubly.Asp, 2)}</div>
@@ -1716,7 +1790,7 @@ function renderBarsModal() {
     Espaciamiento libre mínimo entre barras paralelas en una capa: s ≥ max(db, 25 mm) — ACI 318-25 §25.2.1
     (no considera el tamaño máximo del agregado; si el agregado es grueso, verifica también s ≥ (4/3)·TMN).
     El ancho disponible se calcula como b − 2·recubrimiento, asumiendo el mismo recubrimiento lateral que el ingresado.
-    "Más óptima" = la de menor exceso de área entre las que sí caben en una sola capa.
+    "Más óptima" = la de menos acero que cabe en una capa y mantiene la sección controlada por tracción con las varillas ya redondeadas.
   </div>`;
 
   body.innerHTML = html;
@@ -1724,32 +1798,28 @@ function renderBarsModal() {
 
 function setBarUnitSystem(sys) {
   barUnitSystem = sys;
-  selectedTensionBar = null;
-  selectedCompBar = null;
+  if (!_lastR) return;
+  ({ t: selectedTensionBar, c: selectedCompBar } = acCombos(_lastR, _lastP));
   renderBarsModal();
-  if (_lastR) drawSection(_lastR, _lastP);
+  acCambio();
 }
 
 function selectTensionBar(code) {
-  const r = _lastR;
-  const combos = findBarCombos(r.As, r.b_cm, r.r_cm);
-  const c = combos.find(x => x.code === code);
+  const c = acCombos(_lastR, _lastP).T.find(x => x.code === code);
   if (!c || !c.feasible) return;
   selectedTensionBar = c;
   renderBarsModal();
-  drawSection(_lastR, _lastP);
+  acCambio();
 }
 function selectCompBar(code) {
-  const r = _lastR, p = _lastP;
-  const combos = findBarCombos(r.doubly.Asp, r.b_cm, p.dp_cm);
-  const c = combos.find(x => x.code === code);
+  const c = acCombos(_lastR, _lastP).C.find(x => x.code === code);
   if (!c || !c.feasible) return;
   selectedCompBar = c;
   renderBarsModal();
-  drawSection(_lastR, _lastP);
+  acCambio();
 }
-function clearTensionSelection() { selectedTensionBar = null; renderBarsModal(); drawSection(_lastR, _lastP); }
-function clearCompSelection() { selectedCompBar = null; renderBarsModal(); drawSection(_lastR, _lastP); }
+function clearTensionSelection() { selectedTensionBar = null; renderBarsModal(); acCambio(); }
+function clearCompSelection() { selectedCompBar = null; renderBarsModal(); acCambio(); }
 
 /* ════════════════════════════════════════════════════════
    CANVAS — SECCIÓN Y REFUERZO (estilo fusiónVigaFlexiónDibujo)
@@ -1931,11 +2001,12 @@ function pintarCompresion(ctx, x, y, w, ha, hc) {
   ctx.strokeStyle = '#1f6feb'; ctx.lineWidth = 1.6;
   ctx.beginPath(); ctx.moveTo(x, y + ha); ctx.lineTo(x + w, y + ha); ctx.stroke();
 }
+const DF_PISTA = '<br><span class="sub">Doble clic: deformaciones, Whitney y φ</span>';
 // a y c en cm, Cc en kN
 function compresionTxt(a, c, b1, fc, Cc) {
   return `<b>Zona en compresión</b><br>El hormigón está comprimido desde arriba hasta el eje neutro: c = ${qL(c, 2)}<br>
     Bloque de cálculo (rayado): a = β₁·c = ${f2(b1)} · ${nL(c)} = ${qL(a, 2)}<br>Esfuerzo en el bloque: 0.85·f'c = ${qS(GAMMA * fc, 1)}<br>Fuerza del hormigón: Cc = ${qF(Cc)}<br>
-    <span class="sub">Deformación máxima en el borde superior: 0.003</span>`;
+    <span class="sub">Deformación máxima en el borde superior: 0.003</span>${DF_PISTA}`;
 }
 
 /* ── Tema claro / oscuro (misma preferencia que otras herramientas) ── */
@@ -2004,7 +2075,7 @@ function drawSection(r, p) {
     ? `As₁ (incompleto) = ${qA(r.As, 2)}`
     : selectedTensionBar
       ? `${selectedTensionBar.n}${selectedTensionBar.short} = ${qA(selectedTensionBar.As_prov, 2)}`
-      : `As = ${qA(r.As, 2)}`;
+      : `As = ${qA(r.As_dis, 2)}`;
   const aspLabel = hasComp
     ? (selectedCompBar ? `${selectedCompBar.n}${selectedCompBar.short} = ${qA(selectedCompBar.As_prov, 2)}` : `A's = ${qA(Asp, 2)}`)
     : null;
@@ -2087,6 +2158,8 @@ function drawSection(r, p) {
 
   // La zona en compresión va al final: el acero tiene prioridad donde coinciden
   if (r.a > 0) hoverZones.push({ x: ox, y: oy, w: b * esc, h: r.c * esc, kind: 'x', html: compresionTxt(r.a, r.c, r.beta_1, r.fc, GAMMA * r.fc * r.a * b / 10) });
+  SEC_R = { x: ox, y: oy, w: b * esc, h: h * esc };
+  hoverZones.push({ ...SEC_R, kind: 'x', html: `<b>Hormigón</b><br>f'c = ${qSc(r.fc)}${DF_PISTA}` });
 
   // ── Cotas exteriores — h, d y d' apiladas del lado izquierdo ──
   // Carril más cercano a la sección = medida más corta (d'), luego d, luego h (más lejano)
@@ -2169,6 +2242,7 @@ function setupCanvasTooltip() {
     tip.style.display = 'none';
     if (z.kind === 'estribo') { abCerrar(); verTab('armado'); $id('pr-de').focus(); } else abAbrir(z.kind);
   });
+  cv.addEventListener('dblclick', e => { const z = zonaEn(e); if (SEC_R && z && z.kind === 'x') dfAbrir(); });
   cv.addEventListener('mousemove', e => {
     const zone = zonaEn(e);
     if (zone) {
@@ -2198,6 +2272,7 @@ function setupCanvasTooltip() {
 // Valores que prueban las sugerencias (cm, MPa). recMin: recubrimiento al estribo, viga no expuesta (§20.5.1.3)
 const PR_OP = { ing: false, recMin: 4, pRec: 0.5, pHB: 5, ss: [25, 20, 15, 10, 7.5, 5], fcs: [21, 28, 35, 42], fys: [280, 420] };
 const PR_ESTRIBOS = { in: ['3', '4', '5'], mm: ['6', '8', '10', '12'] };
+const PR_PIEL     = { in: ['3', '4', '5'], mm: ['10', '12', '16'] };
 const PR_COMP     = { in: ['3', '4', '5', '6', '7', '8'], mm: ['10', '12', '14', '16', '20', '25'] };
 const PR_TRAC     = { in: ['4', '5', '6', '7', '8', '9', '10', '11'], mm: ['12', '14', '16', '20', '25', '28', '32'] };
 const prNom = x => x.short + (x.frac ? ' · ' + x.frac : x.short[0] === 'Ø' ? ' mm' : '');            // como se pide en la ferretería: #5 · 5/8"
@@ -2211,10 +2286,15 @@ function prForces(g, c) {
   const epsp = EPS_U * (c - g.dp) / c;                              // + compresión, − tracción
   const fsp = Math.max(-g.fy, Math.min(g.fy, ES * epsp));
   const Cs = g.Asp * (fsp - (a >= g.dp ? GAMMA * g.fc : 0));        // descuenta el hormigón desplazado
-  const epst = EPS_U * (g.d - c) / c;
-  const fs = Math.max(-g.fy, Math.min(g.fy, ES * epst));
-  const Mn = Cc * (g.d - a / 2) + Cs * (g.d - g.dp);
-  return { c, a, Cc, Cs, epsp, fsp, epst, fs, Mn };
+  const lim = e => Math.max(-g.fy, Math.min(g.fy, ES * e));
+  if (!g.k2) {
+    const epst = EPS_U * (g.d - c) / c;
+    return { c, a, Cc, Cs, epsp, fsp, epst, fs: lim(epst), Mn: Cc * (g.d - a / 2) + Cs * (g.d - g.dp) };
+  }
+  // Dos capas: cada una con su deformación. εt es la de la capa extrema; fs, el promedio; ecc, lo que baja la fuerza total respecto a d
+  const epst = EPS_U * (g.dt - c) / c, eps2 = EPS_U * (g.d2 - c) / c, fs1 = lim(epst), fs2 = lim(eps2), fs = (1 - g.k2) * fs1 + g.k2 * fs2;
+  const ecc = fs > 1 ? ((1 - g.k2) * fs1 * (g.dt - g.d) + g.k2 * fs2 * (g.d2 - g.d)) / fs : 0;
+  return { c, a, Cc, Cs, epsp, fsp, epst, eps2, fs1, fs2, fs, ecc, Mn: Cc * (g.d + ecc - a / 2) + Cs * (g.d + ecc - g.dp) };
 }
 function prPhi(epst, epsy) {                                        // Tabla 21.2.2
   if (epst >= epsy + 0.003) return 0.9;
@@ -2235,10 +2315,10 @@ function prSolve(g, As) {
 }
 // As necesario para Mu contando con el A's colocado, sin pasar del límite dúctil
 function prAsReq(g, Mu) {
-  const cmax = g.d * EPS_U / (EPS_U + g.epsy + 0.003);
+  const cmax = (g.k2 ? g.dt : g.d) * EPS_U / (EPS_U + g.epsy + 0.003);
   const fm = prForces(g, cmax);
-  const Asmax = (fm.Cc + fm.Cs) / g.fy;
-  const M0 = 0.9 * fm.Cc * (g.d - fm.a / 2);                        // φMn máx. sin A's
+  const Asmax = (fm.Cc + fm.Cs) / (g.k2 ? fm.fs : g.fy);
+  const M0 = 0.9 * fm.Cc * (g.d + (fm.ecc || 0) - fm.a / 2);                        // φMn máx. sin A's
   const compNec = Mu > M0;
   let AspReq = 0;
   if (compNec) {
@@ -2249,7 +2329,7 @@ function prAsReq(g, Mu) {
   let lo = 1e-3, hi = cmax;
   for (let i = 0; i < 48; i++) { const m = (lo + hi) / 2; if (0.9 * prForces(g, m).Mn > Mu) hi = m; else lo = m; }
   const f = prForces(g, hi);
-  return { ok: true, As: Math.max(0, (f.Cc + f.Cs) / g.fy), Asmax, cmax, M0, compNec, AspReq };
+  return { ok: true, As: Math.max(0, (f.Cc + f.Cs) / (g.k2 ? f.fs : g.fy)), Asmax, cmax, M0, compNec, AspReq };
 }
 // Recubrimiento libre al estribo de cada cara, en mm: arriba, abajo y lateral (igual en los dos lados)
 const PR_CARAS = [['rs', 'de arriba'], ['ri', 'de abajo'], ['rl', 'lateral']];
@@ -2261,34 +2341,75 @@ function prMinRec(exp, de, ing) {
   return Math.ceil(m / p - 1e-6) * p / 10;
 }
 function prAncho(q) { const c = prRec(q); return q.b * 10 - c.l - c.r - 2 * q.de; }                // entre las caras interiores del estribo
-function prGeom(q, dbt, de) {
+/* Acomodo de las varillas de tracción: nc corridas de dc + las añadidas (lista de diámetros). cap: 1 una capa; 0 segunda capa solo si no cabe en una; 2 dos capas.
+   La segunda va justo encima de la primera, con 25 mm libres, y nunca lleva más varillas que ella (§25.2.2) */
+const PR_ENTRE = 25;
+function prCapas(avail, nc, dc, ex, cap) {
+  const E = ex.slice().sort((x, y) => y - x), N = nc + E.length, sum = (i, j) => { let o = 0; for (; i < j; i++) o += E[i]; return o; };
+  const mide = k => { const n = nc + k, sMin = Math.max(25, nc ? dc : 0, k ? E[0] : 0), s = n > 1 ? (avail - nc * dc - sum(0, k)) / (n - 1) : avail; return { k, n1: n, n2: E.length - k, s, sMin, ok: s >= sMin - 1e-6, D1: Math.max(nc ? dc : 0, k ? E[0] : 0) }; };
+  const una = mide(E.length);
+  if (cap === 1 || (cap === 0 && una.ok) || (cap === 2 && N < 4)) return una;
+  for (let k = E.length - (cap === 2 ? Math.min(E.length, Math.floor(N / 2)) : 2); k >= 0 && nc + k >= 2; k--) {
+    const m = mide(k); if (m.n2 < 2) continue; if (m.n2 > m.n1) break;
+    if (!m.ok || (avail - sum(k, E.length)) / (m.n2 - 1) < Math.max(25, E[k]) - 1e-6) continue;
+    const A = d => d * d, A2 = E.slice(k).reduce((o, d) => o + A(d), 0);
+    return { ...m, D2: E[k], k2: A2 / (A2 + nc * A(dc) + E.slice(0, k).reduce((o, d) => o + A(d), 0)) };
+  }
+  return una;
+}
+// De la geometría con una capa (d a su eje) a la de dos: d pasa al centroide y dt queda en la capa extrema
+function prDos(g, K, D1) {
+  if (!K || !K.n2) return g;
+  const d2 = g.d - D1 / 2 - PR_ENTRE - K.D2 / 2;
+  return { ...g, d: g.d - K.k2 * (g.d - d2), dt: g.d, d2, k2: K.k2 };
+}
+const prLibra = (g, K, dpC) => !K.n2 || g.d2 - K.D2 / 2 - g.dp - dpC / 2 >= PR_ENTRE - 1e-6;       // la segunda capa no toca las varillas del otro lado
+const prBaja = (g, x) => (g.k2 ? { ...g, d: g.d - x, dt: g.dt - x, d2: g.d2 - x } : { ...g, d: g.d - x });
+// Separación máxima entre centros para controlar grietas, mm (§24.3.2). Sin fs: 2/3 de fy, como permite §24.3.2.1
+const prSepG = (fy, cc, fs = fy * 2 / 3) => Math.min(380 * 280 / fs - 2.5 * cc, 300 * 280 / fs);
+// Acero de piel, con h > 90 cm (§9.7.2.3; CDCRD 5.9.16.3.2): varillas por cara desde la capa extrema (a yT de la cara traccionada) hasta h/2
+function prPiel(q, yT) {
+  const h = q.h * 10; if (!(h > 900 + 1e-6)) return null;
+  const sMax = Math.max(50, prSepG(q.fy, prRec(q).l + q.de)), L = h / 2 - yT, n = Math.max(1, Math.ceil(L / sMax - 1e-6));
+  return { n, s: L / n, sMax, db: q.dpi || 9.525, pos: Array.from({ length: n }, (_, i) => yT + L * (i + 1) / n) };
+}
+function prGeom(q, dbt, de, K) {
   const b = q.b * 10, h = q.h * 10, c = prRec(q);
-  return { b, h, d: h - c.i - de - dbt / 2, dp: c.s + de + q.dbc / 2, Asp: q.nc * prArea(q.dbc),
-           fc: q.fc, fy: q.fy, b1: beta1(q.fc), epsy: q.fy / ES };
+  return prDos({ b, h, d: h - c.i - de - dbt / 2, dp: c.s + de + q.dbc / 2, Asp: q.nc * prArea(q.dbc),
+           fc: q.fc, fy: q.fy, b1: beta1(q.fc), epsy: q.fy / ES }, K, dbt);
 }
 // Evalúa la viga con un diámetro de tracción concreto. nFix = 0 → cantidad automática.
 // tope (solo al buscar sugerencias): descarta sin resolver la sección lo que no cabe, no resiste o lleva más acero que tope
 function prEval(q, dbt, nFix, tope) {
-  const g = prGeom(q, dbt, q.de);
-  if (g.d <= g.dp + 10) return null;
-  const Mu = q.Mu * 1e6;
-  const req = prAsReq(g, Mu);
-  if (tope && !req.ok) return null;
-  const Asmin = Math.max(0.25 * Math.sqrt(q.fc), 1.4) / q.fy * g.b * g.d;   // §9.6.1.2
-  const area = prArea(dbt);
-  const need = Math.max(req.As, Asmin);
-  const n = nFix || Math.max(2, req.ok ? Math.ceil(need / area - 1e-6) : Math.floor(need / area));
-  const As = n * area;
+  const g0 = prGeom(q, dbt, q.de), cap = q.cap === undefined ? 1 : q.cap;
+  if (g0.d <= g0.dp + 10) return null;
+  const Mu = q.Mu * 1e6, area = prArea(dbt), avail = prAncho(q), sMinT = Math.max(25, dbt), sMinC = Math.max(25, q.dbc);   // §25.2.1
+  const libre = n => (n > 1 ? (avail - n * dbt) / (n - 1) : avail), arma = n => {
+    if (cap === 1 || (cap === 0 && libre(n) >= sMinT - 1e-6)) return { n1: n, n2: 0, s: libre(n), ok: libre(n) >= sMinT - 1e-6 };
+    const K = prCapas(avail, 0, 0, Array(n).fill(dbt), cap); return prLibra(prDos(g0, K, dbt), K, q.dbc) ? K : { ...K, n1: n, n2: 0, s: libre(n), ok: false }; };
+  let g = g0, n = 0, K, req, Asmin, need;
+  for (let i = 0; i < 8; i++) {                                             // con dos capas baja d y puede hacer falta otra varilla
+    req = prAsReq(g, Mu);
+    if (tope && !req.ok) return null;
+    Asmin = Math.max(0.25 * Math.sqrt(q.fc), 1.4) / q.fy * g.b * g.d;       // §9.6.1.2
+    need = Math.max(req.As, Asmin);
+    if (K && (nFix || Math.ceil(need / area - 1e-6) <= n || !req.ok)) break;
+    n = nFix || Math.max(cap === 2 ? 4 : 2, req.ok ? Math.ceil(need / area - 1e-6) : Math.floor(need / area));
+    if (tope && n * area >= tope) return null;
+    K = arma(n);
+    if (!K.ok && !nFix && cap !== 1) { const K1 = arma(n + 1); if (K1.ok) { n++; K = K1; } }
+    if (!K.n2) { if (g !== g0) { g = g0; req = prAsReq(g, Mu); Asmin = Math.max(0.25 * Math.sqrt(q.fc), 1.4) / q.fy * g.b * g.d; need = Math.max(req.As, Asmin); } break; }
+    g = prDos(g0, K, dbt);
+  }
+  const As = n * area, sT = K.s;
   if (tope && As >= tope) return null;
-  const avail = prAncho(q);
-  const sMinT = Math.max(25, dbt), sMinC = Math.max(25, q.dbc);             // §25.2.1
-  const sT = n > 1 ? (avail - n * dbt) / (n - 1) : avail;
   const sC = q.nc > 1 ? (avail - q.nc * q.dbc) / (q.nc - 1) : avail;
-  if (tope && (sT < sMinT - 1e-6 || sC < sMinC - 1e-6 || As < Asmin * 0.99999)) return null;
+  if (tope && (!K.ok || sC < sMinC - 1e-6 || As < Asmin * 0.99999)) return null;
   const sec = prSolve(g, As);
-  const r = { q, g, req, Asmin, need, dbt, n, As, sec, avail, sMinT, sMinC, sT, sC };
-  r.sGrieta = Math.min(380 * 280 / (q.fy * 2 / 3) - 2.5 * (prRec(q).i + q.de), 300 * 280 / (q.fy * 2 / 3));   // §24.3.2 con fs = 2/3 fy, entre centros
-  r.cabeT = sT >= sMinT - 1e-6;
+  const r = { q, g, K, n1: K.n1, n2: K.n2, req, Asmin, need, dbt, n, As, sec, avail, sMinT, sMinC, sT, sC };
+  r.sGrieta = prSepG(q.fy, prRec(q).i + q.de);
+  r.piel = prPiel(q, g.h - (g.k2 ? g.dt : g.d));
+  r.cabeT = K.ok;
   r.cabeC = sC >= sMinC - 1e-6;
   r.resiste = sec.phiMn >= Mu * 0.99999;
   r.ductil = sec.epst >= g.epsy + 0.003 - 1e-9;                             // §9.3.3.1
@@ -2310,10 +2431,11 @@ function prDesign(q) {
   const cs = prCandidatos(q);
   if (!cs.length) return null;
   const ok = cs.filter(r => r.seguro);
-  if (ok.length) return ok.reduce((x, y) => (y.As < x.As ? y : x));
-  // Nada cumple: muestra el armado más resistente que sí cabe en una capa
+  const una = ok.filter(r => !r.n2), l = una.length && q.cap !== 2 ? una : ok;             // en automático, dos capas solo si ninguna varilla cumple en una
+  if (l.length) return l.reduce((x, y) => (y.As < x.As ? y : x));
+  // Nada cumple: muestra el armado más resistente que sí cabe
   if (!q.nt) cs.slice().forEach(r => {
-    const nMax = Math.floor((r.avail + r.sMinT) / (r.dbt + r.sMinT));
+    const nMax = Math.floor((r.avail + r.sMinT) / (r.dbt + r.sMinT)) * (q.cap === 0 || q.cap === 2 ? 2 : 1);
     if (nMax >= 2 && nMax < r.n) cs.push(prEval(q, r.dbt, nMax));
   });
   const nota = r => (r.cabeT ? 5 : 0) + (r.ductil ? 2 : 0) + (r.resiste ? 2 : 0) + r.sec.phiMn / (q.Mu * 1e6 + r.sec.phiMn + 1);
@@ -2321,12 +2443,12 @@ function prDesign(q) {
 }
 // Mismo armado como si el estribo no ocupara espacio: mide cuánto afecta a la flexión
 function prSinEstribo(r) {
-  const g = prGeom(r.q, r.dbt, 0);
+  const g = prGeom(r.q, r.dbt, 0, r.K);
   return { g, req: prAsReq(g, r.q.Mu * 1e6), sec: prSolve(g, r.As) };
 }
 
 /* ── Sugerencias: busca el menor cambio de datos que alcanza la meta ── */
-const PR_PESO = { rs: 1, ri: 1, rl: 1, s: 1, de: 1.2, nt: 1.2, dbt: 1.2, nc: 1.5, dbc: 1.5, h: 2, b: 2.5, fc: 4, fy: 5 };
+const PR_PESO = { cap: 1.1, rs: 1, ri: 1, rl: 1, s: 1, de: 1.2, nt: 1.2, dbt: 1.2, nc: 1.5, dbc: 1.5, h: 2, b: 2.5, fc: 4, fy: 5 };
 function prValores(q, meta) {
   const mm = (l) => l.map(c => prBar(q.sys, c).mm);
   const op = q.op || PR_OP, P = op.pHB;
@@ -2337,7 +2459,7 @@ function prValores(q, meta) {
     h: rango(q.h, 25, Math.max(100, Math.ceil(q.h / P) * P + 40)), b: rango(q.b, 20, Math.max(60, Math.ceil(q.b / P) * P + 20)),
     fc: op.fcs.filter(x => x !== q.fc && (meta === 'fluye' || x > q.fc)),
     fy: meta === 'fluye' ? op.fys.filter(x => x < q.fy) : [],
-    dbt: q.dbt ? [0] : [], nt: q.nt ? [0] : [],
+    dbt: q.dbt ? [0] : [], nt: q.nt ? [0] : [], cap: q.cap === 1 ? [0] : [],
   };
   PR_CARAS.forEach(([k]) => { const m = q.min ? q.min[k] : op.recMin; for (let i = 0; m + i * op.pRec < q[k] - 1e-6; i++) V[k].push(m + i * op.pRec); });
   if (meta === 'seguro') V.s = op.ss.filter(x => x < q.s - 1e-6);
@@ -2355,7 +2477,9 @@ function prSugerir(q, meta) {
     if ((cambio.h || cambio.b) && q2.h < q2.b) return null;
     if (cambio.de && q.exp && PR_CARAS.some(([k]) => q2[k] < prMinRec(q.exp[k], q2.de, q.op.ing) - 1e-6)) return null;   // con otro estribo cambia el mínimo a la intemperie
     let r = null;                                                 // el mismo que elegiría prDesign: el que cumple con menos acero
-    (q2.dbt ? [q2.dbt] : vars).forEach(mm => { const x = prEval(q2, mm, q2.nt, r ? r.As : Infinity); if (x && x.seguro) r = x; });
+    const busca = q3 => (q3.dbt ? [q3.dbt] : vars).forEach(mm => { const x = prEval(q3, mm, q3.nt, r ? r.As : Infinity); if (x && x.seguro) r = x; });
+    if (q2.cap === 0) busca({ ...q2, cap: 1 });
+    if (!r) busca(q2);
     return r && (meta !== 'fluye' || r.fluye) ? r : null;
   };
   // La opción más barata de cada conjunto de datos, 3 como mucho: se prueban en orden de costo y se para al completarlas
@@ -2406,9 +2530,9 @@ function setModo(m) {
   recalc();
 }
 
-const PR_CAMPO = { b: 'i-b', h: 'i-h', fc: 'i-fc', fy: 'i-fy', rs: 'pr-rs', ri: 'pr-ri', rl: 'pr-rl', de: 'pr-de', s: 'pr-s', nc: 'pr-nc', dbc: 'pr-dbc', nt: 'pr-nt', dbt: 'pr-dbt' };
+const PR_CAMPO = { b: 'i-b', h: 'i-h', fc: 'i-fc', fy: 'i-fy', rs: 'pr-rs', ri: 'pr-ri', rl: 'pr-rl', de: 'pr-de', s: 'pr-s', nc: 'pr-nc', dbc: 'pr-dbc', nt: 'pr-nt', dbt: 'pr-dbt', cap: 'pr-cap' };
 const PR_NOMBRE = { b: 'Base b', h: 'Altura h', fc: "f'c", fy: 'fy', rs: 'Recubrimiento arriba', ri: 'Recubrimiento abajo', rl: 'Recubrimiento lateral', de: 'Diámetro del estribo',
-  s: 'Separación de estribos', nc: "Cantidad de varillas A's", dbc: "Diámetro de A's", nt: 'Cantidad de varillas As', dbt: 'Diámetro de As' };
+  s: 'Separación de estribos', nc: "Cantidad de varillas A's", dbc: "Diámetro de A's", nt: 'Cantidad de varillas As', dbt: 'Diámetro de As', cap: 'Capas de As' };
 
 function prLlenarBarras() {
   const sys = $id('pr-sys').value;
@@ -2419,13 +2543,14 @@ function prLlenarBarras() {
   fill('pr-de', PR_ESTRIBOS[sys], sys === 'mm' ? '10' : '3');
   fill('pr-dbc', PR_COMP[sys], sys === 'mm' ? '12' : '4');
   fill('pr-dbt', PR_TRAC[sys], null, true);
+  fill('pr-dpi', PR_PIEL[sys], sys === 'mm' ? '10' : '3');
 }
 // Al cambiar de serie, cada varilla pasa a la comercial más cercana de la otra; lo automático sigue automático
 function prCambiaSistema() {
-  const de = +$id('pr-de').value, dbc = +$id('pr-dbc').value, dbt = +$id('pr-dbt').value || 0, sys = $id('pr-sys').value;
+  const de = +$id('pr-de').value, dpi = +$id('pr-dpi').value, dbc = +$id('pr-dbc').value, dbt = +$id('pr-dbt').value || 0, sys = $id('pr-sys').value;
   const cerca = (v, l) => (v ? l.map(c => prBar(sys, c).mm).reduce((a, b) => (Math.abs(b - v) < Math.abs(a - v) ? b : a)) : 0), T = PR_TRAC[sys];
   prLlenarBarras();
-  $id('pr-de').value = String(cerca(de, PR_ESTRIBOS[sys])); $id('pr-dbc').value = String(cerca(dbc, PR_COMP[sys])); $id('pr-dbt').value = String(cerca(dbt, T));
+  $id('pr-de').value = String(cerca(de, PR_ESTRIBOS[sys])); $id('pr-dbc').value = String(cerca(dbc, PR_COMP[sys])); $id('pr-dbt').value = String(cerca(dbt, T)); $id('pr-dpi').value = String(cerca(dpi, PR_PIEL[sys]));
   vcV.dbi = cerca(vcV.dbi, T); vcV.dbs = cerca(vcV.dbs, T); vcV.zonas.forEach(z => { z.dbi = cerca(z.dbi, T); z.dbs = cerca(z.dbs, T); });
   prAjustaMin();
   showToast(`Varillas en ${sys === 'mm' ? 'milímetros' : 'pulgadas'}: estribo ${prCorto(sys, +$id('pr-de').value)}, A's ${prCorto(sys, +$id('pr-dbc').value)}`);
@@ -2468,7 +2593,7 @@ function prAjustaMin() {
 function prLeer() {
   const v = id => parseFloat($id(id).value);
   return { sys: $id('pr-sys').value, b: getV('i-b'), h: getV('i-h'), fc: v('i-fc'), fy: v('i-fy'), Mu: getV('i-Mu'), rs: getV('pr-rs'), ri: getV('pr-ri'), rl: getV('pr-rl'), op: uOpciones(), ...prMinimos(),
-    de: v('pr-de'), fyt: v('pr-fyt'), s: getV('pr-s'), nc: v('pr-nc'), dbc: v('pr-dbc'), dbt: v('pr-dbt') || 0, nt: $id('pr-nt').value.trim() === '' ? 0 : v('pr-nt') };
+    de: v('pr-de'), fyt: v('pr-fyt'), s: getV('pr-s'), nc: v('pr-nc'), dbc: v('pr-dbc'), dbt: v('pr-dbt') || 0, cap: v('pr-cap'), dpi: v('pr-dpi'), nt: $id('pr-nt').value.trim() === '' ? 0 : v('pr-nt') };
 }
 function prValidar(q) {
   const e = {};
@@ -2479,6 +2604,7 @@ function prValidar(q) {
   if (!(q.s > 0)) e.s = 'Indica la separación de los estribos.';
   if (!(q.nc >= 2) || q.nc % 1) e.nc = "Para armar el canasto hacen falta al menos 2 varillas arriba (número entero).";
   if (q.nt !== 0 && (!(q.nt >= 2) || q.nt % 1)) e.nt = 'La cantidad de varillas de tracción debe ser un entero de 2 o más (vacío = automático).';
+  if (!e.nt && q.nt && q.nt < 4 && q.cap === 2) e.nt = 'Para dos capas hacen falta al menos 4 varillas de tracción.';
   if (!(q.Mu >= 0)) e.Mu = 'Indica el momento Mu (0 o mayor).';
   return e;
 }
@@ -2499,6 +2625,7 @@ function prParpadear(campo, texto, primero) {
 }
 function prValorTxt(k, v, sys) {
   if (k === 'nt' || k === 'dbt') return v ? (k === 'nt' ? String(v) : prCorto(sys, v)) : 'automático';
+  if (k === 'cap') return ['automático', 'una', 'dos'][v];
   if (k === 'de' || k === 'dbc') return prCorto(sys, v);
   if (k === 'nc') return String(v);
   if (k === 'fc' || k === 'fy') return qSc(v);
@@ -2516,7 +2643,7 @@ function prAplicar(i) {
 }
 
 function prSinResultado(html) {
-  _lastPr = null; hoverZones = []; _prSug = [];
+  _lastPr = null; hoverZones = []; SEC_R = null; _prSug = [];
   setDot('err', 'Revisar datos');
   $id('msg-content').innerHTML = `<div class="msg-box err">${html}</div>`;
   ['verif-content', 'formula-detail', 'yield-badges', 'pr-strip', 'pr-sug', 'pr-efecto', 'pr-rec-ef'].forEach(id => { $id(id).innerHTML = ''; });
@@ -2537,6 +2664,7 @@ function prDoCalc() {
     return prSinResultado('Con este recubrimiento, estribo y varillas no queda peralte efectivo: el acero de arriba y el de abajo se tocan. Aumenta la altura h.');
   }
   _lastPr = r;
+  $id('gr-piel').hidden = !r.piel; if (r.piel) $id('piel-nota').innerHTML = `Obligatorio con h mayor de ${qLc(90)}: controla las grietas en las caras. Van ${r.piel.n} por cara, cada ${qL(r.piel.s / 10, 1)}, en la mitad traccionada.`;
   if (GUIA.abierta) return setDot('ok', 'Listo');                    // la guía tapa los resultados; cerrarGuia() los pinta
   _prSug = (r.seguro && r.fluye) ? [] : prSugerir(q, r.seguro ? 'fluye' : 'seguro');
   if (_prSug.length) {
@@ -2557,7 +2685,7 @@ function prRenderResumen(r) {
   const q = r.q;
   $id('pr-strip').innerHTML = [
     card('As requerido', cm2(r.need), uDe('A'), r.req.ok ? '' : 'err'),
-    card('As colocado', cm2(r.As), `${uDe('A')} · ${r.n}${prCorto(q.sys, r.dbt)}`),
+    card('As colocado', cm2(r.As), `${uDe('A')} · ${r.n}${prCorto(q.sys, r.dbt)}${r.n2 ? ' en 2 capas' : ''}`),
     card("A's colocado", cm2(r.g.Asp), `${uDe('A')} · ${q.nc}${prCorto(q.sys, q.dbc)}`),
     card('c (E.N.)', nL(r.sec.c / 10), U.L),
     card('φMn', kNm(r.sec.phiMn), `${U.M} · φ=${f2(r.sec.phi)}`, r.resiste ? 'ok' : 'err'),
@@ -2595,7 +2723,7 @@ function prRenderSugerencias(r) {
   if (!_prSug.length) {
     el.innerHTML = `<div class="res-title">${meta}</div><div class="verif-item warn"><div class="vdot"></div><span class="vtext">${r.seguro
       ? "No hay un cambio razonable de sección, materiales o varillas que haga fluir A's con este Mu. Puedes dejar la viga como está: es segura."
-      : 'No encontré una solución con una sola capa de varillas y dimensiones habituales. Aumenta bastante b y h, o reduce Mu.'}</span></div>`;
+      : 'No encontré una solución con dimensiones habituales, ni con dos capas de varillas. Aumenta bastante b y h, o reduce Mu.'}</span></div>`;
     return;
   }
   el.innerHTML = `<div class="res-title">${meta}: cambios sugeridos</div>` + _prSug.map((o, i) => {
@@ -2615,7 +2743,9 @@ function prRenderVerif(r) {
   L.push(chk(r.resiste, `φMn = ${kNm(r.sec.phiMn)} ≥ Mu = ${qM(q.Mu, 1)}`, `φMn = ${kNm(r.sec.phiMn)} &lt; Mu = ${qM(q.Mu, 1)}${r.req.compNec && isFinite(r.req.AspReq) ? ` — con esta sección harían falta A's ≥ ${cm2(r.req.AspReq)} ${uDe('A')}` : ''}`));
   L.push(chk(r.ductil, `εt = ${f4(r.sec.epst)} ≥ εty + 0.003 = ${f4(r.g.epsy + 0.003)}: controlada por tracción (§9.3.3.1)`, `εt = ${f4(r.sec.epst)} &lt; ${f4(r.g.epsy + 0.003)}: demasiado As, falla no dúctil (§9.3.3.1). As máx. = ${cm2(r.req.Asmax)} ${uDe('A')}`));
   L.push(chk(r.minimo, `As = ${cm2(r.As)} ≥ As mín. = ${cm2(r.Asmin)} ${uDe('A')} (§9.6.1.2)`, `As = ${cm2(r.As)} &lt; As mín. = ${cm2(r.Asmin)} ${uDe('A')} (§9.6.1.2)`));
-  L.push(chk(r.cabeT, `As cabe en una capa: ${nB(r.sT)} ${uB()} libres (mín. ${nB(r.sMinT)})`, `As no cabe en una capa: ${nB(r.sT)} ${uB()} libres (mín. ${nB(r.sMinT)})`));
+  L.push(chk(r.cabeT, `As cabe en ${r.n2 ? `dos capas: ${r.n1} abajo y ${r.n2} encima, ${nB(r.sT)} ${uB()} libres entre varillas (mín. ${nB(r.sMinT)}) y ${nB(PR_ENTRE)} entre capas (§25.2.1 y §25.2.2)` : `una capa: ${nB(r.sT)} ${uB()} libres (mín. ${nB(r.sMinT)})`}`,
+    `As no cabe en una capa${q.cap === 1 ? '' : ' ni en dos'}: en una quedan ${nB(r.sT)} ${uB()} libres (mín. ${nB(r.sMinT)})`));
+  if (r.n2) L.push(it('info', 'ℹ', `Con dos capas, d = ${qL(r.g.d / 10, 2)} al centro de las varillas y dt = ${qL(r.g.dt / 10, 2)} a la capa de abajo. ${r.sec.eps2 >= r.g.epsy ? 'Las dos capas fluyen' : `La de arriba no llega a fluir: fs = ${qS(r.sec.fs2, 1)}`}`));
   L.push(chk(r.cabeC, `A's cabe en una capa: ${nB(r.sC)} ${uB()} libres (mín. ${nB(r.sMinC)})`, `A's no cabe en una capa: ${nB(r.sC)} ${uB()} libres (mín. ${nB(r.sMinC)})`));
   L.push(r.fluye ? it('ok', '✓', `A's fluye: ε's = ${f4(r.sec.epsp)} ≥ εy = ${f4(r.g.epsy)}`) : it('err', '⚠', `A's no fluye: f's = ${qS(r.sec.fsp, 1)} (ε's = ${f4(r.sec.epsp)})`));
   if (r.req.compNec) {
@@ -2626,6 +2756,7 @@ function prRenderVerif(r) {
     L.push(it('info', 'ℹ', `Estribo ${S} @ ${qLc(q.s)}: en esta viga A's es de montaje, no exige separación máxima por pandeo de varillas`));
   }
   if (r.n > 1 && r.sT + r.dbt > r.sGrieta + 1e-6) L.push(it('warn', '⚠', `As muy separado para controlar las grietas: ${qL((r.sT + r.dbt) / 10, 1)} entre centros, máx. ${qL(r.sGrieta / 10, 1)} (§24.3.2). Usa más varillas o menos recubrimiento abajo`));
+  if (r.piel) L.push(it('ok', '✓', `Acero de piel: ${r.piel.n}${prCorto(q.sys, r.piel.db)} por cara, cada ${qL(r.piel.s / 10, 1)} (máx. ${qL(r.piel.sMax / 10, 1)}), en la mitad traccionada (§9.7.2.3). No se suma a la resistencia`));
   L.push(it('ok', '✓', `Recubrimiento al estribo: ${prRecTxt(q)}; mínimo ${prRecTxt({ ...q, ...q.min })} (§20.5.1.3 y CDCRD 5.4.3.2)`));
   L.push(it('info', 'ℹ', 'La separación de estribos por cortante no se calcula aquí'));
   $id('verif-content').innerHTML = L.join('');
@@ -2666,14 +2797,14 @@ function prRenderEfecto(r) {
 function prRenderFormulas(r) {
   const q = r.q, g = r.g, s = r.sec, v = t => `<span class="val">${t}</span>`, l = t => `<span class="lbl">${t}</span>`;
   $id('formula-detail').innerHTML = `<div class="formula-box">
-    ${l('d = h − rec. abajo − de − db/2 =')} ${nL(q.h, 1)} − ${nL(q.ri, 1)} − ${nL(q.de / 10)} − ${nL(r.dbt / 20)} = ${v(qL(g.d / 10, 2))}<br>
+    ${l('d = h − rec. abajo − de − db/2 =')} ${nL(q.h, 1)} − ${nL(q.ri, 1)} − ${nL(q.de / 10)} − ${nL(r.dbt / 20)} = ${v(qL((g.dt || g.d) / 10, 2))}${g.k2 ? ` ${l('= dt, a la capa de abajo')}<br>${l('Segunda capa: d₂ = dt − db − ' + nB(PR_ENTRE) + ' ' + uB() + ' =')} ${v(qL(g.d2 / 10, 2))}<br>${l('d, al centro =')} (${r.n1}·${nL(g.dt / 10)} + ${r.n2}·${nL(g.d2 / 10)})/${r.n} = ${v(qL(g.d / 10, 2))}` : ''}<br>
     ${l("d' = rec. arriba + de + d'b/2 =")} ${nL(q.rs, 1)} + ${nL(q.de / 10)} + ${nL(q.dbc / 20)} = ${v(qL(g.dp / 10, 2))}<br>
     ${l("A's =")} ${q.nc} · ${nA(prArea(q.dbc) / 100)} = ${v(cm2(g.Asp) + ' ' + uDe('A'))} &nbsp; ${l('As =')} ${r.n} · ${nA(prArea(r.dbt) / 100)} = ${v(cm2(r.As) + ' ' + uDe('A'))}</div>
   <div class="formula-box" style="margin-top:6px">${l("Equilibrio: 0.85·f'c·β₁·c·b + A's·(f's − 0.85·f'c)* = As·fs")}<br>
     ${l('c =')} ${v(qL(s.c / 10, 2))} &nbsp; ${l('a = β₁·c =')} ${v(qL(s.a / 10, 2))} &nbsp; ${l('β₁ =')} ${v(f2(g.b1))}<br>
     ${l("ε's = 0.003·(c − d')/c =")} ${v(f4(s.epsp))} &nbsp; ${l('εy = fy/Es =')} ${v(f4(g.epsy))}<br>
     ${l("f's = Es·ε's, |f's| ≤ fy =")} ${v(qS(s.fsp, 1))} ${r.fluye ? v('(fluye)') : '<span class="nofl">(no fluye)</span>'}<br>
-    ${l('εt = 0.003·(d − c)/c =')} ${v(f4(s.epst))} &nbsp; ${l('φ =')} ${v(f2(s.phi))}<br>
+    ${l(`εt = 0.003·(${g.k2 ? 'dt' : 'd'} − c)/c =`)} ${v(f4(s.epst))} &nbsp; ${l('φ =')} ${v(f2(s.phi))}<br>
     ${l('Cc =')} ${v(qF(s.Cc / 1000))} &nbsp; ${l('Cs =')} ${v(qF(s.Cs / 1000))}<br>
     ${l("φMn = φ·[Cc·(d − a/2) + Cs·(d − d')] =")} ${v(kNm(s.phiMn) + ' ' + U.M)}<br>
     ${l("* 0.85·f'c se descuenta solo si A's queda dentro del bloque (a ≥ d')")}</div>`;
@@ -2691,6 +2822,8 @@ function prRenderAci(r) {
     ${row('Factor φ y límite controlado por tracción', 'εt ≥ εty + 0.003 → φ = 0.9', 'Tabla 21.2.2, §9.3.3.1')}
     ${row('Acero mínimo', "máx(0.25√f'c, 1.4)/fy·b·d", '§9.6.1.2')}
     ${row('Separación libre entre varillas', 's ≥ máx(db, 25 mm)', '§25.2.1')}
+    ${row('Dos capas: libre entre ellas; cada capa con su propia deformación', '25 mm; εt se mide en la capa extrema', '§25.2.2, §22.2.1')}
+    ${row('Acero de piel en las dos caras, si h > 90 cm', 'hasta h/2 desde la cara traccionada, con la separación de grietas', '§9.7.2.3; CDCRD 5.9.16.3.2')}
     ${row("Estribos que sujetan A's (si es necesario por resistencia)", "s ≤ mín(16·d'b, 48·de, menor lado)", '§9.7.6.4')}
     ${row('Separación máxima entre centros de As (grietas)', 'mín(380·280/fs − 2.5·cc, 300·280/fs), fs = 2/3·fy', '§24.3.2')}
 </tbody></table></div>
@@ -2722,7 +2855,7 @@ function prRenderBarras() {
     if (!e) return '';
     const best = auto && auto.seguro && auto.dbt === x.mm, uso = r.dbt === x.mm && r.n === e.n;
     const falla = !e.cabeT ? 'no cabe' : !e.resiste ? 'no resiste' : !e.ductil ? 'no dúctil' : !e.seguro ? 'ver avisos' : '';
-    return `<tr class="${best ? 'best' : ''} ${falla ? 'infeasible' : ''}"><td>${x.label}</td><td>${e.n}</td><td>${cm2(e.As)} ${uDe('A')}</td><td>${qL(e.g.d / 10, 2)}</td>
+    return `<tr class="${best ? 'best' : ''} ${falla ? 'infeasible' : ''}"><td>${x.label}</td><td>${e.n}${e.n2 ? ` (${e.n1} + ${e.n2})` : ''}</td><td>${cm2(e.As)} ${uDe('A')}</td><td>${qL(e.g.d / 10, 2)}</td>
       <td>${kNm(e.sec.phiMn)} ${U.M}</td><td>${nB(e.sT)} ${uB()} (mín ${nB(e.sMinT)})</td>
       <td><span class="bars-status ${falla ? 'err' : 'ok'}">${falla ? '✗ ' + falla : '✓ cumple'}</span>${best ? '<span class="bars-star">ÓPTIMA</span>' : ''}</td>
       <td><button class="bars-select ${uso ? 'used' : ''}" ${falla ? 'disabled' : ''} onclick="prUsarBarra(${x.mm})">${uso ? '✓ En uso' : 'Usar'}</button></td></tr>`;
@@ -2730,7 +2863,7 @@ function prRenderBarras() {
   $id('bars-modal-body').innerHTML = `<div class="aci-h">Acero de tracción con ${q.nc}${prCorto(q.sys, q.dbc)} arriba y estribo ${prCorto(q.sys, q.de)}</div>
     <div class="bars-current">Usando ${r.n}${prCorto(q.sys, r.dbt)} = ${cm2(r.As)} ${uDe('A')} ${q.dbt || q.nt ? '(elegida por ti)<button onclick="prUsarBarra(0)">Volver a automático</button>' : '(automática)'}</div>
     <div style="overflow-x:auto"><table class="bars-table"><thead><tr><th>Barra</th><th>n°</th><th>As</th><th>d</th><th>φMn</th><th>Espac. libre</th><th>Estado</th><th></th></tr></thead><tbody>${filas}</tbody></table></div>
-    <div style="font-size:12.5px;color:#6b7280;line-height:1.6">El ancho disponible descuenta el recubrimiento de cada lado y el estribo. Cada diámetro recalcula d. No considera el tamaño del agregado ni varias capas. Las varillas de compresión se cambian en el panel de la izquierda.</div>`;
+    <div style="font-size:12.5px;color:#6b7280;line-height:1.6">El ancho disponible descuenta el recubrimiento de cada lado y el estribo. Cada diámetro recalcula d. Donde no cabe en una capa se prueba con dos, si «Capas» lo permite. No considera el tamaño del agregado. Las varillas de compresión se cambian en el panel de la izquierda.</div>`;
 }
 function prUsarBarra(mm) { $id('pr-dbt').value = String(mm); $id('pr-nt').value = ''; _doCalc(); }
 
@@ -2750,6 +2883,7 @@ function prDibujar(r) {
     est: `Estribo ${prCorto(q.sys, q.de)} @ ${qLc(q.s)}`,
     tens: `As: ${r.n}${prCorto(q.sys, r.dbt)} = ${cm2(r.As)} ${uDe('A')}`,
   };
+  if (r.piel) lab.piel = `Piel: ${r.piel.n}${prCorto(q.sys, r.piel.db)} por cara`;
   ctx.font = 'bold 14px Inter,sans-serif';
   const mr = Math.max(...Object.values(lab).map(t => ctx.measureText(t).width)) + 44;
   const ml = 116, mt = 34, mb = 58;
@@ -2785,29 +2919,36 @@ function prDibujar(r) {
   ctx.beginPath(); ctx.moveTo(ox - 8, yc); ctx.lineTo(ox + w + 14, yc); ctx.stroke(); ctx.setLineDash([]);
 
   // Varillas, apoyadas en la cara interior del estribo
-  const fila = (n, db, y, tono, kind, html) => {
+  const fila = (n, db, y, tono, kind, html, base = n) => {           // base: las de la primera capa, para que la segunda quede justo encima
     const x0 = ox + (R.l + q.de + db / 2) * e, L = w - (R.l + R.r + 2 * q.de + db) * e, rb = Math.max(3, db * e / 2);
-    for (let i = 0; i < n; i++) drawBar(ctx, x0 + i * L / (n - 1), y, rb, tono);
+    for (let i = 0; i < n; i++) drawBar(ctx, x0 + Math.round(i * (base - 1) / (n - 1)) * L / (base - 1), y, rb, tono);
     hoverZones.push({ x: x0 - rb - 4, y: y - rb - 4, w: L + 2 * rb + 8, h: 2 * rb + 8, kind, html });
     return x0 + L + rb;
   };
-  const yA = oy + r.g.d * e, yP = oy + r.g.dp * e;
+  const yA = oy + r.g.d * e, yt = oy + (r.g.dt || r.g.d) * e, yP = oy + r.g.dp * e;
   const tC = `<b>A's — Acero en compresión</b><br>${gradoTxt(q.fy)}<br>${q.nc} varillas Ø ${f2(q.dbc)} mm = ${cm2(r.g.Asp)} ${uDe('A')}<br>f's = ${qS(r.sec.fsp, 1)} · ${r.fluye ? 'fluye' : 'no fluye'}`;
-  const tT = `<b>As — Acero de tracción</b><br>${gradoTxt(q.fy)}<br>${r.n} varillas Ø ${f2(r.dbt)} mm = ${cm2(r.As)} ${uDe('A')}<br>fs = ${qS(r.sec.fs, 1)}`;
+  const tT = `<b>As — Acero de tracción</b><br>${gradoTxt(q.fy)}<br>${r.n} varillas Ø ${f2(r.dbt)} mm = ${cm2(r.As)} ${uDe('A')}${r.n2 ? `<br>Dos capas: ${r.n1} abajo y ${r.n2} encima` : ''}<br>fs = ${qS(r.sec.fs, 1)}`;
   const tE = `<b>Estribo</b><br>${gradoTxt(q.fyt, 'fyt')}<br>Ø ${f2(q.de)} mm cada ${qLc(q.s)}<br>Recubrimiento ${prRecTxt(q)}`;
-  const xA = fila(r.n, r.dbt, yA, 'tens', 'tension', tT), xP = fila(q.nc, q.dbc, yP, 'comp', 'comp', tC);
+  if (r.n2) fila(r.n2, r.dbt, oy + r.g.d2 * e, 'tens', 'tension', tT, r.n1);
+  const xA = fila(r.n1, r.dbt, yt, 'tens', 'tension', tT), xP = fila(q.nc, q.dbc, yP, 'comp', 'comp', tC);
+  let yPi = 0; const tPi = r.piel && `<b>Acero de piel</b><br>${r.piel.n} varillas ${prCorto(q.sys, r.piel.db)} por cara, cada ${qL(r.piel.s / 10, 1)}<br>Controla las grietas en las caras; no se suma a la resistencia<br><span class="sub">Su diámetro se cambia en Armado</span>`;
+  if (r.piel) r.piel.pos.forEach(p => { const y = oy + h - p * e, rb = Math.max(2.5, r.piel.db * e / 2), a = (R.l + q.de + r.piel.db / 2) * e; yPi = y;
+    [ox + a, ox + w - a].forEach(x => { drawBar(ctx, x, y, rb, 'tens'); hoverZones.push({ x: x - rb - 3, y: y - rb - 3, w: 2 * rb + 6, h: 2 * rb + 6, kind: 'x', html: tPi }); }); });
   // Los cuatro lados del estribo; las varillas van antes y tienen prioridad donde se tocan
   const m = de / 2 + 4;
   [[sx, sy, sw, 0], [sx, sy + sh, sw, 0], [sx, sy, 0, sh], [sx + sw, sy, 0, sh]]
     .forEach(([x, y, a, l]) => hoverZones.push({ x: x - m, y: y - m, w: a + 2 * m, h: l + 2 * m, kind: 'estribo', html: tE }));
   hoverZones.push({ x: ox, y: oy, w, h: r.sec.c * e, kind: 'x', html: compresionTxt(r.sec.a / 10, r.sec.c / 10, r.g.b1, q.fc, r.sec.Cc / 1000) });
+  SEC_R = { x: ox, y: oy, w, h };
+  hoverZones.push({ ...SEC_R, kind: 'x', html: `<b>Hormigón</b><br>f'c = ${qSc(q.fc)}${DF_PISTA}` });
 
   // Etiquetas a la derecha, separadas para que no se encimen
   const E = [
     { t: lab.comp, x: xP, y: yP, c: r.fluye ? '#8fb3d9' : '#ff7b72', html: tC, kind: 'comp' },
     { t: lab.en, x: ox + w + 14, y: yc, c: '#3fb950' },
     { t: lab.est, x: sx + sw + de / 2, y: sy + sh * 0.62, c: '#4cc38a', html: tE, kind: 'estribo' },
-    { t: lab.tens, x: xA, y: yA, c: '#e8b06a', html: tT, kind: 'tension' },
+    { t: lab.tens, x: xA, y: yt, c: '#e8b06a', html: tT, kind: 'tension' },
+    ...(r.piel ? [{ t: lab.piel, x: ox + w - R.r * e, y: yPi, c: '#e8b06a', html: tPi, kind: 'x' }] : []),
   ].sort((m, n) => m.y - n.y);
   E.forEach((l, i) => { l.ty = i ? Math.max(l.y, E[i - 1].ty + 22) : l.y; });
   for (let i = E.length - 1, max = H - 40; i >= 0; i--) { E[i].ty = Math.min(E[i].ty, max); max = E[i].ty - 22; }
@@ -2842,8 +2983,9 @@ function prEntradaReporte() {
     ['Sección', `b = ${qL(q.b, 1)} · h = ${qL(q.h, 1)} · recubrimiento al estribo: ${prRecTxt(q)}`],
     ['Materiales', `f'c = ${qSc(q.fc)} · fy = ${qSc(q.fy)} (${gradoCorto(q.fy)})`],
     ['Momento', `Mu = ${qM(q.Mu, 1)}`],
-    ['As', `${r.n}${b(r.dbt)} = ${cm2(r.As)} ${uDe('A')} (requerido ${cm2(r.need)}) · d = ${qL(r.g.d / 10, 2)}`],
+    ['As', `${r.n}${b(r.dbt)}${r.n2 ? ` en dos capas (${r.n1} + ${r.n2})` : ''} = ${cm2(r.As)} ${uDe('A')} (requerido ${cm2(r.need)}) · d = ${qL(r.g.d / 10, 2)}`],
     ["A's", `${q.nc}${b(q.dbc)} = ${cm2(r.g.Asp)} ${uDe('A')} · d' = ${qL(r.g.dp / 10, 2)} · ${r.fluye ? 'fluye' : `no fluye (f's = ${qS(r.sec.fsp, 1)})`}`],
+    ...(r.piel ? [['Acero de piel', `${r.piel.n}${b(r.piel.db)} por cara, cada ${qL(r.piel.s / 10, 1)}`]] : []),
     ['Estribo', `${b(q.de)} @ ${qLc(q.s)} · ${gradoCorto(q.fyt)} (cortante no verificado)`],
     ['Resistencia', `φMn = ${kNm(r.sec.phiMn)} ${U.M} · φ = ${f2(r.sec.phi)} · c = ${qL(r.sec.c / 10, 2)}`],
   ] };
@@ -2853,7 +2995,7 @@ function prEntradaReporte() {
 const AB = { kind: null };
 // Datos de la lista, iguales para los dos modos. Áreas en cm²; n = cantidad en uso; filas[].n = cantidad sugerida
 function abDatos() {
-  const T = AB.kind === 'tension';
+  const T = AB.kind === 'tension', capT = n => (n === 1 ? 'No cabe en una capa: usa dos capas, menos varillas o más gruesas, o aumenta b' : 'No cabe ni en dos capas: usa menos varillas o más gruesas, o aumenta b');
   if (modo === 'practico') {
     const r = _lastPr;
     if (!r) return null;
@@ -2862,9 +3004,9 @@ function abDatos() {
       const auto = prDesign(Object.assign({}, q, { dbt: 0, nt: 0 }));
       const filas = PR_TRAC[q.sys].map(c => {
         const x = prBar(q.sys, c), e = prEval(q, x.mm, 0);
-        return e && { mm: x.mm, short: x.short, frac: x.frac, n: e.n, A: e.As / 100, falla: !e.cabeT ? 'no cabe' : !e.resiste ? 'no resiste' : !e.ductil ? 'no dúctil' : '', best: !!auto && auto.seguro && auto.dbt === x.mm };
+        return e && { mm: x.mm, short: x.short, frac: x.frac, n: e.n, n2: e.n2, A: e.As / 100, falla: !e.cabeT ? 'no cabe' : !e.resiste ? 'no resiste' : !e.ductil ? 'no dúctil' : '', best: !!auto && auto.seguro && auto.dbt === x.mm };
       }).filter(Boolean);
-      const mal = !r.cabeT ? 'No cabe en una capa: usa menos varillas o más gruesas, o aumenta b' : !r.ductil ? 'Es demasiado acero: la falla no sería dúctil'
+      const mal = !r.cabeT ? capT(q.cap) : !r.ductil ? 'Es demasiado acero: la falla no sería dúctil'
         : !r.minimo ? 'Queda por debajo del acero mínimo del código' : !r.resiste ? 'No resiste el momento Mu' : '';
       return { T, filas, n: r.n, mm: r.dbt, short: prCorto(q.sys, r.dbt), col: r.As / 100, nec: r.need / 100, mal, auto: !q.dbt && !q.nt,
         nota: !r.req.ok ? 'Con esta sección y A\'s no alcanza: es el máximo dúctil' : r.req.As < r.Asmin ? 'Manda el mínimo del código' : '' };
@@ -2884,14 +3026,14 @@ function abDatos() {
   if (!r) return null;
   const doble = r.needsComp && r.doubly && !r.doubly.err;
   if (!T && !doble && !(p.hasComp && !r.needsComp)) return null;
-  const nec = T ? r.As : doble ? r.doubly.Asp : p.Asp_cm2, rec = T ? r.r_cm : p.dp_cm, sel = T ? selectedTensionBar : selectedCompBar;
-  const combos = findBarCombos(nec, r.b_cm, rec), best = bestBarCombo(combos);
+  const nec = T ? r.As_dis : doble ? r.doubly.Asp : p.Asp_cm2, rec = T ? r.r_cm : p.dp_cm, sel = T ? selectedTensionBar : selectedCompBar;
+  const k = acCombos(r, p), propio = T || doble, combos = propio ? (T ? k.T : k.C) : findBarCombos(nec, r.b_cm, rec), best = propio ? (T ? k.t : k.c) : bestBarCombo(combos);
   const filas = combos.map(c => ({ mm: c.mm, short: c.short, frac: c.frac, n: c.n, A: c.As_prov, falla: c.feasible ? '' : 'no cabe', best: !!best && best.code === c.code }));
   const cabe = !sel || (sel.avail_mm - sel.n * sel.mm) / (sel.n - 1) >= sel.sMin - 1e-6;
   return { T, filas, n: sel ? sel.n : 0, mm: sel ? sel.mm : 0, short: sel ? sel.short : '', col: sel ? sel.As_prov : 0, nec,
     mal: !sel ? 'Elige una varilla de la lista' : !cabe ? 'No cabe en una capa: usa menos varillas o más gruesas, o aumenta b' : sel.As_prov < nec * 0.99999 ? 'Falta acero: el área colocada es menor que la necesaria'
-      : T && sel.As_prov < r.As_min * 0.99999 ? 'Queda por debajo del acero mínimo del código' : '',
-    auto: !!sel && !!best && sel.code === best.code && sel.n === best.n, nota: r.needsComp && !doble ? 'Cálculo incompleto: revisa los avisos' : '' };
+      : propio && selectedTensionBar && !acDuctil(acSec(r, p, selectedTensionBar.As_prov, doble && selectedCompBar ? selectedCompBar.As_prov : 0)) ? (doble ? "Demasiado As para este A's: la falla no sería dúctil" : 'Es demasiado acero: la falla no sería dúctil') : '',
+    auto: !!sel && !!best && sel.code === best.code && sel.n === best.n, nota: r.needsComp && !doble ? 'Cálculo incompleto: revisa los avisos' : T && r.As < r.As_min ? 'Manda el mínimo del código' : '' };
 }
 // mm = 0 → automático; n = 0 → cantidad sugerida
 function abPon(mm, n) {
@@ -2903,11 +3045,11 @@ function abPon(mm, n) {
     clearTimeout(_deb); _doCalc();
     return;
   }
-  const r = _lastR, combos = findBarCombos(d.nec, r.b_cm, d.T ? r.r_cm : _lastP.dp_cm);
-  const c = mm ? combos.find(x => x.mm === mm) : bestBarCombo(combos), k = c && (n || c.n);
+  const r = _lastR, a = acCombos(r, _lastP), propio = d.T || r.needsComp, combos = propio ? (d.T ? a.T : a.C) : findBarCombos(d.nec, r.b_cm, _lastP.dp_cm);
+  const c = mm ? combos.find(x => x.mm === mm) : propio ? (d.T ? a.t : a.c) : bestBarCombo(combos), k = c && (n || c.n);
   const sel = c && { ...c, n: k, As_prov: k * c.area, excess: (k * c.area / d.nec - 1) * 100, sReal: (c.avail_mm - k * c.mm) / (k - 1) };
   if (d.T) selectedTensionBar = sel; else selectedCompBar = sel;
-  drawSection(_lastR, _lastP);
+  acCambio();
   abRender();
 }
 function abRender() {
@@ -2923,9 +3065,10 @@ function abRender() {
     ${d.nota ? `<p class="ab-pie" style="margin-top:4px">${d.nota}</p>` : ''}
     ${f ? `<div class="ab-cant"><span>Cantidad</span><button class="ab-mm" data-f="-" aria-label="Quitar una varilla" ${d.n <= 2 ? 'disabled' : ''} onclick="abPon(${d.mm},${d.n - 1})">−</button><output>${d.n}</output><button class="ab-mm" data-f="+" aria-label="Añadir una varilla" ${d.n >= 30 ? 'disabled' : ''} onclick="abPon(${d.mm},${d.n + 1})">+</button>
       ${f.n === d.n ? `<span class="ab-sug" style="color:var(--k-tx3)">Es la sugerida</span>` : `<button class="ab-sug" data-f="s" onclick="abPon(${d.mm},${f.n})">Usar sugerida: ${f.n}</button>`}</div>` : ''}
+    ${d.T && modo === 'practico' ? `<div class="sys-sw" style="grid-template-columns:1.2fr 1fr 1fr;margin-bottom:10px" role="group" aria-label="Capas de varillas">${[['0', 'Automático'], ['1', 'Una capa'], ['2', 'Dos capas']].map(([k, t]) => `<button type="button" data-f="cap-${k}" aria-pressed="${$id('pr-cap').value === k}" onclick="$id('pr-cap').value='${k}';clearTimeout(_deb);_doCalc()">${t}</button>`).join('')}</div>` : ''}
     <table class="ab-t"><thead><tr><th>Varilla</th><th>Sugerida</th><th>Área, ${uDe('A')}</th><th></th></tr></thead><tbody>
     ${d.filas.map(x => `<tr class="${x.mm === d.mm ? 'uso' : ''}"><td><button data-f="${x.mm}" aria-pressed="${x.mm === d.mm}" onclick="abPon(${x.mm},0)">${prNom(x)}</button></td>
-      <td>${x.n}</td><td>${nA(x.A)}</td><td class="${x.falla ? 'no' : 'si'}">${x.falla || (x.best ? 'recomendada' : '')}</td></tr>`).join('')}</tbody></table>
+      <td>${x.n}${x.n2 ? ` <small>(2 capas)</small>` : ''}</td><td>${nA(x.A)}</td><td class="${x.falla ? 'no' : 'si'}">${x.falla || (x.best ? 'recomendada' : '')}</td></tr>`).join('')}</tbody></table>
     ${d.auto === undefined ? '' : `<div class="ab-pie">${d.auto ? (d.mal ? 'Elegida automáticamente.' : 'Elegida automáticamente: la que cumple con menos exceso.') : '<button data-f="a" onclick="abPon(0,0)">Volver a automático</button>'}</div>`}`;
   if (foco) { const b = [...el.querySelectorAll('[data-f]')].find(x => x.dataset.f === foco); (b && !b.disabled ? b : el).focus(); }
 }
@@ -2943,6 +3086,127 @@ function abAbrir(kind) {
 function abCerrar() { AB.kind = null; $id('ab-pop').hidden = true; }
 document.addEventListener('pointerdown', e => { if (AB.kind && !e.target.closest('#ab-pop,#cviz')) abCerrar(); });
 
+/* ════════════════════════════════════════════════════════
+   DIAGRAMA — deformaciones, bloque de Whitney, brazos de palanca y φ
+   Se abre con doble clic en el hormigón. Solo dibuja: los valores salen del mismo cálculo que el resultado.
+════════════════════════════════════════════════════════ */
+const DF = { fuente: 'sec', col: false };
+// { g, As (mm²), sec, Mu (kN·m), inv: compresión abajo, tit, nota, nT, nC } o null si no hay nada que dibujar
+function dfDatos() {
+  if (DF.fuente === 'vc') {
+    const r = VC.r; if (!r || VC.corte === null || VC.corte === undefined) return null;
+    const X = VC.corte, c = vcSecEn(r, X), M = vcAqui(r, X)[0], inv = M < -0.05, g = r.gEn(inv ? '-' : '+', X), lado = inv ? c.sup : c.inf;
+    const As = (inv ? r.q.nc * prArea(r.q.dbc) : r.inf.cor * r.inf.a) + lado.b.reduce((o, d) => o + prArea(d), 0);
+    return { g, As, sec: prSolve(g, As), Mu: Math.abs(M), inv, tit: `Viga completa, a ${vcX(X)}`, nT: inv ? 'As (arriba)' : 'As (abajo)', nC: inv ? "A's (abajo)" : "A's (arriba)",
+      nota: `Momento con la carga móvil donde está ahora. ${inv ? 'Es negativo: la compresión está abajo. ' : ''}${lado.n && lado.anc < 0.999 ? 'Cerca del extremo de una varilla, este diagrama la supone anclada del todo; la resistencia que usa Viga completa aquí es menor.' : ''}` };
+  }
+  if (modo === 'practico') {
+    const r = _lastPr; if (!r) return null;
+    return { g: r.g, As: r.As, sec: r.sec, Mu: r.q.Mu, tit: `Con ${r.n}${prCorto(r.q.sys, r.dbt)} en tracción y ${r.q.nc}${prCorto(r.q.sys, r.q.dbc)} en compresión`, nT: 'As', nC: "A's", nota: '' };
+  }
+  const r = _lastR, p = _lastP; if (!r || (r.needsComp && r.doubly.err)) return null;
+  const hay = selectedTensionBar && (!r.needsComp || selectedCompBar), col = hay && (DF.col || !(r.As > 0));
+  const x = acSec(r, p, col ? selectedTensionBar.As_prov : r.As > 0 ? r.As : r.As_dis, r.needsComp ? (col ? selectedCompBar.As_prov : r.doubly.Asp) : 0);
+  return { ...x, Mu: r.Mu, tit: col ? `Con ${selectedTensionBar.n}${selectedTensionBar.short}${r.needsComp ? ` y ${selectedCompBar.n}${selectedCompBar.short} en compresión` : ''}` : 'Con las áreas que salen del cálculo', nT: 'As', nC: "A's", sel: hay && r.As > 0, col,
+    nota: !col && r.As < r.As_min ? 'El cálculo pide menos que As mín.: lo que se construye es As mín. Mira también «Varillas colocadas».' : '' };
+}
+const dfE = v => (Math.abs(v) < 5e-7 ? '0' : v.toFixed(Math.abs(v) < 0.00995 ? 5 : 4));
+function dfSvgSeccion(D) {
+  const { g, sec: s } = D, W = 1200, HH = 290, T0 = 74, e = HH / g.h, sg = D.inv ? -1 : 1, f = n => n.toFixed(1), Y = v => (D.inv ? T0 + HH - v * e : T0 + v * e);
+  const comp = g.Asp > 0, yN = Y(s.c), yA = Y(s.a), yT = Y(g.d), yt = Y(g.dt || g.d), yP = Y(g.dp), y0 = Y(0), AZ = 'var(--k-azul)', NA = 'var(--k-cap)', VE = 'var(--k-verde)', LI = 'var(--k-lila)';
+  const tx = (x, y, t, o = '') => `<text x="${f(x)}" y="${f(y)}" ${o}>${t}</text>`, ln = (x1, y1, x2, y2, c, w = 1.4, o = '') => `<path d="M${f(x1)} ${f(y1)}L${f(x2)} ${f(y2)}" stroke="${c}" stroke-width="${w}" fill="none" ${o}/>`;
+  const re = (x, ya, yb, w, o) => `<rect x="${f(x)}" y="${f(Math.min(ya, yb))}" width="${f(w)}" height="${f(Math.abs(yb - ya))}" ${o}/>`;
+  const fl = (x1, x2, y, c) => { const d = Math.sign(x2 - x1); return ln(x1, y, x2 - d * 8, y, c, 3) + `<path d="M${f(x2)} ${f(y)}l${-d * 12} -6v12z" fill="${c}"/>`; };
+  // Cota vertical con el texto girado a la izquierda de la línea
+  const cota = (x, ya, yb, t, c) => { const a = Math.min(ya, yb), b = Math.max(ya, yb), k = Math.min(5, (b - a) / 3);
+    return ln(x, a, x, b, c, 1.2) + `<path d="M${f(x)} ${f(a)}l-3.5 ${f(k)}h7zM${f(x)} ${f(b)}l-3.5 ${f(-k)}h7z" fill="${c}"/>` + `<text transform="translate(${f(x - 7)} ${f(Math.max(T0 + t.length * 3.4, Math.min(T0 + HH - t.length * 3.4, (a + b) / 2)))}) rotate(-90)" text-anchor="middle" fill="${c}">${t}</text>`; };
+  let o = ['1. Sección', '2. Deformaciones', '3. Esfuerzos del hormigón', '4. Fuerzas y brazos'].map((t, i) => tx([180, 455, 745, 1030][i], 24, t, 'class="t" text-anchor="middle"')).join('');
+  // 1. Sección
+  const bw = Math.max(80, Math.min(180, g.b * e)), x0 = 180 - bw / 2 + 20, mr = Math.min(26, bw / 5), fila = (y, c, n) => Array.from({ length: n }, (_, i) => `<circle cx="${f(x0 + mr + (bw - 2 * mr) * i / (n - 1))}" cy="${f(y)}" r="6" fill="${c}" stroke="var(--k-fondo)"/>`).join('');
+  o += re(x0, T0, T0 + HH, bw, 'fill="var(--k-linea)" stroke="var(--k-tx4)" stroke-width="1.5"') + re(x0, y0, yN, bw, `fill="${AZ}" fill-opacity=".14"`) + re(x0, y0, yA, bw, `fill="${AZ}" fill-opacity=".3"`);
+  o += fila(yt, NA, 3) + (g.k2 ? fila(Y(g.d2), NA, 2) : '') + (comp ? fila(yP, AZ, 2) : '') + cota(x0 - 14, y0, yT, 'd = ' + qL(g.d / 10, 2), 'var(--k-tx3)') + (comp ? cota(x0 - 40, y0, yP, "d' = " + qL(g.dp / 10, 2), AZ) : '') + tx(x0 + bw / 2, T0 + HH + 20, `b = ${qLc(g.b / 10)}, h = ${qLc(g.h / 10)}`, 'text-anchor="middle"');
+  // Eje neutro, a lo largo de los cuatro dibujos
+  o += ln(x0 - 6, yN, 1000, yN, VE, 1.3, 'stroke-dasharray="7 5"');
+  // 2. Deformaciones: compresión a la derecha, tracción a la izquierda
+  const k = Math.min(75 / EPS_U, 150 / Math.max(s.epst, 1e-5)), xz = 455 + (s.epst - EPS_U) * k / 2, xC = xz + EPS_U * k, xT = xz - s.epst * k, xE = Math.min(xz - g.epsy * k, xz);
+  o += `<path d="M${f(xz)} ${f(y0)}H${f(xC)}L${f(xz)} ${f(yN)}z" fill="${AZ}" fill-opacity=".25" stroke="${AZ}" stroke-width="1.6"/><path d="M${f(xz)} ${f(yN)}L${f(xT)} ${f(yt)}H${f(xz)}z" fill="${NA}" fill-opacity=".22" stroke="${NA}" stroke-width="1.6"/>` + ln(xz, T0, xz, T0 + HH, 'var(--k-tx3)', 1.6);
+  o += tx(xC, y0 - sg * 9 + (sg < 0 ? 9 : 0), 'εcu = 0.003', `text-anchor="middle" fill="${AZ}" class="b"`);
+  if (s.epst >= g.epsy) o += ln(xE, yt - 16, xE, yt + 16, 'var(--k-tx)', 1.6, 'stroke-dasharray="3 2"');
+  const yL = yt + (sg > 0 ? 22 : -14);
+  if (g.k2) { const y2 = Y(g.d2); o += `<circle cx="${f(xz - s.eps2 * k)}" cy="${f(y2)}" r="4.5" fill="${NA}" stroke="var(--k-fondo)"/>` + tx(xz + 8, Math.abs(y2 - yt) < 16 ? yt - sg * 16 + 4 : y2 + 4, `2ª capa: ${dfE(s.eps2)}`, `fill="${NA}"`); }
+  o += tx(xz + 8, yt + 4, `εt = ${dfE(s.epst)}`, `fill="${NA}" class="b"`) + (s.epst >= g.epsy ? tx(Math.min(xE + 38, xz - 6), yL + sg * 6, `εty = ${dfE(g.epsy)}`, 'text-anchor="end"') : '');
+  if (comp) { const xs = xz + s.epsp * k; o += `<circle cx="${f(xs)}" cy="${f(yP)}" r="4.5" fill="${AZ}" stroke="var(--k-fondo)"/>` + tx(Math.max(xs, xC) + 10, Math.abs(yP - yN) < 14 ? yN + sg * 18 + 4 : Math.abs(yP - y0) < 14 ? yP + sg * 6 + 4 : yP + 4, `ε's = ${dfE(s.epsp)}`, `fill="${AZ}" class="b"`); }
+  // 3. Esfuerzos: curva real aproximada (parábola de Hognestad) y bloque de Whitney
+  const xW = 690, wB = 86, c0 = 0.002; let cur = '';
+  for (let i = 0; i <= 40; i++) { const ep = EPS_U * i / 40, r = ep <= c0 ? 2 * ep / c0 - (ep / c0) ** 2 : 1 - 0.15 * (ep - c0) / 0.0018; cur += `${i ? 'L' : 'M'}${f(xW + r * wB / GAMMA)} ${f(Y(s.c * (1 - i / 40)))}`; }
+  o += re(xW, y0, yA, wB, `fill="${AZ}" fill-opacity=".3" stroke="${AZ}" stroke-width="1.8"`) + `<path d="${cur}" fill="none" stroke="var(--k-tx2)" stroke-width="1.6" stroke-dasharray="4 3"/>` + ln(xW, T0, xW, T0 + HH, 'var(--k-tx3)', 1.6);
+  o += tx(xW + wB / 2, y0 - sg * 9 + (sg < 0 ? 9 : 0), `0.85·f'c = ${qS(GAMMA * g.fc, 1)}`, `text-anchor="middle" fill="${AZ}" class="b"`) + cota(xW + wB + 42, y0, yA, 'a', AZ) + cota(xW + wB + 66, y0, yN, 'c', VE);
+  const yI = D.inv ? yN - 62 : yN + 22;
+  o += tx(xW + 10, yI, `c = ${qL(s.c / 10, 2)}`, `fill="${VE}" class="b"`) + tx(xW + 10, yI + 19, `a = β₁·c = ${f2(g.b1)}·c`, `fill="${AZ}"`) + tx(xW + 10, yI + 38, `a = ${qL(s.a / 10, 2)}`, `fill="${AZ}" class="b"`);
+  // 4. Fuerzas y brazos
+  const xF = 985, yC = Y(s.a / 2), L = [{ y: yC, t: `Cc = ${qF(s.Cc / 1000)}`, c: AZ }, { y: yT, t: `T = ${qF(D.As * s.fs / 1000)}`, c: NA }];
+  o += ln(xF, T0, xF, T0 + HH, 'var(--k-tx3)', 1.6) + fl(xF + 62, xF + 2, yC, AZ) + fl(xF + 2, xF + 62, yT, NA) + cota(xF - 22, yC, yT, `d − a/2 = ${qL((g.d - s.a / 2) / 10, 2)}`, LI);
+  if (comp) { const tr = s.Cs < 0; L.push({ y: yP, t: `Cs = ${qF(Math.abs(s.Cs) / 1000)}${tr ? ' (tracción)' : ''}`, c: tr ? NA : AZ }); o += (tr ? fl(xF + 2, xF + 62, yP, NA) : fl(xF + 62, xF + 2, yP, AZ)) + cota(xF - 50, yP, yT, `d − d' = ${qL((g.d - g.dp) / 10, 2)}`, LI); }
+  L.sort((a, b) => a.y - b.y); L.forEach((l, i) => { l.p = i ? Math.max(l.y, L[i - 1].p + 20) : l.y; });
+  for (let i = L.length - 1, m = T0 + HH + 8; i >= 0; i--) { L[i].p = Math.min(L[i].p, m); m = L[i].p - 20; }
+  o += L.map(l => tx(xF + 72, l.p + 5, l.t, `fill="${l.c}" class="b"`)).join('');
+  return `<svg viewBox="0 0 ${W} 392" role="img" aria-label="Sección, deformaciones, bloque de Whitney y fuerzas: c ${qL(s.c / 10, 2)}, a ${qL(s.a / 10, 2)}, εt ${dfE(s.epst)}">${o}</svg>`;
+}
+// Ejes comunes de las dos gráficas pequeñas
+function dfEjes(xm, y0, y1, ty, rot) {
+  const X = v => 58 + Math.min(v, xm) / xm * 470, Y = v => 226 - (v - y0) / (y1 - y0) * 196;
+  return { X, Y, s: ty.map(([v, t]) => `<path d="M58 ${Y(v).toFixed(1)}H528" stroke="var(--k-linea)"/><text x="50" y="${(Y(v) + 4).toFixed(1)}" text-anchor="end">${t}</text>`).join('') + `<path d="M58 30V226H528" stroke="var(--k-tx4)" fill="none"/><text x="528" y="270" text-anchor="end">${rot}</text>` };
+}
+const dfMarca = (x, t, c, fila) => `<path d="M${x.toFixed(1)} 30V${232 + fila * 16}" stroke="${c}" stroke-width="1.3" stroke-dasharray="4 3"/><text x="${Math.max(70, Math.min(x, 490)).toFixed(1)}" y="${246 + fila * 16}" text-anchor="middle" fill="${c}">${t}</text>`;
+function dfSvgPhi(D) {
+  const { g, sec: s } = D, l1 = g.epsy, l2 = g.epsy + 0.003, xm = Math.max(0.01, Math.min(0.02, s.epst * 1.15)), E = dfEjes(xm, 0.6, 0.95, [[0.65, '0.65'], [0.75, '0.75'], [0.9, '0.90']], 'εt, deformación del acero de tracción'), { X, Y } = E, f = n => n.toFixed(1);
+  const col = s.epst >= l2 - 1e-9 ? 'var(--k-verde)' : s.epst > l1 ? 'var(--k-ambar)' : 'var(--k-rojo)', px = X(s.epst), py = Y(s.phi), z = (a, b, c) => `<rect x="${f(X(a))}" y="30" width="${f(X(b) - X(a))}" height="196" fill="${c}" fill-opacity=".13"/>`, der = px > 360;
+  return `<svg viewBox="0 20 540 258" role="img" aria-label="φ según εt: aquí ${f2(s.phi)}">${z(0, l1, 'var(--k-rojo)')}${z(l1, l2, 'var(--k-ambar)')}${z(l2, xm, 'var(--k-verde)')}${E.s}${dfMarca(X(l1), dfE(l1), 'var(--k-tx2)', 0)}${dfMarca(X(l2), dfE(l2), 'var(--k-tx2)', 0)}
+    <path d="M${f(X(0))} ${f(Y(0.65))}H${f(X(l1))}L${f(X(l2))} ${f(Y(0.9))}H${f(X(xm))}" fill="none" stroke="var(--k-azul)" stroke-width="3"/><path d="M${f(px)} 226V${f(py)}" stroke="${col}" stroke-width="2"/><circle cx="${f(px)}" cy="${f(py)}" r="7" fill="${col}" stroke="var(--k-panel)" stroke-width="2"/>
+    <text x="${f(px + (der ? -12 : 12))}" y="${f(Y(s.phi > 0.72 ? 0.69 : 0.615))}" text-anchor="${der ? 'end' : 'start'}" class="b" fill="${col}">φ = ${f2(s.phi)}, εt = ${dfE(s.epst)}${s.epst > xm ? ' →' : ''}</text></svg>`;
+}
+function dfSvgAcero(D) {
+  const { g, sec: s } = D, xm = Math.max(0.006, Math.min(0.02, s.epst * 1.15)), E = dfEjes(xm, 0, g.fy * 1.25, [[0, '0'], [g.fy / 2, nS(g.fy / 2, 0)], [g.fy, nS(g.fy, 0)]], 'ε, deformación del acero'), { X, Y } = E, f = n => n.toFixed(1);
+  const pt = (e, fs, c, t, arr) => { const x = X(Math.abs(e)), y = Y(Math.abs(fs)), der = x > 300, bajo = Math.abs(fs) < 0.2 * g.fy; return `<circle cx="${f(x)}" cy="${f(y)}" r="7" fill="${c}" stroke="var(--k-panel)" stroke-width="2"/><text x="${f(x + (der ? 6 : bajo ? 26 : 12))}" y="${f(y + (arr ? -14 : bajo ? -8 : 24))}" text-anchor="${der ? 'end' : 'start'}" class="b" fill="${c}">${t}${Math.abs(e) > xm ? ' →' : ''}</text>`; };
+  return `<svg viewBox="0 20 540 258" role="img" aria-label="Esfuerzo y deformación del acero">${E.s}${dfMarca(X(g.epsy), 'εy = ' + dfE(g.epsy), 'var(--k-tx2)', 0)}<path d="M${f(X(0))} ${f(Y(0))}L${f(X(g.epsy))} ${f(Y(g.fy))}H${f(X(xm))}" fill="none" stroke="var(--k-tx3)" stroke-width="3"/>
+    ${g.Asp > 0 ? pt(s.epsp, s.fsp, 'var(--k-azul)', `${D.nC}: ${qS(Math.abs(s.fsp), 0)}${s.epsp < 0 ? ' a tracción' : ''}`, false) : ''}${pt(s.epst, g.k2 ? s.fs1 : s.fs, 'var(--k-cap)', `${D.nT}${g.k2 ? ', capa extrema' : ''}: ${qS(g.k2 ? s.fs1 : s.fs, 0)}`, true)}</svg>`;
+}
+function dfPinta() {
+  const D = dfDatos(), el = $id('df-cuerpo');
+  if (!D) { el.innerHTML = '<div class="msg-box err">Corrige los datos de la sección para ver su diagrama.</div>'; return; }
+  const { g, sec: s } = D, comp = g.Asp > 0, lim = g.epsy + 0.003, duc = s.epst >= lim - 1e-6, tra = s.epst > g.epsy, M1 = s.Cc * (g.d - s.a / 2) / 1e6, M2 = s.Cs * (g.d - g.dp) / 1e6, phiMn = s.phi * s.Mn / 1e6;
+  const fila = (n, fo, v) => `<tr><th scope="row">${n}</th><td>${fo}</td><td>${v}</td></tr>`, cr = (ok, t) => `<li class="${ok ? 'si' : 'no'}">${ok ? '✓' : '✗'} ${t}</li>`;
+  const cF = g.dp * EPS_U / (EPS_U - g.epsy) / 10;
+  el.innerHTML = `<p class="df-sub">${D.tit}.${D.nota ? ' ' + D.nota : ''}</p>
+    ${D.sel ? `<div class="sys-sw df-sw" role="group" aria-label="Acero del diagrama"><button type="button" data-d="0" aria-pressed="${!D.col}" onclick="dfModo(false)">Por cálculo</button><button type="button" data-d="1" aria-pressed="${!!D.col}" onclick="dfModo(true)">Varillas colocadas</button></div>` : ''}
+    <div class="df-ancho" tabindex="0" role="group" aria-label="Diagrama de la sección">${dfSvgSeccion(D)}</div>
+    <p class="df-pie">Línea punteada gris: esfuerzo real aproximado del hormigón. El rectángulo azul es el bloque de Whitney, que da la misma fuerza de forma más simple. El ancho de la sección puede no estar a escala.</p>
+    <div class="df-dos"><section><h3>φ según la deformación del acero</h3>${dfSvgPhi(D)}<p class="df-ley"><span><i style="background:var(--k-rojo)"></i>Compresión, φ = 0.65</span><span><i style="background:var(--k-ambar)"></i>Transición</span><span><i style="background:var(--k-verde)"></i>Tracción, φ = 0.90</span></p></section>
+      <section><h3>Esfuerzo en el acero</h3>${dfSvgAcero(D)}<p class="df-ley"><span><i style="background:var(--k-cap)"></i>${D.nT}</span>${comp ? `<span><i style="background:var(--k-azul)"></i>${D.nC}</span>` : ''}<span>La parte plana indica que el acero fluye</span></p></section></div>
+    <div class="df-dos"><section><h3>Criterios</h3><ul class="df-cri">
+      ${cr(duc, duc ? `Controlada por tracción: εt = ${dfE(s.epst)} ≥ εty + 0.003 = ${dfE(lim)}. φ = 0.90 (Tabla 21.2.2)` : `${tra ? 'En transición' : 'Controlada por compresión'}: εt = ${dfE(s.epst)} &lt; εty + 0.003 = ${dfE(lim)}. φ baja a ${f2(s.phi)} y en vigas no se permite (§9.3.3.1)`)}
+      ${cr(tra, tra ? `${D.nT} fluye: fs = fy = ${qSc(g.fy)}` : `${D.nT} no fluye: fs = ${qS(s.fs, 1)}`)}
+      ${g.k2 && tra ? (s.eps2 >= g.epsy ? cr(true, 'La segunda capa también fluye') : `<li class="av">⚠ La segunda capa no fluye: fs = ${qS(s.fs2, 1)}. El cálculo usa ese valor</li>`) : ''}
+      ${comp ? (s.epsp >= g.epsy ? cr(true, `${D.nC} fluye: f's = fy`) : `<li class="av">⚠ ${D.nC} no fluye: f's = ${qS(s.fsp, 1)}. ${s.epsp <= 0 ? 'Queda del lado traccionado. ' : ''}${cF > 0 && cF < g.d * EPS_U / (EPS_U + lim) ? `Fluiría con c ≥ ${qL(cF, 2)}. ` : "Con este d' no puede fluir sin que la sección pierda ductilidad. "}No es un requisito del código</li>`) : ''}
+      ${cr(phiMn >= D.Mu * 0.9999, `φMn = ${qM(phiMn)} ${phiMn >= D.Mu * 0.9999 ? '≥' : '&lt;'} Mu = ${qM(D.Mu)}`)}</ul></section>
+      <section><h3>Valores</h3><table><tbody>
+      ${fila('Deformación de As', `εt = 0.003·(${g.k2 ? 'dt' : 'd'} − c)/c`, dfE(s.epst))}${g.k2 ? fila('Segunda capa', 'ε₂ = 0.003·(d₂ − c)/c', dfE(s.eps2)) : ''}${comp ? fila("Deformación de A's", "ε's = 0.003·(c − d')/c", dfE(s.epsp)) : ''}
+      ${fila('Hormigón', "Cc = 0.85·f'c·a·b", qF(s.Cc / 1000))}${comp ? fila("Acero A's", s.a >= g.dp ? "Cs = A's·(f's − 0.85·f'c)" : "Cs = A's·f's", qF(s.Cs / 1000)) : ''}${fila('Tracción', g.k2 ? 'T = As₁·fs₁ + As₂·fs₂' : 'T = As·fs', qF(D.As * s.fs / 1000))}
+      ${fila('Momento del hormigón', 'Cc·(d − a/2)', qM(M1))}${comp ? fila("Momento de A's", "Cs·(d − d')", qM(M2)) : ''}${g.k2 && Math.abs(s.ecc) > 0.05 ? fila('Ajuste por esfuerzo distinto en cada capa', 'T·e', qM(D.As * s.fs * s.ecc / 1e6)) : ''}${fila('Momento nominal', 'Mn', qM(s.Mn / 1e6))}${fila('Resistencia', `φ·Mn = ${f2(s.phi)}·Mn`, `<b>${qM(phiMn)}</b>`)}</tbody></table></section></div>`;
+}
+function dfAbrir(fuente = 'sec') {
+  DF.fuente = fuente;
+  if (!dfDatos()) return showToast('⚠ Corrige los datos para ver el diagrama.');
+  abCerrar(); $id('bar-tooltip').style.display = 'none';
+  dfPinta();
+  const d = $id('df'); if (!d.open) d.showModal();
+  d.scrollTop = 0;
+}
+function dfModo(col) { DF.col = col; dfPinta(); const b = document.querySelector(`#df [data-d="${+col}"]`); if (b) b.focus(); }
+$id('df').addEventListener('click', e => { if (e.target === e.currentTarget) e.currentTarget.close(); });      // clic fuera
+$id('df').addEventListener('keydown', e => { if (e.key === 'Escape') e.stopPropagation(); });                  // Esc cierra solo esta ventana
+$id('vs-pop').addEventListener('dblclick', e => { if (e.target.closest('svg')) dfAbrir('vc'); });
+
 /* ── Factor demanda/capacidad (Mu/φMn) y qué implica ── */
 // Los tramos por debajo de 1 son criterio de práctica; el código solo exige Mu ≤ φMn (§9.5.1.1)
 function dcTxt(v) { return !isFinite(v) ? '—' : (v > 1.00001 ? Math.ceil(v * 100 - 1e-6) / 100 : v).toFixed(2); }
@@ -2952,7 +3216,7 @@ function dcBoton(v) {
 }
 function dcInfoPractico(r) {
   const Mu = r.q.Mu * 1e6, v = Mu / r.sec.phiMn, pct = x => f1(Math.abs(x) * 100) + ' %';
-  const g1 = Object.assign({}, r.g, { d: r.g.d - 10 }), v1 = Mu / prSolve(g1, r.As).phiMn;
+  const g1 = prBaja(r.g, 10), v1 = Mu / prSolve(g1, r.As).phiMn;
   const alza = `Si las varillas de abajo quedan ${qLc(1)} más arriba de lo previsto, el factor pasa a ${dcTxt(v1)}${v <= 1.00001 && v1 > 1.00001 ? ': dejaría de cumplir' : ''}.`;
   let t, L;
   if (v > 1.00001) {
@@ -3127,7 +3391,7 @@ function guiaDibujo() {
     s = `<rect x="${x}" y="${y}" width="${w}" height="${H}" fill="#b0afa6" stroke="#6b7280"/>`;
     const barras = (nb, yy, d, c) => { const a = (+$id('pr-de').value) / 10 + d / 20, m = pr ? (R[2] + a) * e : 5 * e, z = pr ? (R[2] + a) * e : 5 * e, r = Math.max(3, d * e / 20); for (let i = 0; i < nb; i++) s += `<circle cx="${x + m + i * (w - m - z) / (nb - 1)}" cy="${yy}" r="${r}" fill="${c}"/>`; };
     if (pr && R.every(v => v > 0) && R[0] + R[1] < h && 2 * R[2] < b) s += `<rect x="${x + R[2] * e}" y="${y + R[0] * e}" width="${w - 2 * R[2] * e}" height="${H - (R[0] + R[1]) * e}" rx="6" fill="none" stroke="#1f7a4d" ${n === 4 ? 'stroke-width="3"' : 'stroke-width="1.5" stroke-dasharray="5 4"'}/>`;
-    if (n === 4 && pr && _lastPr) { barras(_lastPr.q.nc, y + _lastPr.g.dp / 10 * e, _lastPr.q.dbc, '#3d5f86'); barras(_lastPr.n, y + _lastPr.g.d / 10 * e, _lastPr.dbt, '#8a4f14'); }
+    if (n === 4 && pr && _lastPr) { barras(_lastPr.q.nc, y + _lastPr.g.dp / 10 * e, _lastPr.q.dbc, '#3d5f86'); barras(_lastPr.n1, y + (_lastPr.g.dt || _lastPr.g.d) / 10 * e, _lastPr.dbt, '#8a4f14'); if (_lastPr.n2) barras(_lastPr.n2, y + _lastPr.g.d2 / 10 * e, _lastPr.dbt, '#8a4f14'); }
     if (n === 4 && !pr) { barras(2, y + getV('i-dp') * e, 12, '#3d5f86'); barras(3, y + (h - getV('i-r')) * e, 20, '#8a4f14'); }
     if (n === 2) s += tx(165, 112, "f'c " + qSc(+$id('i-fc').value), '#111827') + tx(165, 134, 'fy ' + qSc(+$id('i-fy').value), '#111827');
     s += tx(165, y + H + 22, 'b = ' + qLc(b)) + tx(0, 0, 'h = ' + qLc(h), 'var(--k-tx2)', 'middle', ` transform="translate(${x - 14} 120) rotate(-90)"`);
@@ -3214,8 +3478,8 @@ function vcCargas(v, q, caso) {                                   // caso 'D' o 
     return l;
   });
 }
-function vcEnvolvente(m, v, q) {
-  const xc = v.c / 2, dV = Math.max(0.05, (q.h - Math.max(prRec(q).s, prRec(q).i) / 10) / 100 - q.de / 1000 - 0.018), E = 1e-6;
+function vcEnvolvente(m, v, q, dR) {
+  const xc = v.c / 2, dV = dR || Math.max(0.05, (q.h - Math.max(prRec(q).s, prRec(q).i) / 10) / 100 - q.de / 1000 - 0.018), E = 1e-6;
   const xi = m.Ls.map((L, t) => (m.tipo[t] === 'libre' ? 0 : xc)), xd = m.Ls.map((L, t) => L - (m.tipo[t + 1] === 'libre' ? 0 : xc));
   const xs = m.Ls.map((L, t) => {
     const p = [0, L, xi[t], xd[t], Math.min(L, xi[t] + dV), Math.max(0, xd[t] - dV)], N = 50;
@@ -3281,32 +3545,50 @@ const vcAr = x => Math.round(x * 1e6) / 1e6;
 function vcDisenar(v, q, SS) {
   const m = vcModelo(v.tramos.map(t => t.L), v.izq, v.der);
   if (!m) return { err: 'La viga no es estable: necesita al menos dos apoyos, o un empotramiento.' };
-  const env = vcEnvolvente(m, v, q), { xs, xi, xd } = env, n = m.n;
-  const eDis = env.comb(v.conMovil ? v.P : 0), eVer = env.comb(v.P);
+  let env = vcEnvolvente(m, v, q), { xs, xi, xd } = env, eDis = env.comb(v.conMovil ? v.P : 0), eVer = env.comb(v.P);
+  const n = m.n, cap_ = q.cap === undefined ? 1 : q.cap;
   const b = q.b * 10, h = q.h * 10, R = prRec(q), avail = prAncho(q), Ac = q.nc * prArea(q.dbc), cods = PR_TRAC[q.sys].map(c => prBar(q.sys, c).mm);
   const max = (e, t, k) => e[t].reduce((o, p, i) => (p[k] > o.v ? { v: p[k], i } : o), { v: 0, i: 0 });
   const geo = (dT, dpC, AsC, arriba) => ({ b, h, d: h - (arriba ? R.s : R.i) - q.de - dT / 2, dp: (arriba ? R.i : R.s) + q.de + dpC / 2, Asp: AsC, fc: q.fc, fy: q.fy, b1: beta1(q.fc), epsy: q.fy / ES });
   const asMin = g => Math.max(0.25 * Math.sqrt(q.fc), 1.4) / q.fy * b * g.d;                 // §9.6.1.2
   const duct = (g, As) => prSolve(g, As).epst >= g.epsy + 0.003 - 1e-9;                        // §9.3.3.1
+  /* Acomodo y geometría según las varillas que hay. p: { g: con una capa, nc, dc: corridas }; ex: diámetros añadidos */
+  const mix = (p, ex) => {
+    const k = p.nc + '|' + ex.join(), M = p.memo || (p.memo = new Map()); if (M.has(k)) return M.get(k);
+    const K = prCapas(avail, p.nc, p.dc, ex, cap_), D1 = Math.max(p.D1, K.D1);
+    const g1 = D1 > p.D1 + 1e-6 ? { ...p.g, d: p.g.d - (D1 - p.D1) / 2 } : p.g, g = prDos(g1, K, D1), ok = K.ok && prLibra(g, K, p.dpC);
+    const o = { K, g, ok, n1: K.n1, n2: K.n2 }; M.set(k, o); return o;
+  };
+  const gnDe = p => x => mix(p, x > 0 ? Array(x).fill(p.db) : []);
+  // Cantidad que cubre lo que pide, con el peralte que deja ese mismo acomodo. nG: mínimo en la primera capa para controlar grietas
+  const cuantas = (gn, pide, nG, n0) => {
+    let g = gn(0).g, x = 0;
+    for (let i = 0; i < 8; i++) {
+      let y = pide(g), o = gn(y);
+      if (cap_ !== 1) for (let j = 0; j < 8 && y > 0 && (!o.ok || o.n1 < nG); j++) { const w = gn(y + j + 1); if (w.ok && w.n1 >= nG) { y += j + 1; o = w; } }
+      if (i && y <= x) break;
+      x = y; if (o.g === g) break; g = o.g;
+    }
+    return x;
+  };
+  const sG = { i: prSepG(q.fy, R.i + q.de), s: prSepG(q.fy, R.s + q.de) }, nGr = (s, db) => Math.max(2, Math.ceil((avail - db) / s - 1e-6) + 1);
   const vol = t => m.tipo[t] === 'libre' || m.tipo[t + 1] === 'libre';
 
   /* Varillas de abajo: n por tramo; al menos 1/3 (y 2) corren de punta a punta (§9.7.3.8) */
   const probInf = (db, man) => {
-    const a = prArea(db), g = geo(db, q.dbc, Ac), mn = asMin(g);
+    const a = prArea(db), p = { db, a, g: geo(db, q.dbc, Ac), nc: 2, dc: db, D1: db, dpC: q.dbc }, nG = nGr(sG.i, db), gn = gnDe(p);
     let ok = true;
-    const auto = xs.map((_, t) => {
-      const M = max(eDis, t, 'Mp').v;
-      if (M < 1e-6) return 2;
-      const r = prAsReq(g, M * 1e6);
+    const Ms = xs.map((_, t) => max(eDis, t, 'Mp').v), auto = Ms.map((M, t) => (M < 1e-6 ? 2 : 2 + cuantas(gn, g => {
+      const r = prAsReq(g, M * 1e6), mn = asMin(g);
       if (!r.ok) ok = false;
       const nec = vol(t) ? Math.max(r.As, Math.min(mn, r.As * 4 / 3)) : Math.max(r.As, mn);
-      return Math.max(2, r.ok ? Math.ceil(nec / a - 1e-6) : Math.floor(nec / a));
-    });
-    const ns = auto.map((x, t) => (man && v.arm.inf[t]) || x), cor = Math.max(2, Math.ceil(Math.max(...ns) / 3)), nt = ns.map(x => Math.max(x, cor));
-    const cabe = nt.every(x => (avail - x * db) / (x - 1) >= Math.max(25, db) - 1e-6);
-    return { db, a, g, n: nt, auto, cor, cabe, bien: ok && cabe && nt.every(x => duct(g, x * a)), peso: a * nt.reduce((s, x, t) => s + (cor + 0.7 * (x - cor)) * m.Ls[t], 0) };
+      return Math.max(nG, r.ok ? Math.ceil(nec / a - 1e-6) : Math.floor(nec / a)) - 2;
+    }, nG)));
+    const ns = auto.map((x, t) => (man && v.arm.inf[t]) || x), con = ns.filter((_, t) => Ms[t] >= 1e-6), cor = Math.max(2, Math.ceil(Math.max(...ns) / 3), con.length ? Math.min(nG, ...con) : 2), nt = ns.map(x => Math.max(x, cor));
+    const P = { ...p, nc: cor, memo: null }, hn = gnDe(P), L = nt.map(x => hn(x - cor)), cabe = L.every(x => x.ok);
+    return Object.assign(P, { n: nt, auto, cor, cabe, L, dos: L.some(x => x.n2), gm: L.reduce((o, x) => (x.g.d < o.d ? x.g : o), P.g), bien: ok && cabe && nt.every((x, t) => duct(L[t].g, x * a)), peso: a * nt.reduce((s, x, t) => s + (cor + 0.7 * (x - cor)) * m.Ls[t], 0) });
   };
-  const elegir = (fijo, f) => { const l = (fijo ? [fijo] : cods).map(x => f(x)).filter(x => x.g.d > x.g.dp + 10); const k = l.filter(x => x.bien);
+  const elegir = (fijo, f) => { const l = (fijo ? [fijo] : cods).map(x => f(x)).filter(x => x.g.d > x.g.dp + 10); const k1 = l.filter(x => x.bien), k2 = k1.filter(x => !x.dos), k = k2.length && cap_ !== 2 ? k2 : k1;
     const e = k.length ? k.reduce((x, y) => (y.peso < x.peso - 1e-6 ? y : x)) : l.filter(x => x.cabe).pop() || l[l.length - 1];
     return e && f(e.db, true); };                                  // el diámetro no cambia por las cantidades puestas a mano
   const inf = elegir(v.dbi, probInf);
@@ -3314,34 +3596,42 @@ function vcDisenar(v, q, SS) {
 
   /* Refuerzo de arriba: las corridas son las A's de la sección; se suman bastones en cada apoyo */
   const probSup = nMin => (db, man) => {
-    const a = prArea(db), g = geo(Math.max(db, q.dbc), inf.db, inf.cor * inf.a, true), mn = asMin(g);
+    const a = prArea(db), D1 = Math.max(db, q.dbc), P = { db, a, g: geo(D1, inf.db, inf.cor * inf.a, true), nc: q.nc, dc: q.dbc, D1, dpC: inf.db }, gn = gnDe(P), nG = nGr(sG.s, D1);
     let ok = true;
     const auto = m.tipo.map((tp, j) => {
       if (tp === 'libre') return 0;
       const M = Math.max(j > 0 ? eDis[j - 1][xs[j - 1].length - 1].Mn : 0, j < n ? eDis[j][0].Mn : 0);
       if (M < 1e-6) return 0;
-      const r = prAsReq(g, M * 1e6);
-      if (!r.ok) ok = false;
-      const f = Math.max(r.As, mn) - Ac;
-      return f <= 0 ? 0 : Math.max(nMin, r.ok ? Math.ceil(f / a - 1e-6) : Math.floor(f / a));
+      return cuantas(gn, g => {
+        const r = prAsReq(g, M * 1e6);
+        if (!r.ok) ok = false;
+        const f = Math.max(r.As, asMin(g)) - Ac, k = Math.max(0, nG - q.nc);
+        return f <= 0 ? k : Math.max(nMin, k, r.ok ? Math.ceil(f / a - 1e-6) : Math.floor(f / a));
+      }, nG);
     });
     const ns = auto.map((x, j) => (m.tipo[j] === 'libre' ? 0 : man && v.arm.sup[j] !== undefined && v.arm.sup[j] !== null ? v.arm.sup[j] : x));
-    const cabe = ns.every(x => (avail - x * db - q.nc * q.dbc) / (x + q.nc - 1) >= Math.max(25, x ? db : 0, q.dbc) - 1e-6);
-    return { db, a, g, n: ns, auto, cor: q.nc, cabe, bien: ok && cabe && ns.every(x => duct(g, Ac + x * a)), peso: a * ns.reduce((s, x) => s + x, 0) };
+    const L = ns.map(x => gn(x)), cabe = L.every(x => x.ok);
+    return Object.assign(P, { n: ns, auto, cor: q.nc, cabe, L, dos: L.some(x => x.n2), gm: L.reduce((o, x) => (x.g.d < o.d ? x.g : o), P.g), bien: ok && cabe && ns.every((x, j) => duct(L[j].g, Ac + x * a)), peso: a * ns.reduce((s, x) => s + x, 0) });
   };
   let sup = elegir(v.dbs, probSup(2));                             // al menos 2 bastones; 1 solo si no hay otra forma
   if (sup && !sup.bien) { const s1 = elegir(v.dbs, probSup(1)); if (s1.bien) sup = s1; }
   if (!sup) return { err: 'Con esta altura no queda peralte efectivo. Aumenta h.' };
 
-  const memo = {}, phi = (s, As) => { const k = s + Math.round(As * 10); if (As < 1) return 0; if (!(k in memo)) memo[k] = prSolve(s === '+' ? inf.g : sup.g, As).phiMn / 1e6; return memo[k]; };
-  const d = Math.min(inf.g.d, sup.g.d), rf = Math.min(8.3, Math.sqrt(q.fc)), bd = b * d / 1000;             // kN por MPa
+  const mg = new Map(), phG = (g, As) => { if (As < 1) return 0; let t = mg.get(g); if (!t) mg.set(g, t = {}); const k = Math.round(As * 10); return t[k] ?? (t[k] = prSolve(g, As).phiMn / 1e6); };
+  const phi = (s, As) => phG(s === '+' ? inf.g : sup.g, As);
+  const d = Math.min(inf.gm.d, sup.gm.d), rf = Math.min(8.3, Math.sqrt(q.fc)), bd = b * d / 1000;             // kN por MPa
+  if (inf.dos || sup.dos) { env = vcEnvolvente(m, v, q, d / 1000); ({ xs, xi, xd } = env); eDis = env.comb(v.conMovil ? v.P : 0); eVer = env.comb(v.P); }   // Vu a d de la cara, con el d real
   const Av = 2 * prArea(q.de), fyt = Math.min(q.fyt, 420), Vc = 0.17 * rf * bd, avMin = Math.max(0.062 * rf, 0.35) * b / fyt;
   const sTope = Vs => (Vs > 0.33 * rf * bd ? Math.min(d / 4, 300) : Math.min(d / 2, 600));                  // Tabla 9.7.6.2.2
+
+  /* Donde la resistencia necesita el acero comprimido, el estribo lo sujeta (§9.7.6.4): abajo comprimido en M−, arriba en M+ */
+  const m0 = new Map(), M0de = g => m0.get(g) ?? (m0.set(g, prAsReq(g, 0).M0 / 1e6), m0.get(g));          // φMn máx. sin contar A's
+  const sSuj = (e, gp, gn) => Math.min(e.Mp > M0de(gp) ? Math.min(16 * q.dbc, 48 * q.de, b, h) : 1e9, e.Mn > M0de(gn) ? Math.min(16 * inf.db, 48 * q.de, b, h) : 1e9);
 
   /* Estribos: por tramo, zonas de extremo y centro */
   const SL = SS || [5, 7.5, 10, 12.5, 15, 17.5, 20, 22.5, 25, 30, 35, 40, 45, 50, 60], piso = s => { let r = SL[0]; SL.forEach(x => { if (x * 10 <= s + 1e-6) r = x; }); return r; };
   const est = v.est0 ? v.est0.map(z => ({ ...z, rg: undefined, tz: undefined, pos: z.pos.slice() })) : xs.map((l, t) => {   // est0: los mismos estribos de otro cálculo
-    const nec = l.map((x, i) => { const Vs = Math.max(0, eDis[t][i].V / VC_PHIV - Vc); return Math.min(Vs > 0 ? Av * fyt * d / 1000 / Vs : 1e9, Av / avMin, sTope(Vs)); });
+    const nec = l.map((x, i) => { const Vs = Math.max(0, eDis[t][i].V / VC_PHIV - Vc); return Math.min(Vs > 0 ? Av * fyt * d / 1000 / Vs : 1e9, Av / avMin, sTope(Vs), sSuj(eDis[t][i], inf.gm, sup.gm)); });
     const A = xi[t], B = xd[t], ln = B - A, dentro = l.map((x, i) => i).filter(i => l[i] >= A - 1e-9 && l[i] <= B + 1e-9);
     const min = (p, z) => piso(Math.min(...dentro.filter(i => l[i] >= p - 1e-9 && l[i] <= z + 1e-9).map(i => nec[i])));
     let z = null;
@@ -3385,7 +3675,7 @@ function vcDisenar(v, q, SS) {
   // Busca el corte desde i0 hacia dir (−1 izquierda, +1 derecha). Devuelve x local; null = llega al final del tramo
   const corte = (s, p, Aco, nb, ld, t, i0, dir, extra) => {
     const k = s === '+' ? 'Mp' : 'Mn', l = xs[t], e = eDis[t], fin = dir < 0 ? 0 : m.Ls[t], tope = dir < 0 ? xi[t] : xd[t];
-    let ult = i0;
+    let ult = i0; const gL = mix(p, Array(nb).fill(p.db)).g;
     for (let i = i0; i >= 0 && i < l.length; i += dir) if (!basta(s, p, Aco, e[i][k])) ult = i;
     let x = l[ult] + dir * Math.max(ext(p), 0);
     if (dir * (x - (l[i0] + dir * ld)) < 0) x = l[i0] + dir * ld;
@@ -3393,7 +3683,7 @@ function vcDisenar(v, q, SS) {
     x = dir < 0 ? Math.floor(x * 20 + 1e-6) / 20 : Math.ceil(x * 20 - 1e-6) / 20;
     for (; dir * (tope - x) > 0; x = vcAr(x + dir * 0.05)) {
       let bien = true;
-      for (let i = i0; i >= 0 && i < l.length && bien; i += dir) { const dist = dir * (x - l[i]); if (dist < 0) break; if (dist < ld && phi(s, Aco + nb * p.a * dist / ld) < e[i][k] - 1e-6) bien = false; }
+      for (let i = i0; i >= 0 && i < l.length && bien; i += dir) { const dist = dir * (x - l[i]); if (dist < 0) break; if (dist < ld && phG(gL, Aco + nb * p.a * dist / ld) < e[i][k] - 1e-6) bien = false; }
       if (!bien) continue;
       let c = 0; l.forEach((y, i) => { if (Math.abs(y - x) < Math.abs(l[c] - x)) c = i; });
       const M = e[c][k], Vu = e[c].V, Vn = capV(t, l[c]);          // terminar en zona de tracción: §9.7.3.5 (a) o (b)
@@ -3468,10 +3758,10 @@ function vcDisenar(v, q, SS) {
   const cubre = (seg, X) => seg.filter(g => X >= g.x0 - 1e-9 && X <= g.x1 + 1e-9), area = (seg, X) => cubre(seg, X).reduce((o, g) => o + g.n * prArea(g.db), 0);
   // Área eficaz: crece de 0 a completa en ld; en las puntas de la viga la varilla lleva gancho
   const ef = (seg, X, arr) => cubre(seg, X).reduce((o, g) => { const l = ld(g.db, arr); return o + g.n * prArea(g.db) * Math.max(0, Math.min(1, g.x0 <= 1e-6 ? 1 : (X - g.x0) / l, g.x1 >= LT - 1e-6 ? 1 : (g.x1 - X) / l)); }, 0);
-  // Geometría en X: el peralte se mide a la varilla más gruesa de la capa
-  const gs = {}, gEn = (s, X) => { const p = s === '+' ? inf : sup; if (!zon.length) return p.g; const db = Math.max(p.db, ...cubre(s === '+' ? segI : segS, X).map(g => g.db));
-    return db === p.db ? p.g : gs[s + db] || (gs[s + db] = s === '+' ? geo(db, q.dbc, Ac) : geo(Math.max(db, q.dbc), inf.db, inf.cor * inf.a, true)); };
-  const mz = {}, phiX = (s, As, X) => { const g = gEn(s, X); if (g === inf.g || g === sup.g) return phi(s, As); const k = s + g.d + '|' + Math.round(As * 10); return mz[k] ?? (mz[k] = As < 1 ? 0 : prSolve(g, As).phiMn / 1e6); };
+  // Acomodo y geometría en X: cada capa se mide a su varilla más gruesa
+  const enX = (s, X) => mix(s === '+' ? inf : sup, cubre(s === '+' ? segI : segS, X).flatMap(g => Array(g.n).fill(g.db)).sort((x, y) => y - x));
+  const gEn = (s, X) => { const p = s === '+' ? inf : sup; return !zon.length && !p.dos ? p.g : enX(s, X).g; };
+  const phiX = (s, As, X) => phG(gEn(s, X), As);
   const cap = (t, x) => { const X = m.X[t] + x; return { p: phiX('+', inf.cor * inf.a + ef(segI, X, false), X), n: phiX('-', Ac + ef(segS, X, true), X), v: capV(t, x) }; };
   const C = xs.map((l, t) => l.map(x => cap(t, x)));
 
@@ -3483,16 +3773,17 @@ function vcDisenar(v, q, SS) {
     lista.push({ t, tipo: 'M+', ...peor(t, 'Mp', 'p', xi[t], xd[t]) }, { t, tipo: 'M−', ...peor(t, 'Mn', 'n', xi[t], xd[t]) }, { t, tipo: 'V', ...peor(t, 'V', 'v', xi[t], xd[t]) });
   });
   const av = [];
-  if (!inf.cabe) av.push('Las varillas de abajo no caben en una capa');
-  if (!sup.cabe) av.push('Las varillas de arriba no caben en una capa sobre algún apoyo');
-  inf.n.forEach((x, t) => { if (!duct(inf.g, x * inf.a)) av.push(`Tramo ${t + 1}: demasiado acero abajo, la falla no sería dúctil`); });
-  segS.forEach(s => { if (s.z === undefined && !duct(sup.g, Ac + s.n * sup.a)) av.push(`Apoyo ${s.js.map(vcLetra).join('-')}: demasiado acero arriba, la falla no sería dúctil`); });
+  const noCabe = cap_ === 1 ? 'en una capa' : 'ni en dos capas';
+  if (!inf.cabe) av.push(`Las varillas de abajo no caben ${noCabe}`);
+  if (!sup.cabe) av.push(`Las varillas de arriba no caben ${noCabe} sobre algún apoyo`);
+  inf.n.forEach((x, t) => { if (!duct(inf.L[t].g, x * inf.a)) av.push(`Tramo ${t + 1}: demasiado acero abajo, la falla no sería dúctil`); });
+  segS.forEach(s => { if (s.z === undefined && !duct(mix(sup, Array(s.n).fill(s.db)).g, Ac + s.n * sup.a)) av.push(`Apoyo ${s.js.map(vcLetra).join('-')}: demasiado acero arriba, la falla no sería dúctil`); });
   zon.forEach(z => {
     const R = `Rango ${z.i + 1}: `;
     [[segI, '+', 'abajo', inf.cor, inf.db, inf.cor * inf.a, 'Mp', !nulo(z.inf) || z.dbi], [segS, '-', 'arriba', q.nc, q.dbc, Ac, 'Mn', !nulo(z.sup) || z.dbs]].forEach(([seg, s, lado, nc, dc, A0, k, toca]) => {
       if (!toca) return;
       const B = [z.a, z.b, ...seg.flatMap(g => [g.x0, g.x1]).filter(x => x > z.a && x < z.b)].sort((x, y) => x - y), med = B.slice(1).map((x, i) => (x + B[i]) / 2);
-      if (med.some(X => { const c = cubre(seg, X), n = c.reduce((o, g) => o + g.n, 0), D = c.reduce((o, g) => o + g.n * g.db, 0); return n + nc > 1 && (avail - nc * dc - D) / (n + nc - 1) < Math.max(25, dc, ...c.map(g => g.db)) - 1e-6; })) av.push(R + `las varillas de ${lado} no caben en una capa`);
+      if (med.some(X => !enX(s, X).ok)) av.push(R + `las varillas de ${lado} no caben ${cap_ === 1 ? 'en una capa' : 'ni en dos capas'}`);
       if (med.some(X => !duct(gEn(s, X), A0 + area(seg, X)))) av.push(R + `demasiado acero ${lado}, la falla no sería dúctil`);
       // Varillas que terminan en el borde, en zona de tracción: §9.7.3.5 (a) o (b)
       if ([z.a, z.b].some(X => { if (X < 1e-6 || X > LT - 1e-6 || !seg.some(g => Math.abs(g.x0 - X) < 1e-6 || Math.abs(g.x1 - X) < 1e-6)) return false;
@@ -3502,17 +3793,23 @@ function vcDisenar(v, q, SS) {
     });
   });
   xs.forEach((l, t) => {
-    const pk = max(eVer, t, 'Mp'), M = pk.v, As = zon.length ? inf.cor * inf.a + area(segI, m.X[t] + l[pk.i]) : inf.n[t] * inf.a;
-    if (M > 0.005 * Mref && As < asMin(inf.g) * 0.9999 && phi('+', As) < 4 / 3 * M) av.push(`Tramo ${t + 1}: abajo queda por debajo del acero mínimo`);
-    let mal = false, sec = false;
+    const pk = max(eVer, t, 'Mp'), M = pk.v, As = zon.length ? inf.cor * inf.a + area(segI, m.X[t] + l[pk.i]) : inf.n[t] * inf.a, gk = gEn('+', m.X[t] + l[pk.i]);
+    if (M > 0.005 * Mref && As < asMin(gk) * 0.9999 && phG(gk, As) < 4 / 3 * M) av.push(`Tramo ${t + 1}: abajo queda por debajo del acero mínimo`);
+    let mal = false, sec = false, suj = 1e9, sujMal = false, fino = 0;
     l.forEach((x, i) => { if (x < xi[t] - 1e-9 || x > xd[t] + 1e-9) return; const Vs = Math.max(0, eVer[t][i].V / VC_PHIV - Vc), s = sEn(t, x) * 10;
-      if (Vs > 0.66 * rf * bd * 1.0001) sec = true; if (s > sTope(Vs) + 0.5 || (eVer[t][i].V > VC_PHIV * 0.083 * rf * bd && s > Av / avMin + 0.5)) mal = true; });
+      if (Vs > 0.66 * rf * bd * 1.0001) sec = true; if (s > sTope(Vs) + 0.5 || (eVer[t][i].V > VC_PHIV * 0.083 * rf * bd && s > Av / avMin + 0.5)) mal = true;
+      const e = eVer[t][i], gp = gEn('+', m.X[t] + x), gn = gEn('-', m.X[t] + x), k = sSuj(e, gp, gn); if (k > 1e8) return;
+      suj = Math.min(suj, k); if (s > k + 0.5) sujMal = true;
+      const dc = Math.max(e.Mp > M0de(gp) ? q.dbc : 0, e.Mn > M0de(gn) ? inf.db : 0), min = dc > 32.3 ? 12 : 9.5; if (q.de < min) fino = Math.max(fino, min); });
+    if (sujMal) av.push(`Tramo ${t + 1}: las varillas comprimidas son necesarias y los estribos no las sujetan; júntalos a ‹${Math.floor(suj) / 10}› o menos ahí (§9.7.6.4)`);
+    if (fino) av.push(`Tramo ${t + 1}: las varillas comprimidas son necesarias y el estribo es muy delgado para sujetarlas; usa ${fino > 10 ? '#4 (Ø12 mm)' : '#3 (Ø10 mm)'} o mayor (§9.7.6.4)`);
     if (sec) av.push(`Tramo ${t + 1}: el cortante pasa el máximo de la sección; aumenta b o h`);
     if (mal) av.push(`Tramo ${t + 1}: los estribos están más separados de lo permitido`);
   });
   m.tipo.forEach((tp, j) => { if (tp === 'libre') return; const s = segS.find(g => g.js.includes(j)), As = zon.length ? Ac + area(segS, m.X[j]) : Ac + (s ? s.n * sup.a : 0);
     const M = Math.max(j > 0 ? eVer[j - 1][xs[j - 1].length - 1].Mn : 0, j < n ? eVer[j][0].Mn : 0);
-    if (M > 0.005 * Mref && As < asMin(sup.g) * 0.9999 && phi('-', As) < 4 / 3 * M) av.push(`Apoyo ${vcLetra(j)}: arriba queda por debajo del acero mínimo`); });
+    const gk = gEn('-', m.X[j]);
+    if (M > 0.005 * Mref && As < asMin(gk) * 0.9999 && phG(gk, As) < 4 / 3 * M) av.push(`Apoyo ${vcLetra(j)}: arriba queda por debajo del acero mínimo`); });
   if (b - R.l - R.r - q.de > d) av.push('La viga es muy ancha para un estribo de 2 ramas (§9.7.6.2.2)');
   const levanta = env.reac.map((r, j) => (m.tipo[j] === 'apoyo' && r.min < -1e-6 ? j : -1)).filter(j => j >= 0);
 
@@ -3540,13 +3837,30 @@ function vcDisenar(v, q, SS) {
     const X = m.X[t] + (lib > 0 ? m.Ls[t] : 0), aS = Ac + segS.reduce((o, g) => o + (g.x0 < X + 1e-6 && g.x1 > X - 1e-6 ? g.n * prArea(g.db) : 0), 0);
     const Ma = lib >= 0 ? -(D[lib][0] + V[lib][1] + v.P * P[lib][1]) : Math.max(...l.map((x, i) => D[i][0] + V[i][0] + v.P * P[i][0]));
     const ix = l.reduce((o, x, i) => (D[i][0] + V[i][0] + v.P * P[i][0] > D[o][0] + V[o][0] + v.P * P[o][0] ? i : o), 0), aI = zon.length ? inf.cor * inf.a + area(segI, m.X[t] + l[ix]) : inf.n[t] * inf.a;
-    const Ic = Math.min(Ig, lib >= 0 ? icr(aS, sup.g.d, inf.cor * inf.a, sup.g.dp) : icr(aI, inf.g.d, Ac, inf.g.dp)), lim = Mcr * 2 / 3;
+    const Ic = Math.min(Ig, lib >= 0 ? icr(aS, gEn('-', X).d, inf.cor * inf.a, sup.g.dp) : icr(aI, gEn('+', m.X[t] + l[ix]).d, Ac, inf.g.dp)), lim = Mcr * 2 / 3;
     const Ie = Ma <= lim ? Ig : Math.min(Ig, Ic / (1 - (lim / Ma) ** 2 * (1 - Ic / Ig)));
     return { Ma, Ie, Ig, Ic, EI: Ec * Ie / 1e9 };                 // kN·m²
   });
+  /* Grietas (§24.3.2): separación entre centros de la capa más cercana a la cara traccionada. fs con cargas de servicio y sección agrietada, sin pasar de 2/3 de fy */
+  const mf = new Map(), fsDe = (g, As, M) => {                     // esfuerzo de la capa extrema, MPa
+    let u = mf.get(g); if (!u) mf.set(g, u = {}); const k = Math.round(As / 5);
+    const f = u[k] ?? (u[k] = (() => { let a = 0, z = h; for (let i = 0; i < 40; i++) { const c = (a + z) / 2; if (b * c * c / 2 + (c > g.dp ? nr - 1 : nr) * g.Asp * (c - g.dp) > nr * As * (g.d - c)) z = c; else a = c; } return nr * 1e6 * ((g.dt || g.d) - a) / icr(As, g.d, g.Asp, g.dp); })());
+    return Math.min(q.fy * 2 / 3, f * M); };
+  const serv = env.xs.map((l, t) => l.map((x, i) => { const D = env.Dc[t][i][0], V = env.Vc[t][i], P = env.Pc[t][i]; return [D + V[0] + v.P * P[0], -(D + V[1] + v.P * P[1])]; }));
+  const Mser = Math.max(1e-9, ...serv.flat(2)), grietas = [];
+  xs.forEach((l, t) => [['+', 0, 'abajo', R.i, inf, segI], ['-', 1, 'arriba', R.s, sup, segS]].forEach(([s, k, lado, rc, p, seg]) => {
+    let o = null;
+    l.forEach((x, i) => { if (x < xi[t] - 1e-9 || x > xd[t] + 1e-9) return; const M = serv[t][i][k]; if (M < 0.02 * Mser) return;
+      const X = m.X[t] + x, e = enX(s, X), As = p.nc * prArea(p.dc) + ef(seg, X, k === 1), fs = fsDe(gEn(s, X), Math.max(As, 1), M), max = prSepG(q.fy, rc + q.de, fs), sep = e.n1 > 1 ? e.K.s + e.K.D1 : 0;
+      if (!o || sep / max > o.u) o = { t, lado, x: X, sep, max, fs, n1: e.n1, u: sep / max }; });
+    if (!o) return;
+    grietas.push(o);
+    if (o.u > 1.00001) av.push(`Tramo ${t + 1}: ${lado} las varillas quedan a ‹${Math.ceil(o.sep - 1e-6) / 10}› entre centros y el máximo por grietas es ‹${Math.floor(o.max) / 10}› (§24.3.2); usa más varillas${lado === 'arriba' ? ' corridas arriba' : ', más delgadas'}`);
+  }));
+  const hayM = k => serv.some(l => l.some(o => o[k] > 0.02 * Mser)), piel = h > 900 ? { inf: hayM(0) ? prPiel(q, h - inf.g.d) : null, sup: hayM(1) ? prPiel(q, h - sup.g.d) : null } : null;
   const mS = vcModelo(m.Ls, v.izq, v.der, rig.map(x => x.EI));
   const peorU = lista.reduce((o, x) => (x.uso > o.uso ? x : o));
-  return { m, mS, rig, v, q, env, eVer, C, inf, sup, est, segI, segS, ldI, ldS, d, lista, av, levanta, Pm, peor: peorU, cumple: peorU.uso <= 1.00001 && !av.length && !levanta.length, cap, zon, sEn, gEn, ld, cubre, area };
+  return { m, mS, rig, v, q, env, eVer, C, inf, sup, est, segI, segS, ldI, ldS, d, lista, av, levanta, Pm, peor: peorU, cumple: peorU.uso <= 1.00001 && !av.length && !levanta.length, cap, zon, sEn, gEn, enX, ld, cubre, area, grietas, piel };
 }
 const vcLetra = j => String.fromCharCode(65 + j);
 
@@ -3588,6 +3902,26 @@ function vcDeformada(r, F, X, P) {
     });
   });
 }
+/* Flechas de servicio contra la Tabla 24.2.2 (CDCRD Título 2, Tabla 1). Viva y móvil donde más bajan cada punto.
+   La parte que crece con el tiempo: λΔ = ξ/(1 + 50ρ') por la carga sostenida (§24.2.4.1.1) */
+const VC_LIM = { techo: 180, piso: 360, fragil: 480, otro: 240 };
+function vcServicio(r) {
+  const { m, mS, env, rig, v, q } = r, xs = env.xs, k = VC_LIM[v.fl] ? v.fl : 'piso', L = VC_LIM[k], xiT = v.xiT || 2, sos = Math.min(1, Math.max(0, (v.sos ?? 20) / 100));
+  const curva = cargas => { const S = vcResolver(mS, cargas); return xs.map((l, t) => { let y = S.u[2 * t], g = S.u[2 * t + 1], ant = 0;
+    return l.map((x, i) => { const M = vcEval(S, t, x)[0] / rig[t].EI; if (i) { const h = x - l[i - 1]; y += g * h + (2 * ant + M) / 6 * h * h; g += (ant + M) / 2 * h; } ant = M; return y; }); }); };
+  const D = curva(env.cD.flat()), Vs = env.cV.filter(l => l.length).map(curva), Pm = xs.map(l => l.map(() => 0));
+  if (v.P > 0) for (let i = 0; i <= 60; i++) { const X = m.LT * i / 60, t0 = vcTramoDe(m, X); curva([{ t: t0, a: Math.min(m.Ls[t0], Math.max(0, X - m.X[t0])), P: v.P }]).forEach((l, t) => l.forEach((y, j) => { if (y < Pm[t][j]) Pm[t][j] = y; })); }
+  const b = q.b * 10, Ac = q.nc * prArea(q.dbc);
+  return xs.map((l, t) => {
+    const lib = m.tipo[t] === 'libre' || m.tipo[t + 1] === 'libre', rho = lib ? r.inf.cor * r.inf.a / (b * r.sup.gm.d) : Ac / (b * r.inf.gm.d), lam = xiT / (1 + 50 * rho), lim = m.Ls[t] * (lib ? 2 : 1) / L;
+    let o = null;
+    l.forEach((x, i) => {
+      const viva = Vs.reduce((s, c) => s + Math.min(0, c[t][i]), 0) + Pm[t][i], sost = Math.min(0, D[t][i] + sos * Vs.reduce((s, c) => s + c[t][i], 0)), tiempo = lam * sost, val = -(k === 'techo' || k === 'piso' ? viva : viva + tiempo);
+      if (!o || val > o.val) o = { t, x, D: D[t][i], viva, tiempo, val };
+    });
+    return { ...o, lam, lim, lib, k, ok: o.val <= lim * 1.00001 };
+  });
+}
 function vcYen(r, Y, X) {                                         // flecha en cualquier punto, interpolada
   const t = vcTramoDe(r.mS, X), l = r.env.xs[t], x = Math.min(r.mS.Ls[t], Math.max(0, X - r.mS.X[t])); let i = 1;
   while (i < l.length - 1 && l[i] < x) i++;
@@ -3600,7 +3934,7 @@ const VC_KEY = 'pcad_vigas_flexion_viga';
 const VC_VISTA = 'pcad_vigas_flexion_vista';
 const VC = { vista: 'det', aD: 20, abierta: false, r: null, X: 0, anda: false, vel: 1, viva: true, F: null, foco: null };
 const vcArm0 = () => ({ inf: [], sup: [], ext: [], cen: [] });
-let vcV = { izq: 'apoyo', der: 'libre', tramos: [{ L: 5, D: 12, V: 8 }, { L: 4.5, D: 12, V: 8 }, { L: 1.5, D: 12, V: 8 }], cargas: [], peso: true, c: 0.3, P: 40, conMovil: true, dbi: 0, dbs: 0, arm: vcArm0(), zonas: [] };
+let vcV = { izq: 'apoyo', der: 'libre', tramos: [{ L: 5, D: 12, V: 8 }, { L: 4.5, D: 12, V: 8 }, { L: 1.5, D: 12, V: 8 }], cargas: [], peso: true, c: 0.3, P: 40, conMovil: true, dbi: 0, dbs: 0, arm: vcArm0(), zonas: [], fl: 'piso', sos: 20, xiT: 2 };
 try { const g = JSON.parse(localStorage.getItem(VC_KEY)); if (g && Array.isArray(g.tramos) && g.tramos.length && g.arm) vcV = { ...vcV, ...g }; if (!Array.isArray(vcV.zonas)) vcV.zonas = []; } catch (e) {}
 // Unidades: largo en m (ft en inglés), cargas con la unidad de fuerza del momento elegido
 const vcU = { l: () => (U.L === 'in' ? { u: 'ft', f: 0.3048 } : { u: 'm', f: 1 }), F: () => ({ u: uDe('F'), f: UN.F[uDe('F')].f }), w: () => ({ u: uDe('F') + '/' + vcU.l().u, f: UN.F[uDe('F')].f / vcU.l().f }),
@@ -3671,14 +4005,20 @@ function vcForm() {
     <div class="field"><label>Carga puntual que recorre la viga <em>${fu}</em>${vcIn('P', 'F', v.P, 'Carga móvil', 'min="0"')}</label></div>
     <label class="chk-row"><input type="checkbox" data-c="conMovil" ${v.conMovil ? 'checked' : ''}> Contarla al elegir el armado</label>
     <div class="aci-note">Se mayora con 1.6, como carga viva, sin impacto. Quita la marca para ver dónde fallaría una viga que no se armó para ella.</div></section>
+  <section class="input-group"><h3 class="sec-title">Límite de flechas</h3>
+    <div class="field"><label>Qué es y qué sostiene${vcSel('fl', [['piso', 'Entrepiso, sin elementos frágiles: L/360'], ['techo', 'Techo plano, sin elementos frágiles: L/180'], ['fragil', 'Sostiene elementos que se pueden dañar: L/480'], ['otro', 'Sostiene elementos que no se dañan: L/240']], v.fl, 'Qué es y qué sostiene la viga')}</label></div>
+    <div class="row2"><div class="field"><label>Viva sostenida <em>%</em>${vcIn('sos', 'n', v.sos, 'Parte de la viva que es sostenida, en %', 'min="0" max="100"')}</label></div>
+    <div class="field"><label>Duración${vcSel('xiT', [[1, '3 meses'], [1.2, '6 meses'], [1.4, '1 año'], [2, '5 años o más']], v.xiT, 'Duración de la carga sostenida')}</label></div></div>
+    <div class="aci-note">Paredes de bloques, pañete o cerámica suelen contar como elementos que se pueden dañar. L/180 y L/360 miran solo la flecha inmediata por carga viva; L/480 y L/240 suman lo que crece con el tiempo.</div></section>
   </div>
   <div class="pane" role="tabpanel" id="vp-armado" aria-labelledby="vt-armado">
   <section class="input-group"><h3 class="sec-title">Varillas</h3>
     ${sysBoton(sys)}
     <div class="row2"><div class="field"><label>Abajo${vcSel('dbi', ds, v.dbi, 'Varilla de abajo')}</label></div><div class="field"><label>Bastones arriba${vcSel('dbs', ds, v.dbs, 'Varilla de los bastones')}</label></div></div>
+    <div class="field"><label>Capas${vcSel('cap', [[0, 'Automático: dos si no cabe en una'], [1, 'Una capa'], [2, 'Dos capas']], $id('pr-cap').value, 'Capas de varillas')}</label></div>
     <button type="button" class="vc-b" onclick="vcIrArmado()">Cambiar cantidades y separaciones</button></section>
   <section class="input-group"><h3 class="sec-title">Rangos modificados</h3>
-    ${v.zonas.map((z, i) => `<div class="vz-li"><button type="button" class="vc-b" onclick="vzAbrir(${i})">Rango ${i + 1}: ${vcC('l', z.a)} a ${vcX(z.b)}${z.a > v.tramos.reduce((o, t) => o + t.L, 0) - 0.05 ? ' (fuera de la viga)' : ''}</button><button type="button" class="vc-x" aria-label="Quitar el rango ${i + 1}" onclick="vzQuitar(${i})">✕</button></div>`).join('')}
+    ${v.zonas.map((z, i) => `<div class="vz-li"><button type="button" class="vc-b" data-zn="${i}" onclick="vzAbrir(${i})">${vzNombre(z, i)}</button><button type="button" class="vc-x" aria-label="Quitar el rango ${i + 1}" onclick="vzQuitar(${i})">✕</button></div>`).join('')}
     <button type="button" class="vc-b" onclick="vzNueva()">+ Rango</button></section>
   </div>`;
   vcTab(VC.tab);
@@ -3695,7 +4035,7 @@ $id('vc-tabs').addEventListener('keydown', e => {
   const i = VC_TABS.indexOf(VC.tab), n = { ArrowRight: i + 1, ArrowLeft: i + 3, Home: 0, End: 3 }[e.key];
   if (n !== undefined) { e.preventDefault(); vcTab(VC_TABS[n % 4], true); }
 });
-const vcTabDe = m => /^Rango|cantidad|separación de los estribos/.test(m) ? 'armado' : /^(El largo del t|El t|Las cargas del t)ramo|ancho de los apoyos/.test(m) ? 'tramos' : /^La carga/.test(m) ? 'cargas' : 'seccion';
+const vcTabDe = m => /sostenida/.test(m) ? 'cargas' : /^Rango|cantidad|separación de los estribos/.test(m) ? 'armado' : /^(El largo del t|El t|Las cargas del t)ramo|ancho de los apoyos/.test(m) ? 'tramos' : /^La carga/.test(m) ? 'cargas' : 'seccion';
 function vcIrArmado() { const i = document.querySelector('#vc-arm input'); if (i) { i.scrollIntoView({ block: 'center' }); i.focus({ preventScroll: true }); } }
 $id('vc-panes').addEventListener('change', e => { if (/^r[sil]$/.test(e.target.dataset.c || '')) prAjustaMin(); });
 function vcPoner(ruta, val) { const p = ruta.split('.'), u = p.pop(); p.reduce((o, k) => o[k], vcV)[u] = val; }
@@ -3703,7 +4043,8 @@ function vcLeerCampo(e) {
   const el = e.target, c = el.dataset.c; if (!c) return;
   if (el.type === 'checkbox') vcPoner(c, el.checked);
   else if (el.tagName === 'SELECT') {
-    vcPoner(c, /^(izq|der)$|tipo$/.test(c) ? el.value : +el.value);
+    if (c === 'cap') $id('pr-cap').value = el.value;
+    else vcPoner(c, /^(izq|der|fl)$|tipo$/.test(c) ? el.value : +el.value);
     if (/^(izq|der)$/.test(c)) vcV.arm = vcArm0();
     if (/tipo$/.test(c)) { const q = vcV.cargas[+c.split('.')[1]]; if (q.tipo === 'W' && !(q.b > q.a)) q.b = vcV.tramos[q.t].L; }
     if (/^(izq|der)$|tipo$/.test(c)) { vcForm(); const n = document.querySelector(`#vc-form [data-c="${c}"]`); if (n) n.focus(); }
@@ -3712,15 +4053,29 @@ function vcLeerCampo(e) {
     if (c === 'b' || c === 'h') setV('i-' + c, x === null ? NaN : x);
     else if (/^r[sil]$/.test(c)) setV(PR_CAMPO[c], x === null ? NaN : x);
     else if (c === 'c') vcV.c = (x || 0) / 100;
+    else if (/^tramos\.\d+\.L$/.test(c)) {
+      const i = +c.split('.')[1], t = vcV.tramos[i], L0 = vcLargo.get(t) ?? t.L;
+      if (x >= 0.3 && x <= 40) { t.L = L0; vzCorre(vcIni(i + 1), x - L0); vcLargo.set(t, x); } else vcLargo.set(t, L0);
+      t.L = x === null ? NaN : x;
+      document.querySelectorAll('[data-zn]').forEach(n => { const z = vcV.zonas[+n.dataset.zn]; if (z && x >= 0.3) n.textContent = vzNombre(z, +n.dataset.zn); });
+    }
     else vcPoner(c, c.startsWith('arm.') ? (x === null || !(x >= 0) ? null : x) : x === null ? (/\.(L|a|b)$/.test(c) ? NaN : 0) : x);
   }
   clearTimeout(_deb); _deb = setTimeout(vcCalc, el.type === 'number' ? 60 : 0);
 }
+// Los rangos se miden desde el extremo izquierdo: al cambiar un tramo, los que vienen después se corren con él
+const vcIni = i => vcV.tramos.slice(0, i).reduce((o, t) => o + t.L, 0);
+const vzCorre = (X, d) => vcV.zonas.forEach(z => { if (z.a >= X - 1e-6) { z.a = vcAr(z.a + d); z.b = vcAr(z.b + d); } });
+const vzNombre = (z, i) => `Rango ${i + 1}: ${vcC('l', z.a)} a ${vcX(z.b)}${z.a > vcIni(vcV.tramos.length) - 0.05 ? ' (fuera de la viga)' : ''}`;
+const vcLargo = new WeakMap();                                     // último largo válido de cada tramo, mientras se escribe otro
 const vcOtra = () => { vcV.arm = vcArm0(); vcForm(); vcCalc(); };
-function vcMas() { const t = vcV.tramos, l = vcV.der === 'libre' && t.length > 1 ? t.length - 1 : t.length, b = t[l - 1]; t.splice(l, 0, { ...b }); vcV.cargas.forEach(c => { if (c.t >= l) c.t++; }); vcOtra(); }
+function vcMas() { const t = vcV.tramos, l = vcV.der === 'libre' && t.length > 1 ? t.length - 1 : t.length, b = t[l - 1]; vzCorre(vcIni(l), b.L); t.splice(l, 0, { ...b }); vcV.cargas.forEach(c => { if (c.t >= l) c.t++; }); vcOtra(); }
 function vcVoladizo() { const b = vcV.tramos[vcV.tramos.length - 1]; vcV.tramos.push({ L: 1.5, D: b.D, V: b.V }); vcV.der = 'libre'; vcOtra(); }
 function vcQuitar(i) {
   const t = vcV.tramos; if (i === t.length - 1 && vcV.der === 'libre') vcV.der = 'apoyo'; if (i === 0 && vcV.izq === 'libre') vcV.izq = 'apoyo';
+  const X = vcIni(i), F = X + t[i].L;
+  vcV.zonas = vcV.zonas.map(z => ({ ...z, a: z.a >= F ? vcAr(z.a - t[i].L) : Math.min(z.a, X), b: z.b >= F ? vcAr(z.b - t[i].L) : Math.min(z.b, X) })).filter(z => z.b - z.a >= 0.05);
+  vzCerrar();
   t.splice(i, 1); vcV.cargas = vcV.cargas.filter(c => c.t !== i); vcV.cargas.forEach(c => { if (c.t > i) c.t--; }); vcOtra();
 }
 function vcMasCarga() { vcV.cargas.push({ tipo: 'P', t: 0, a: +(vcV.tramos[0].L / 2).toFixed(2), b: null, D: 10, V: 10 }); vcForm(); vcCalc(); }
@@ -3733,6 +4088,7 @@ function vcValidar(v, q) {
   v.cargas.forEach((c, i) => { const L = v.tramos[c.t].L; if (!(c.a >= 0 && c.a <= L)) e.push(`La carga ${i + 1} queda fuera de su tramo.`); else if (c.tipo === 'W' && !(c.b > c.a && c.b <= L + 1e-9)) e.push(`La carga ${i + 1} debe terminar después de donde empieza y dentro del tramo.`);
     if (!(c.D >= 0 && c.V >= 0)) e.push(`La carga ${i + 1} debe ser 0 o mayor.`); });
   if (!(v.P >= 0)) e.push('La carga móvil debe ser 0 o mayor.');
+  if (!((v.sos ?? 20) >= 0 && (v.sos ?? 20) <= 100)) e.push('La viva sostenida debe estar entre 0 y 100 %.');
   if (!(v.c >= 0)) e.push('El ancho de los apoyos debe ser 0 o mayor.');
   v.arm.inf.forEach((x, i) => { if (x && (x % 1 || x < 2)) e.push(`Tramo ${i + 1}: la cantidad de varillas debe ser un entero de 2 o más.`); });
   v.arm.sup.forEach(x => { if (x && x % 1) e.push('La cantidad de bastones debe ser un entero.'); });
@@ -3750,14 +4106,14 @@ function vcEfectoRec() {
   const r0 = vcDisenar({ ...vcV, dbi: r.inf.db, dbs: r.sup.db, est0: r.est, arm: { ...vcV.arm, inf: r.inf.n, sup: r.sup.n } }, prEnMin(q), vcSS()); if (r0.err) { el.innerHTML = ''; return; }
   const uso = (x, k) => Math.max(0, ...x.lista.filter(l => l.tipo[0] === k[0] && (k === 'V' || l.tipo === k)).map(l => l.uso)), c = u => `<td class="${u > 1.00001 ? 'nofl' : ''}">${vcPct(u)}</td>`;
   const fila = (n, a, b) => `<tr><td>${n}</td><td>${a}</td><td>${b}</td></tr>`, us = (n, k) => `<tr><td>${n}</td>${c(uso(r0, k))}${c(uso(r, k))}</tr>`, P = x => (x.Pm.P >= 1e4 ? '—' : vcFz(x.Pm.P).split(' ')[0]);
-  el.innerHTML = `<table class="efecto rec4"><thead><tr><th>Mismo armado</th><th>En el mínimo</th><th>Ahora</th></tr></thead><tbody>${fila('d abajo, ' + U.L, nL(r0.inf.g.d / 10), nL(r.inf.g.d / 10))}${fila('d arriba, ' + U.L, nL(r0.sup.g.d / 10), nL(r.sup.g.d / 10))}${us('Uso, momento +', 'M+')}${us('Uso, momento −', 'M−')}${us('Uso, cortante', 'V')}${fila('Carga móvil máx., ' + uDe('F'), P(r0), P(r))}</tbody></table>`;
+  el.innerHTML = `<table class="efecto rec4"><thead><tr><th>Mismo armado</th><th>En el mínimo</th><th>Ahora</th></tr></thead><tbody>${fila('d abajo, ' + U.L, nL(r0.inf.gm.d / 10), nL(r.inf.gm.d / 10))}${fila('d arriba, ' + U.L, nL(r0.sup.gm.d / 10), nL(r.sup.gm.d / 10))}${us('Uso, momento +', 'M+')}${us('Uso, momento −', 'M−')}${us('Uso, cortante', 'V')}${fila('Carga móvil máx., ' + uDe('F'), P(r0), P(r))}</tbody></table>`;
 }
 function vcCalc() {
   if (!VC.abierta) return;
   const ancho = $id('vc-dib').clientWidth;                         // se lee antes de cambiar la página, para no recolocarla dos veces
   const q = prLeer(), e = vcValidar(vcV, q);
   let r = null;
-  if (!e.length) { r = vcDisenar(vcV, q, vcSS()); if (r.err) { e.push(r.err); r = null; } }
+  if (!e.length) { r = vcDisenar(vcV, q, vcSS()); if (r.err) { e.push(r.err); r = null; } else { r.fl = vcServicio(r); r.cumple = r.cumple && r.fl.every(x => x.ok); } }
   VC_TABS.forEach(t => $id('vt-' + t).classList.toggle('avisa', e.some(m => vcTabDe(m) === t)));
   VC.r = r;
   const arm = !r && $id('vt-armado').classList.contains('avisa');   // deja a la vista la casilla que hay que corregir
@@ -3778,12 +4134,15 @@ const VC_QUE = { 'M+': 'flexión (tracción abajo)', 'M−': 'flexión (tracció
 function vcResumen() {
   const r = VC.r, p = r.peor, l = [], P = r.Pm;
   r.lista.filter(x => x.uso > 1.00001).forEach(x => l.push(`Tramo ${x.t + 1}: falla por ${VC_QUE[x.tipo]} a ${vcX(x.x)}. Pide ${x.tipo === 'V' ? vcFz(x.u) : qM(x.u)} y aguanta ${x.tipo === 'V' ? vcFz(x.r) : qM(x.r)}`));
-  r.av.forEach(a => l.push(a));
+  r.av.forEach(a => l.push(a.replace(/‹([\d.]+)›/g, (_, v) => qL(+v, 1))));
+  r.fl.filter(x => !x.ok).forEach(x => l.push(`Tramo ${x.t + 1}: la flecha es ${vcFl(x.val).slice(0, -2)} y el límite ${vcFl(x.lim).slice(0, -2)} (${x.lib ? '2L' : 'L'}/${VC_LIM[x.k]}). Aumenta h a unos ${qLc(vcHFl(r, x))}`));
   r.levanta.forEach(j => l.push(`El apoyo ${vcLetra(j)} se levanta (${vcFz(r.env.reac[j].min)}): necesita anclaje`));
   $id('vc-estado').className = 'msg-box ' + (r.cumple ? 'ok' : 'err');
   $id('vc-estado').innerHTML = r.cumple ? `✓ El armado aguanta en toda la viga. Lo más exigido: ${VC_QUE[p.tipo]} a ${vcX(p.x)}, al ${f1(p.uso * 100)} %.` : `✗ No cumple<ul>${l.map(x => `<li>${x}</li>`).join('')}</ul>`;
   $id('vc-pmax').innerHTML = !isFinite(P.P) ? '' : P.P <= 1e-6 ? 'Con las cargas fijas ya no queda resistencia para una carga móvil.' : `Mayor carga móvil que aguanta este armado: <b>${vcFz(P.P)}</b>. La limita ${VC_QUE[P.tipo]} a ${vcX(P.x)}.`;
 }
+// Altura aproximada que cumple la flecha: la rigidez crece más o menos con h³
+const vcHFl = (r, x) => { const p = U.L === 'in' ? 5.08 : 5; return Math.ceil(r.q.h * Math.cbrt(x.val / x.lim) / p + 1e-6) * p; };
 function vcFlechas() {
   const r = VC.r, F = vcFijas(r, true), o = r.m.Ls.map(() => ({ y: 0, x: 0 }));
   for (let k = 0; k <= 60; k++) vcDeformada(r, F, r.m.LT * k / 60, r.v.P).forEach((l, t) => l.forEach((y, i) => { if (y < o[t].y) o[t] = { y, x: r.env.xs[t][i] }; }));
@@ -3798,16 +4157,20 @@ function vcTablas() {
     ${est.map((z, t) => `<tr><th scope="row">${t + 1}</th><td>${cel(`arm.inf.${t}`, 'n', ar.inf[t], Math.max(inf.auto[t], inf.cor), `Varillas abajo, tramo ${t + 1}`)}</td><td>${cel(`arm.ext.${t}`, 's', ar.ext[t], z.auto.ext, `Separación en extremos, tramo ${t + 1}`)}</td><td>${cel(`arm.cen.${t}`, 's', ar.cen[t], z.auto.cen, `Separación en el centro, tramo ${t + 1}`)}</td></tr>`).join('')}</tbody></table>
     <table class="vc-t2"><thead><tr><th>Apoyo</th><th>Bastones ${co(sup.db)} arriba</th></tr></thead><tbody>${m.tipo.map((tp, j) => (tp === 'libre' ? '' : `<tr><th scope="row">${vcLetra(j)}</th><td>${cel(`arm.sup.${j}`, 'n', ar.sup[j], sup.auto[j], `Bastones, apoyo ${vcLetra(j)}`)}</td></tr>`)).join('')}</tbody></table></div>
     ${manual ? '<button type="button" class="vc-b" onclick="vcV.arm=vcArm0();document.activeElement.blur();vcCalc()">Volver todo a automático</button>' : ''}`;
-  const fila = (donde, n, db, a, b) => `<tr><td>${donde}</td><td>${n}${co(db)}</td><td>${vcX(a)}</td><td>${vcX(b)}</td><td>${vcX(b - a)}</td></tr>`;
+  const seg2 = (s, g) => { const x = r.enX(s, (g.x0 + g.x1) / 2); return x.n2 ? ` <small>(${Math.min(g.n, x.n2)} en 2ª capa)</small>` : ''; };
+  const fila = (donde, n, db, a, b, z = '') => `<tr><td>${donde}</td><td>${n}${co(db)}${z}</td><td>${vcX(a)}</td><td>${vcX(b)}</td><td>${vcX(b - a)}</td></tr>`;
   const zo = (n, s) => (n > 0 ? `${n} @ ${qLc(s)}` : '—');
   $id('vc-tab').innerHTML = `<h3>Dónde va cada varilla</h3><p>Distancias desde el extremo izquierdo. No incluye ganchos ni empalmes.</p><div class="vc-sc"><table class="vc-t2"><thead><tr><th>Varilla</th><th>Cantidad</th><th>Desde</th><th>Hasta</th><th>Largo</th></tr></thead><tbody>
-    ${fila('Arriba, corridas', q.nc, q.dbc, 0, LT)}${r.segS.map(s => fila('Bastón arriba, ' + (s.z === undefined ? 'apoyo ' + s.js.map(vcLetra).join('-') : 'rango ' + (s.z + 1)), s.n, s.db, s.x0, s.x1)).join('')}
-    ${fila('Abajo, corridas', inf.cor, inf.db, 0, LT)}${r.segI.map(s => fila('Refuerzo abajo, ' + (s.z === undefined ? 'tramo ' + (s.t + 1) : 'rango ' + (s.z + 1)), s.n, s.db, s.x0, s.x1)).join('')}</tbody></table></div>
+    ${fila('Arriba, corridas', q.nc, q.dbc, 0, LT)}${r.segS.map(s => fila('Bastón arriba, ' + (s.z === undefined ? 'apoyo ' + s.js.map(vcLetra).join('-') : 'rango ' + (s.z + 1)), s.n, s.db, s.x0, s.x1, seg2('-', s))).join('')}
+    ${fila('Abajo, corridas', inf.cor, inf.db, 0, LT)}${r.segI.map(s => fila('Refuerzo abajo, ' + (s.z === undefined ? 'tramo ' + (s.t + 1) : 'rango ' + (s.z + 1)), s.n, s.db, s.x0, s.x1, seg2('+', s))).join('')}
+    ${r.piel ? [['abajo', r.piel.inf], ['arriba', r.piel.sup]].filter(x => x[1]).map(([t, p]) => fila(`Piel, mitad de ${t}`, p.n + ' por cara, ', p.db, 0, LT)).join('') : ''}</tbody></table></div>${r.piel ? `<p>Acero de piel: obligatorio con h mayor de ${qLc(90)}. ${[['Abajo', r.piel.inf], ['Arriba', r.piel.sup]].filter(x => x[1]).map(([t, p]) => `${t}, cada ${qL(p.s / 10, 1)} (máx. ${qL(p.sMax / 10, 1)})`).join('; ')}. No se suma a la resistencia. Va de punta a punta para simplificar la obra.</p>` : ''}
     <h3>Estribos ${co(q.de)}</h3><p>El primero, a ${qLc(5)} de la cara del apoyo.</p><div class="vc-sc"><table class="vc-t2"><thead><tr><th>Tramo</th><th>Izquierda</th><th>Centro</th><th>Derecha</th><th>Total</th></tr></thead><tbody>${est.map((z, t) => `<tr><th scope="row">${t + 1}</th><td>${zo(z.nl, z.sl)}</td><td>${zo(z.nc, z.sc)}</td><td>${zo(z.nr, z.sr)}</td><td>${z.pos.length}</td></tr>`).join('')}</tbody></table></div>${est.some(z => z.rg) ? '<p>' + est.flatMap((z, t) => (z.tz || []).filter(q => typeof q[4] === 'number').map(q => `Rango ${q[4] + 1}, tramo ${t + 1}: ${zo(q[2], q[3])}, de ${vcX(m.X[t] + q[0])} a ${vcX(m.X[t] + q[1])}.`)).join('<br>') + '</p>' : ''}
     <h3>Demanda y resistencia</h3><div class="vc-sc"><table class="vc-t2"><thead><tr><th>Tramo</th><th>Efecto</th><th>A</th><th>Pide</th><th>Aguanta</th><th>Uso</th></tr></thead><tbody>${r.lista.filter(x => x.uso > 0).map(x => { const f = x.tipo === 'V' ? vcFz : qM; return `<tr><td>${x.t + 1}</td><td>${x.tipo === 'V' ? 'Cortante' : 'Momento ' + x.tipo[1]}</td><td>${vcX(x.x)}</td><td>${f(x.u)}</td><td>${f(x.r)}</td><td class="${x.uso > 1.00001 ? 'no' : 'si'}">${x.uso > 1.00001 ? '✗' : '✓'} ${vcPct(x.uso)}</td></tr>`; }).join('')}</tbody></table></div>
     <h3>Deformaciones</h3><p>Mayor flecha hacia abajo durante todo el recorrido de la carga.</p><div class="vc-sc"><table class="vc-t2"><thead><tr><th>Tramo</th><th>Flecha</th><th>A</th><th>Equivale a</th><th>Inercia usada</th></tr></thead><tbody>${vcFlechas().map((x, t) => `<tr><th scope="row">${t + 1}</th><td>${x.y < 0 ? vcFl(x.y) : '—'}</td><td>${x.y < 0 ? vcX(m.X[t] + x.x) : '—'}</td><td>${x.y < -1e-6 ? 'L/' + Math.round(m.Ls[t] / -x.y) : '—'}</td><td>${Math.round(r.rig[t].Ie / r.rig[t].Ig * 100)} % de la bruta</td></tr>`).join('')}</tbody></table></div>
+    <h3>Límite de flechas</h3><p>${{ piso: 'Entrepiso sin elementos frágiles: solo la flecha inmediata por viva y móvil.', techo: 'Techo plano sin elementos frágiles: solo la flecha inmediata por viva y móvil.', fragil: 'Sostiene elementos que se pueden dañar: viva y móvil, más lo que crece con el tiempo.', otro: 'Sostiene elementos que no se dañan: viva y móvil, más lo que crece con el tiempo.' }[r.fl[0].k]} Se cambia en Cargas.</p><div class="vc-sc"><table class="vc-t2"><thead><tr><th>Tramo</th><th>Viva y móvil</th><th>Crece con el tiempo</th><th>Cuenta</th><th>Límite</th><th></th></tr></thead><tbody>${r.fl.map(x => `<tr><th scope="row">${x.t + 1}</th><td>${vcFl(x.viva)}</td><td>${vcFl(x.tiempo)} <small>(λ ${f2(x.lam)})</small></td><td>${vcFl(-x.val)}</td><td>${vcFl(x.lim).slice(0, -2)} <small>(${x.lib ? '2L' : 'L'}/${VC_LIM[x.k]})</small></td><td class="${x.ok ? 'si' : 'no'}">${x.ok ? '✓' : '✗'} ${vcPct(x.val / x.lim)}</td></tr>`).join('')}</tbody></table></div>
+    <h3>Control de grietas</h3><p>Separación entre centros de las varillas más cercanas a la cara traccionada, en el punto más exigente.</p><div class="vc-sc"><table class="vc-t2"><thead><tr><th>Tramo</th><th>Cara</th><th>A</th><th>fs de servicio</th><th>Separación</th><th>Máxima</th><th></th></tr></thead><tbody>${r.grietas.map(x => `<tr><td>${x.t + 1}</td><td>${x.lado}</td><td>${vcX(x.x)}</td><td>${qS(x.fs, 0)}</td><td>${qL(x.sep / 10, 1)}</td><td>${qL(x.max / 10, 1)}</td><td class="${x.u > 1.00001 ? 'no' : 'si'}">${x.u > 1.00001 ? '✗' : '✓'} ${vcPct(x.u)}</td></tr>`).join('')}</tbody></table></div>
     <h3>Reacciones</h3><div class="vc-sc"><table class="vc-t2"><thead><tr><th>Apoyo</th><th>Muerta</th><th>Viva máx.</th><th>Mayorada máx.</th><th>Mayorada mín.</th></tr></thead><tbody>${r.env.reac.map((x, j) => (m.tipo[j] === 'libre' ? '' : `<tr><th scope="row">${vcLetra(j)}</th><td>${vcFz(x.D)}</td><td>${vcFz(x.Lmax)}</td><td>${vcFz(x.max)}</td><td>${vcFz(x.min)}</td></tr>`)).join('')}</tbody></table></div>
-    <p class="vc-notas">Viga rectangular de sección constante, con apoyos que no ceden. Las deformaciones son inmediatas, con cargas de servicio (D + L + móvil) y sección agrietada; no incluyen las que crecen con el tiempo ni se comparan con un límite. No calcula requisitos sísmicos. Comprueba aparte que los ganchos de los extremos quepan en el apoyo. Las varillas de más de 12 m necesitan empalmes. ACI 318-25: §5.3.1, §6.4.2, §9.4, §9.6, §9.7.3, §9.7.6, §22.5, §24.2.3 y §25.4.2.</p>`;
+    <p class="vc-notas">Viga rectangular de sección constante, con apoyos que no ceden. Las deformaciones usan cargas de servicio y sección agrietada, con la rigidez del momento de servicio máximo. El límite no descuenta lo que la viga ya bajó antes de colocar paredes o acabados: queda del lado seguro. No calcula requisitos sísmicos. Comprueba aparte que los ganchos de los extremos quepan en el apoyo. Las varillas de más de 12 m necesitan empalmes. ACI 318-25: §5.3.1, §6.4.2, §9.4, §9.6, §9.7.2.3, §9.7.3, §9.7.6, §22.5, §24.2, §24.3.2, §25.2 y §25.4.2.</p>`;
 }
 
 // Momento, cortante y reacciones: los mismos colores que el análisis de PortiCAD 2D
@@ -4020,18 +4383,22 @@ function vcSecSvg(c, M, mini) {
   const abajo = M < 0, As = (abajo ? q.nc * prArea(q.dbc) : r.inf.cor * r.inf.a) + (abajo ? c.sup : c.inf).b.reduce((o, d) => o + prArea(d), 0);
   if (Math.abs(M) > 0.05) { const cn = Math.min(q.h, prSolve(r.gEn(abajo ? '-' : '+', c.X), As).c / 10) * e; s += `<rect x="${f(x)}" y="${f(abajo ? y + h - cn : y)}" width="${f(w)}" height="${f(cn)}" fill="#1f6feb" fill-opacity=".34"/>`; }
   s += `<rect x="${f(x + rl + de / 2)}" y="${f(y + rs + de / 2)}" width="${f(w - rl - rr - de)}" height="${f(h - rs - ri - de)}" rx="${f(3 * de)}" fill="none" stroke="#1f7a4d" stroke-width="${f(Math.max(2, de))}"/>`;
-  // Una capa: las corridas en las esquinas y repartidas; las añadidas, en los huecos
-  const capa = (nc, dc, da, dir, c1, c2) => {
-    const n = nc + da.length, D = da.slice(), fijas = new Set(Array.from({ length: nc }, (_, k) => Math.round(k * (n - 1) / Math.max(1, nc - 1)))), rE = dc / 20 * e, a = x + rl + de + rE, z = x + w - rr - de - rE;
-    for (let k = 0; k < n; k++) { const co = fijas.has(k), R = (co ? dc : D.shift()) / 20 * e; s += `<circle cx="${f(n > 1 ? a + (z - a) * k / (n - 1) : (a + z) / 2)}" cy="${f(dir > 0 ? y + rs + de + R : y + h - ri - de - R)}" r="${f(Math.max(2.4, R))}" fill="${co ? c1 : c2}" stroke="#111827" stroke-width=".8"/>`; }
+  // Primera capa: las corridas en las esquinas y repartidas; las añadidas, en los huecos. La segunda, justo encima de varillas de la primera
+  const capa = (nc, dc, da, dir, c1, c2, K) => {
+    const D = da.slice().sort((a, b) => b - a), D2 = D.splice(K.n2 ? K.k : D.length), n = nc + D.length, fijas = new Set(Array.from({ length: nc }, (_, k) => Math.round(k * (n - 1) / Math.max(1, nc - 1)))), rE = dc / 20 * e, a = x + rl + de + rE, z = x + w - rr - de - rE;
+    const bola = (k, R, fy, c) => { s += `<circle cx="${f(n > 1 ? a + (z - a) * k / (n - 1) : (a + z) / 2)}" cy="${f(dir > 0 ? y + rs + de + fy : y + h - ri - de - fy)}" r="${f(Math.max(2.4, R))}" fill="${c}" stroke="#111827" stroke-width=".8"/>`; };
+    for (let k = 0; k < n; k++) { const co = fijas.has(k), R = (co ? dc : D.shift()) / 20 * e; bola(k, R, R, co ? c1 : c2); }
+    D2.forEach((d, i) => bola(Math.round(i * (n - 1) / (D2.length - 1)), d / 20 * e, (K.D1 + PR_ENTRE + K.D2 / 2) / 10 * e, c2));
   };
-  capa(q.nc, q.dbc, c.sup.b, 1, '#274b73', '#2f6db0'); capa(r.inf.cor, r.inf.db, c.inf.b, -1, '#7a3f0c', '#c2660f');
+  const KS = r.enX('-', c.X).K, KI = r.enX('+', c.X).K;
+  capa(q.nc, q.dbc, c.sup.b, 1, '#274b73', '#2f6db0', KS); capa(r.inf.cor, r.inf.db, c.inf.b, -1, '#7a3f0c', '#c2660f', KI);
+  if (r.piel) [[r.piel.inf, p => y + h - p / 10 * e], [r.piel.sup, p => y + p / 10 * e]].forEach(([p, Y]) => p && p.pos.forEach(v => [x + rl + de + p.db / 20 * e, x + w - rr - de - p.db / 20 * e].forEach(X => { s += `<circle cx="${f(X)}" cy="${f(Y(v))}" r="${f(Math.max(2, p.db / 20 * e))}" fill="#6b7280" stroke="#111827" stroke-width=".8"/>`; })));
   const junta = (n, d, l) => { const m = new Map([[d, n]]); l.forEach(x => m.set(x, (m.get(x) || 0) + 1)); return [...m].map(([d, n]) => n + co(d)).join(' + '); };
   const tS = junta(q.nc, q.dbc, c.sup.b), tI = junta(r.inf.cor, r.inf.db, c.inf.b);
   if (mini) s += T(W / 2, 15, tS, 'text-anchor="middle" font-weight="600"') + T(W / 2, y + h + 17, `${tI} · estribo ${co(q.de)} @ ${qLc(c.s)}`, 'text-anchor="middle" font-weight="600"');
   else {
     const L = x + w, ra = (yy, t, u, col) => `<path d="M${f(L - rr - de)} ${f(yy)}H${f(L + 12)}" stroke="${tinta}" stroke-width=".8"/><rect x="${f(L + 16)}" y="${f(yy - 5)}" width="9" height="9" rx="2" fill="${col}"/>` + T(L + 30, yy + 4, t, 'font-weight="600"') + (u ? T(L + 30, yy + 19, u) : '');
-    s += ra(y + rs + de + 4, tS, c.sup.n ? `${c.sup.n} son bastones` : 'corridas', c.sup.n ? '#2f6db0' : '#274b73') + ra(y + h / 2, `${co(q.de)} @ ${qLc(c.s)}`, 'estribo', '#1f7a4d') + ra(y + h - ri - de - 4, tI, c.inf.n ? `${c.inf.n} de refuerzo` : 'corridas', c.inf.n ? '#c2660f' : '#7a3f0c');
+    s += ra(y + rs + de + 4, tS, c.sup.n ? `${c.sup.n} son bastones${KS.n2 ? `, ${KS.n2} en 2ª capa` : ''}` : 'corridas', c.sup.n ? '#2f6db0' : '#274b73') + ra(y + h / 2, `${co(q.de)} @ ${qLc(c.s)}`, 'estribo', '#1f7a4d') + ra(y + h - ri - de - 4, tI, c.inf.n ? `${c.inf.n} de refuerzo${KI.n2 ? `, ${KI.n2} en 2ª capa` : ''}` : 'corridas', c.inf.n ? '#c2660f' : '#7a3f0c');
     s += T(x + w / 2, y + h + 18, 'b = ' + qLc(q.b), 'text-anchor="middle"') + `<text transform="translate(${f(x - 10)} ${f(y + h / 2)}) rotate(-90)" font-size="${tn}" fill="${tinta}" text-anchor="middle">h = ${qLc(q.h)}</text>`;
   }
   return `<svg viewBox="0 0 ${W} ${H}"${mini ? ` width="${W}" height="${H}" style="display:block;margin:6px auto 0;font-family:Inter,sans-serif"` : ''} role="img" aria-label="Sección a ${vcX(c.X)}: arriba ${tS}, abajo ${tI}, estribo ${co(q.de)} cada ${qLc(c.s)}">${s}</svg>`;
@@ -4064,6 +4431,7 @@ function vsPinta() {
   const po = $id('vs-pos'); if (document.activeElement !== po) po.value = X / m.LT * 1000; po.setAttribute('aria-valuetext', vcX(X));
   const fila = (n, d, k, q) => { const u = usa(d, k), no = u > 1.00001 && !c.libre; return `<tr><th scope="row">${n}</th><td>${q(d)}</td><td>${q(k)}</td><td class="${c.libre ? '' : no ? 'no' : 'si'}">${c.libre ? '—' : (no ? '✗ ' : '✓ ') + vcPct(u)}</td></tr>`; };
   const nota = [];
+  if (r.piel) nota.push('En gris, el acero de piel de las caras.');
   if (c.libre) nota.push('Este punto queda dentro del apoyo: la comprobación se hace en su cara.');
   if (c.sup.n && c.sup.anc < 0.999) nota.push(`Los bastones están cerca de su extremo: aquí trabajan al ${Math.round(Math.max(0, c.sup.anc) * 100)} %.`);
   if (c.inf.n && c.inf.anc < 0.999) nota.push(`El refuerzo de abajo está cerca de su extremo: aquí trabaja al ${Math.round(Math.max(0, c.inf.anc) * 100)} %.`);
@@ -4071,7 +4439,7 @@ function vsPinta() {
     <p>Con la carga donde está ahora: momento ${qM(M)}, cortante ${vcFz(V)}, deformación ${vcFl(vcYen(r, VC.Y, X))}.${Math.abs(M) > 0.05 ? ` En azul, el lado comprimido (${M < 0 ? 'abajo' : 'arriba'}).` : ''}${nota.length ? '<br>' + nota.join('<br>') : ''}</p>`;
   // Botones a las casillas del armado de este punto
   const j = X - m.X[c.t] < m.X[c.t + 1] - X ? c.t : c.t + 1, bt = [['Cambiar abajo', `arm.inf.${c.t}`], [`Cambiar arriba en ${vcLetra(j)}`, `arm.sup.${j}`], ['Cambiar estribos', `arm.${c.zona === 'c' ? 'cen' : 'ext'}.${c.t}`]].filter(b => document.querySelector(`#vc-arm [data-c="${b[1]}"]`));
-  const h = `<button type="button" class="vc-b" onclick="${c.rango ? `vzAbrir(${c.rango.i})` : 'vzNueva(VC.corte)'}">${c.rango ? 'Modificar el rango ' + (c.rango.i + 1) : 'Modificar un rango aquí'}</button>` + bt.map(b => `<button type="button" class="vc-b" onclick="vcIrCampo('${b[1]}')">${b[0]}</button>`).join('');
+  const h = `<button type="button" class="vc-b" onclick="${c.rango ? `vzAbrir(${c.rango.i})` : 'vzNueva(VC.corte)'}">${c.rango ? 'Modificar el rango ' + (c.rango.i + 1) : 'Modificar un rango aquí'}</button>` + bt.map(b => `<button type="button" class="vc-b" onclick="vcIrCampo('${b[1]}')">${b[0]}</button>`).join('') + '<button type="button" class="vc-b" onclick="dfAbrir(\'vc\')">Deformaciones y φ</button>';
   if ($id('vs-bot').dataset.h !== h) { $id('vs-bot').innerHTML = h; $id('vs-bot').dataset.h = h; }
   // Marca del corte sobre la viga
   $id('vc-corte').innerHTML = `<path d="M${x} ${VC.yT - 6}V${VC.yB + 6}" stroke="var(--k-fondo)" stroke-width="5"/><path d="M${x} ${VC.yT - 6}V${VC.yB + 6}" stroke="var(--k-azul)" stroke-width="2.5"/><path d="M${x} ${VC.yT - 6}l-6 -9h12z" fill="var(--k-azul)"/>`;
