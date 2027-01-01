@@ -5606,8 +5606,18 @@ function _modeloAJSON() {
   }, null, 2);
 }
 
+function limpiarImportado(v, libres, k) {
+  // Un archivo ajeno podría traer código en sus textos y estos acaban en innerHTML: se cambian los
+  // signos que lo permiten por otros parecidos. `libres`: campos que ya se escapan al mostrarlos.
+  if (typeof v === 'string') return libres && libres.includes(k) ? v
+    : v.replace(/[<>"'`\\]/g, c => ({ '<': '‹', '>': '›', '"': '″', "'": '’', '`': '‘', '\\': '∖' }[c])).replace(/&(?=#|\w+;)/g, '& ');
+  if (Array.isArray(v)) return v.map(x => limpiarImportado(x, libres, k));
+  if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([c, x]) => [limpiarImportado(c), limpiarImportado(x, libres, c)]));
+  return v;
+}
+
 function _JSONAModelo(json) {
-  const d = typeof json === 'string' ? JSON.parse(json) : json;
+  const d = limpiarImportado(typeof json === 'string' ? JSON.parse(json) : json);
   if (d.formato !== 'porticad3d') throw new Error('Formato no reconocido');
   guardarEstado(); // guardar estado actual en undo antes de cargar
   nudos          = d.nudos          || [];

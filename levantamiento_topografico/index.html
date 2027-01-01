@@ -971,6 +971,16 @@ function stationsToPlainData() {
   })) };
 }
 
+function limpiarImportado(v, libres, k) {
+  // Un archivo ajeno podría traer código en sus textos y estos acaban en innerHTML: se cambian los
+  // signos que lo permiten por otros parecidos. `libres`: campos que ya se escapan al mostrarlos.
+  if (typeof v === 'string') return libres && libres.includes(k) ? v
+    : v.replace(/[<>"'`\\]/g, c => ({ '<': '‹', '>': '›', '"': '″', "'": '’', '`': '‘', '\\': '∖' }[c])).replace(/&(?=#|\w+;)/g, '& ');
+  if (Array.isArray(v)) return v.map(x => limpiarImportado(x, libres, k));
+  if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([c, x]) => [limpiarImportado(c), limpiarImportado(x, libres, c)]));
+  return v;
+}
+
 function applyLoadedData(data) {
   if (!data || !Array.isArray(data.stations)) return false;
   stations = data.stations;
@@ -1051,7 +1061,7 @@ function archivoCargar(input) {
   const reader = new FileReader();
   reader.onload = () => {
     let ok = false;
-    try { ok = applyLoadedData(JSON.parse(reader.result)); } catch (e) { ok = false; }
+    try { ok = applyLoadedData(limpiarImportado(JSON.parse(reader.result))); } catch (e) { ok = false; }
     if (!ok) { alert('No se pudo leer el archivo. Verifica que sea un archivo .t3d válido, exportado desde TopoCAD3D.'); return; }
     archivoActual = file.name;
     resetMeasure();

@@ -4670,7 +4670,7 @@ function layerRowHTML(l) {
   const canDelete = layers.length > 1 && l.name !== currentLayer;
   const ltypeOpts = Object.keys(LTYPE_LABEL).map(k => '<option value="' + k + '"' + (l.ltype === k ? ' selected' : '') + '>' + LTYPE_LABEL[k] + '</option>').join('');
   const lwOpts = LWEIGHT_OPTIONS.map(o => '<option value="' + o.v + '"' + (Math.abs(l.lweight - o.v) < 1e-6 ? ' selected' : '') + '>' + o.label + '</option>').join('');
-  const n = escJs(l.name);
+  const n = escAttr(escJs(l.name)); // va dentro de onclick="…": primero JS y luego HTML
   return '' +
     '<div class="layer-row' + (isCurrent ? ' is-current' : '') + '">' +
       '<button class="layer-current-btn' + (isCurrent ? ' active' : '') + '" title="Hacer capa activa" onclick="setCurrentLayer(\'' + n + '\')">' +
@@ -4813,8 +4813,17 @@ function resetDrawingState() {
 function serializeDrawing() {
   return JSON.stringify({ app: 'porticad-dibujo-cad', version: 1, unit: 'm', entities, textHDefault, dimTextDefault, layers, currentLayer, canvasTheme }, null, 2);
 }
+function limpiarImportado(v, libres, k) {
+  // Un archivo ajeno podría traer código en sus textos y estos acaban en innerHTML: se cambian los
+  // signos que lo permiten por otros parecidos. `libres`: campos que ya se escapan al mostrarlos.
+  if (typeof v === 'string') return libres && libres.includes(k) ? v
+    : v.replace(/[<>"'`\\]/g, c => ({ '<': '‹', '>': '›', '"': '″', "'": '’', '`': '‘', '\\': '∖' }[c])).replace(/&(?=#|\w+;)/g, '& ');
+  if (Array.isArray(v)) return v.map(x => limpiarImportado(x, libres, k));
+  if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([c, x]) => [limpiarImportado(c), limpiarImportado(x, libres, c)]));
+  return v;
+}
 function deserializeDrawing(text) {
-  const data = JSON.parse(text);
+  const data = limpiarImportado(JSON.parse(text), ['str']);
   if (!data || !Array.isArray(data.entities)) throw new Error('el archivo no tiene un dibujo válido de PortiCAD');
   return data;
 }
