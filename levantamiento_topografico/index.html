@@ -101,15 +101,24 @@
   .panel-inputs {
     background: var(--panel);
     border-right: 1px solid var(--borde2);
-    padding: 16px;
     display: flex;
     flex-direction: column;
-    gap: 14px;
-    max-height: calc(100vh - 50px);
-    overflow-y: auto;
+    min-width: 0;
   }
+  .pestanas { display: flex; flex: none; border-bottom: 1px solid var(--borde); padding: 0 8px; }
+  .pestanas button {
+    flex: 1; min-height: 46px; padding: 0 6px; background: none; border: none; border-bottom: 3px solid transparent; margin-bottom: -1px;
+    color: var(--tenue); font: 600 14px inherit; font-family: inherit; cursor: pointer; white-space: nowrap;
+  }
+  .pestanas button:hover { color: var(--texto); background: var(--hover); }
+  .pestanas button[aria-selected="true"] { color: var(--teal); border-bottom-color: var(--teal); }
+  .pestanas button:focus-visible { outline: 2px solid var(--teal); outline-offset: -2px; }
+  #stationsCount:not(:empty) { margin-left: 4px; padding: 1px 7px; border-radius: 10px; background: var(--borde2); color: var(--texto); font-size: 12px; font-variant-numeric: tabular-nums; }
+  .hoja { padding: 16px; }
+  .hoja[hidden] { display: none; }
+  #btnMeasurePick { white-space: normal; line-height: 1.35; }
   @media (max-width: 960px) {
-    .panel-inputs { border-right: none; border-bottom: 1px solid var(--borde2); max-height: none; }
+    .panel-inputs { border-right: none; border-bottom: 1px solid var(--borde2); }
   }
 
   .input-group {
@@ -171,7 +180,7 @@
   .candidate-card .cc-coords { font-size: 12.5px; color: var(--tenue); font-variant-numeric: tabular-nums; }
   .candidate-card canvas { width: 100%; height: 140px; display: block; border-radius: 6px; background: var(--bg); }
 
-  .stations-table-wrap { max-height: 320px; overflow-y: auto; }
+  .stations-table-wrap { max-height: 60vh; overflow-y: auto; }
   table.stations-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
   table.stations-table th {
     text-align: left; font-size: 10.5px; color: var(--tenue); font-weight: 700;
@@ -271,7 +280,13 @@
     body { height: 100vh; display: flex; flex-direction: column; }
     .topbar { flex: none; }
     .main { flex: 1; min-height: 0; grid-template-rows: minmax(0, 1fr); }
-    .panel-inputs { max-height: none; min-height: 0; }
+    .panel-inputs { min-height: 0; }
+    .hoja { flex: 1; min-height: 0; overflow-y: auto; }
+    /* La lista se desplaza dentro de su hoja, con los títulos de las columnas fijos */
+    #hoja-estaciones:not([hidden]) { display: flex; flex-direction: column; overflow: hidden; }
+    #hoja-estaciones .input-group { min-height: 0; }
+    .stations-table-wrap { max-height: none; min-height: 0; }
+    #stationsHint { flex: none; }
     .panel-results { min-height: 0; padding: 12px 18px 0; gap: 10px; }
     .viewer-wrap { flex: 1; min-height: 0; display: flex; flex-direction: column; }
     canvas#viewer3d { flex: 1 1 0; height: 0; min-height: 0; }
@@ -279,7 +294,6 @@
   .mode-tag.tri { background: color-mix(in srgb, var(--teal) 13%, transparent); color: var(--teal); }
 
   /* ── Panel de datos ── */
-  .panel-inputs > * { flex-shrink: 0; }
   .grp { flex-direction: column; gap: 10px; }
   .grp .field label { font-size: 12.5px; }
   .grp .field, .grp .field-2col > *, .grp .field-3col > * { min-width: 0; }
@@ -441,6 +455,13 @@
   <!-- ═══ PANEL INPUTS ═══ -->
   <div class="panel-inputs">
 
+    <div class="pestanas" role="tablist" aria-label="Panel de datos">
+      <button type="button" role="tab" id="pest-punto" aria-controls="hoja-punto" aria-selected="true" onclick="ponerPestana('punto')">Punto</button>
+      <button type="button" role="tab" id="pest-estaciones" aria-controls="hoja-estaciones" aria-selected="false" tabindex="-1" onclick="ponerPestana('estaciones')">Estaciones<span id="stationsCount"></span></button>
+      <button type="button" role="tab" id="pest-medir" aria-controls="hoja-medir" aria-selected="false" tabindex="-1" onclick="ponerPestana('medir')">Medir</button>
+    </div>
+
+    <div class="hoja" id="hoja-punto" role="tabpanel" aria-labelledby="pest-punto">
     <div class="input-group" id="formBox">
       <div class="sec-title"><span id="formTitulo">Nuevo punto</span> <span id="editingBadge" style="display:none; color:var(--ambar);">✎ editando</span></div>
 
@@ -583,8 +604,10 @@
       </div>
     </div>
 
+    </div>
+
+    <div class="hoja" id="hoja-estaciones" role="tabpanel" aria-labelledby="pest-estaciones" hidden>
     <div class="input-group">
-      <div class="sec-title">Estaciones <span id="stationsCount"></span></div>
       <div class="stations-table-wrap">
         <table class="stations-table" id="stationsTable" style="display:none;">
           <thead>
@@ -597,14 +620,18 @@
       <div class="hint" id="stationsHint" style="display:none;">Toca X, Y o Z para copiar solo ese valor, o ⧉ para copiar las tres.</div>
     </div>
 
+    </div>
+
+    <div class="hoja" id="hoja-medir" role="tabpanel" aria-labelledby="pest-medir" hidden>
     <div class="input-group">
-      <div class="sec-title">📏 Cinta métrica — medir entre estaciones</div>
+      <div class="sec-title">📏 Medir entre estaciones</div>
       <div class="field-2col">
         <div class="field"><label>Estación A</label><select id="measA" onchange="onMeasureSelectChange()"></select></div>
         <div class="field"><label>Estación B</label><select id="measB" onchange="onMeasureSelectChange()"></select></div>
       </div>
       <button type="button" class="btn primary ghost" id="btnMeasurePick" onclick="toggleMeasureMode()">🎯 Elegir en el visor 3D</button>
       <div id="measureResults"></div>
+    </div>
     </div>
 
   </div>
@@ -1223,6 +1250,7 @@ function cancelEdit() { resetForm(); }
 function editStation(id) {
   const s = stations.find(x => x.id === id);
   if (!s) return;
+  ponerPestana('punto');
   editingId = id;
   document.getElementById('editingBadge').style.display = 'inline';
   document.getElementById('formTitulo').textContent = 'Punto ' + s.name;
@@ -1261,7 +1289,7 @@ function editStation(id) {
     triPintarFilas();
     triCalcular();
   }
-  document.querySelector('.panel-inputs').scrollTo({ top: 0, behavior: 'smooth' });
+  document.getElementById('hoja-punto').scrollTo({ top: 0, behavior: 'smooth' });
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
@@ -1324,6 +1352,7 @@ function finalizeSave(entry) {
     stations.push(entry);
     nextId = Math.max(nextId, entry.id + 1);
   }
+  avisar(editingId ? 'Cambios guardados en ' + entry.name : 'Punto ' + entry.name + ' agregado', 2200);
   guardarYSeguir(entry.mode);
 }
 
@@ -1611,6 +1640,7 @@ function abcGuardar() {
   const refId = aId || nuevo(nom('abcNA'), 'origen', { origin: { x: 0, y: 0, z: 0 } });
   nuevo(nom('abcNB'), 'base', { base: { refId, dist: ab, distType: 'horizontal', dh: 0, dir: '+x' } });
   nuevo(nom('abcNC'), 'base', { base: { refId, dist: ac, distType: 'horizontal', dh: 0, dir: document.getElementById('abcDir').value } });
+  avisar('Base creada: ' + nombres.join(', '), 2200);
   guardarYSeguir('tri');
 }
 
@@ -1891,7 +1921,7 @@ function renderTable() {
 
   document.getElementById('stationsHint').style.display = stations.length ? 'block' : 'none';
   document.getElementById('notaProv').style.display = stations.some(s => s.prov) ? 'inline' : 'none';
-  count.textContent = stations.length ? '(' + stations.length + ')' : '';
+  count.textContent = stations.length || '';
   if (!stations.length) { table.style.display = 'none'; empty.style.display = 'block'; return; }
   table.style.display = 'table'; empty.style.display = 'none';
 
@@ -2016,6 +2046,25 @@ function updateMeasureBtn() {
   else if (measB === null) btn.textContent = '✕ Detener — haz clic en el punto B del visor';
   else btn.textContent = '✕ Detener — clic en otra estación para medir un nuevo par';
 }
+
+// Pestañas del panel izquierdo: punto | estaciones | medir
+function ponerPestana(cual) {
+  document.querySelectorAll('.pestanas button').forEach(b => {
+    const on = b.id === 'pest-' + cual;
+    b.setAttribute('aria-selected', on);
+    b.tabIndex = on ? 0 : -1;
+    document.getElementById(b.getAttribute('aria-controls')).hidden = !on;
+  });
+  // Al salir de Medir se deja de elegir en el visor; la medida hecha se conserva
+  if (cual !== 'medir' && measureMode) { measureMode = false; updateMeasureBtn(); }
+}
+document.querySelector('.pestanas').addEventListener('keydown', e => {
+  const paso = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+  if (!paso) return;
+  e.preventDefault();
+  const p = [...e.currentTarget.children], b = p[(p.indexOf(e.target) + paso + p.length) % p.length];
+  b.click(); b.focus();
+});
 
 function toggleMeasureMode() {
   measureMode = !measureMode;
