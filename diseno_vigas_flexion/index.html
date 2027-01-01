@@ -3340,7 +3340,7 @@ $id('vs-pop').addEventListener('dblclick', e => { if (e.target.closest('svg')) d
 ════════════════════════════════════════════════════════ */
 const D3 = { v: null, lib: null, n: 0 };
 function d3Lib() {
-  const carga = u => new Promise((ok, no) => { const e = document.createElement('script'); e.src = u; e.onload = ok; e.onerror = () => { e.remove(); no(new Error('three.js')); }; document.head.appendChild(e); });
+  const carga = u => new Promise((ok, no) => { const e = document.createElement('script'); e.integrity = /Orbit/.test(u) ? 'sha384-wagZhIFgY4hD+7awjQjR4e2E294y6J2HSnd8eTNc15ZubTeQeVRZwhQJ+W6hnBsf' : 'sha384-CI3ELBVUz9XQO+97x6nwMDPosPR5XvsxW2ua7N1Xeygeh1IxtgqtCkGfQY9WWdHu'; e.crossOrigin = 'anonymous'; e.src = u; e.onload = ok; e.onerror = () => { e.remove(); no(new Error('three.js')); }; document.head.appendChild(e); });
   const de = b => (window.THREE ? Promise.resolve() : carga(b + 'build/three.min.js')).then(() => carga(b + 'examples/js/controls/OrbitControls.js'));
   if (!D3.lib) D3.lib = de('https://cdn.jsdelivr.net/npm/three@0.128.0/').catch(() => de('https://unpkg.com/three@0.128.0/')).catch(e => { D3.lib = null; throw e; });
   return D3.lib;

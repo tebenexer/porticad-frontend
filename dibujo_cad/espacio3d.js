@@ -16,6 +16,8 @@ const THREE_URLS = [
   'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js',
   'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js',
 ];
+// Huella de cada archivo: si el servidor externo entregara otra cosa, el navegador no lo ejecuta
+const THREE_SRI = ['sha384-CI3ELBVUz9XQO+97x6nwMDPosPR5XvsxW2ua7N1Xeygeh1IxtgqtCkGfQY9WWdHu', 'sha384-wagZhIFgY4hD+7awjQjR4e2E294y6J2HSnd8eTNc15ZubTeQeVRZwhQJ+W6hnBsf'];
 
 /* ── Vectores pequeños (arreglos [x,y,z]) ── */
 const vAdd = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
@@ -484,7 +486,7 @@ let dirty = true;
 const raycaster = () => new THREE.Raycaster();
 
 function loadScript(src) {
-  return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('No se pudo cargar ' + src)); document.head.appendChild(s); });
+  return new Promise((res, rej) => { const s = document.createElement('script'); s.integrity = THREE_SRI[THREE_URLS.indexOf(src)]; s.crossOrigin = 'anonymous'; s.src = src; s.onload = res; s.onerror = () => rej(new Error('No se pudo cargar ' + src)); document.head.appendChild(s); });
 }
 async function ensureThree() {
   if (window.THREE && THREE.OrbitControls) return;

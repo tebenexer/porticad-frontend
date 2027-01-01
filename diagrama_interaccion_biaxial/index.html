@@ -9,7 +9,7 @@
 <script>
 // three.js para las vistas 3D: la librería y su control de cámara, en orden
 window.threeReady = ['https://cdn.jsdelivr.net/npm/three@0.128.0/', 'https://unpkg.com/three@0.128.0/'].reduce(function(p, base){
-  var carga = function(u){ return new Promise(function(ok, no){ var s = document.createElement('script'); s.src = base + u; s.onload = ok; s.onerror = function(){ s.remove(); no(new Error('No se pudo cargar three.js')); }; document.head.appendChild(s); }); };
+  var carga = function(u){ return new Promise(function(ok, no){ var s = document.createElement('script'); s.integrity = /Orbit/.test(u) ? 'sha384-wagZhIFgY4hD+7awjQjR4e2E294y6J2HSnd8eTNc15ZubTeQeVRZwhQJ+W6hnBsf' : 'sha384-CI3ELBVUz9XQO+97x6nwMDPosPR5XvsxW2ua7N1Xeygeh1IxtgqtCkGfQY9WWdHu'; s.crossOrigin = 'anonymous'; s.src = base + u; s.onload = ok; s.onerror = function(){ s.remove(); no(new Error('No se pudo cargar three.js')); }; document.head.appendChild(s); }); };
   return p.catch(function(){ return (window.THREE ? Promise.resolve() : carga('build/three.min.js')).then(function(){ return carga('examples/js/controls/OrbitControls.js'); }); });
 }, Promise.reject());
 </script>
