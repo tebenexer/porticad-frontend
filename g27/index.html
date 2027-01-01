@@ -76,6 +76,7 @@ main{display:grid;grid-template-columns:400px minmax(0,1fr);gap:16px;max-width:1
 .lin.cab{font-size:12.5px;color:var(--muted);margin-bottom:2px}
 .lin input{padding:8px}
 .lin .ico{min-width:30px}
+.lin input[data-auto]{color:var(--accent)}
 .total{display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid var(--line);padding-top:12px}
 .total b{font-size:24px;font-variant-numeric:tabular-nums}
 .acc{display:flex;gap:8px}.acc .pri{flex:1}
@@ -189,6 +190,7 @@ dialog section h2{margin-bottom:4px}
       <div>
         <div class="lin cab"><span>Descripción</span><span>Cant.</span><span>Costo unit.</span><span></span></div>
         <div id="lineas"></div>
+        <p class="nota" id="n-auto" hidden>En azul, el último costo que pagaste a este suplidor. Cámbialo si subió.</p>
         <button type="button" class="btn link" id="b-linea">+ Otro artículo</button>
       </div>
       <div class="grupo"><span id="t-etq">Corresponde a</span><div class="chips" id="c-etq" role="group" aria-labelledby="t-etq"></div></div>
@@ -353,7 +355,33 @@ function addLinea(i={desc:'',cant:1,costo:''},foco){
   $('lineas').append(d); if(foco)d.querySelector('.x-d').focus();
 }
 $('b-linea').onclick=()=>addLinea(undefined,true);
-$('lineas').oninput=pintaTotal;
+/* ── Artículos por suplidor ──
+   Salen de los gastos guardados (Firestore), por eso son iguales en todos los equipos. */
+function articulosDe(sup){ // artículo → última compra; `gastos` viene del más reciente al más antiguo
+  const k=norm(sup),m=new Map();
+  if(k)gastos.forEach(g=>{if(norm(g.suplidor)===k)g.items.forEach(i=>{const d=norm(i.desc);if(!m.has(d))m.set(d,i);});});
+  return m;
+}
+let htmlArt='';
+function pintaArticulos(){
+  const suyos=articulosDe($('i-sup').value),otros=new Map();
+  gastos.forEach(g=>g.items.forEach(i=>{const d=norm(i.desc);if(!suyos.has(d)&&!otros.has(d))otros.set(d,i.desc);}));
+  const h=[...suyos.values()].map(i=>`<option value="${esc(i.desc)}" label="${esc(plata(i.costo))}">`).join('')
+    +[...otros.values()].sort((a,b)=>a.localeCompare(b,'es')).map(d=>`<option value="${esc(d)}">`).join('');
+  if(h!==htmlArt){htmlArt=h;$('dl-desc').innerHTML=h;} // sin cambios no se toca: cerraría la lista abierta
+}
+function ponCosto(lin,m){ // solo llena costos vacíos o puestos por la página, nunca los escritos a mano
+  const c=lin.querySelector('.x-p'),auto='auto' in c.dataset; if(c.value.trim()&&!auto)return;
+  const i=m.get(norm(lin.querySelector('.x-d').value));
+  if(i){c.value=i.costo;c.dataset.auto='';}else if(auto){c.value='';delete c.dataset.auto;}
+}
+$('lineas').oninput=e=>{
+  if(e.target.matches('.x-d'))ponCosto(e.target.closest('.lin'),articulosDe($('i-sup').value));
+  else if(e.target.matches('.x-p'))delete e.target.dataset.auto;
+  pintaTotal();
+};
+$('lineas').addEventListener('focusin',pintaArticulos);
+$('i-sup').oninput=()=>{const m=articulosDe($('i-sup').value);[...$('lineas').children].forEach(l=>ponCosto(l,m));pintaArticulos();pintaTotal();};
 // Enter pasa al siguiente campo; en el costo de la última línea abre otro artículo.
 $('lineas').onkeydown=e=>{
   if(e.key!=='Enter'||e.target.tagName!=='INPUT')return; e.preventDefault();
@@ -361,7 +389,7 @@ $('lineas').onkeydown=e=>{
   if(t[i+1])t[i+1].focus(); else if(e.target.value.trim())addLinea(undefined,true);
 };
 const leerLineas=()=>[...$('lineas').children].map(d=>({d,desc:d.querySelector('.x-d').value.trim(),cant:aNum(d.querySelector('.x-c').value),costo:aNum(d.querySelector('.x-p').value),crudo:d.querySelector('.x-p').value.trim()}));
-function pintaTotal(){$('o-total').textContent=plata(totalDe(leerLineas().filter(l=>!isNaN(l.cant)&&!isNaN(l.costo))));}
+function pintaTotal(){$('n-auto').hidden=!$('lineas').querySelector('[data-auto]');$('o-total').textContent=plata(totalDe(leerLineas().filter(l=>!isNaN(l.cant)&&!isNaN(l.costo))));}
 const chip=(id,txt,on)=>`<button type="button" class="chip" data-id="${esc(id)}" aria-pressed="${on}">${esc(txt)}</button>`;
 function pintaChips(){
   $('c-pago').innerHTML=pagos().filter(p=>!p.archivado||p.id===pagoSel).map(p=>chip(p.id,nomPago(p),p.id===pagoSel)).join('')+'<button type="button" class="chip mas">+ Tarjeta o cuenta</button>';
@@ -564,7 +592,7 @@ function pintaTodo(){
   sel('q-pago','<option value="">Todo</option>'+pagos().map(p=>`<option value="${esc(p.id)}">${esc(nomPago(p))}</option>`).join(''));
   sel('q-etq','<option value="">Todo</option><option value="-">Sin etiqueta</option>'+cfg.etiquetas.map(e=>`<option value="${esc(e.id)}">${esc(nomEtq(e))}</option>`).join(''));
   const unicos=a=>[...new Map(a.map(x=>[norm(x),x])).values()].sort((a,b)=>a.localeCompare(b,'es')).map(x=>`<option value="${esc(x)}">`).join('');
-  $('dl-sup').innerHTML=unicos(gastos.map(g=>g.suplidor)); $('dl-desc').innerHTML=unicos(gastos.flatMap(g=>g.items.map(i=>i.desc)));
+  $('dl-sup').innerHTML=unicos(gastos.map(g=>g.suplidor)); pintaArticulos();
   if($('conf').open)pintaConf(); pintaLista();
 }
 $('b-tema').onclick=()=>{
