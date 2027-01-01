@@ -218,6 +218,10 @@
   .viewer-toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .viewer-toolbar .spacer { flex: 1; }
   .slide-mini { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--tenue); }
+  .ver-chk { display: flex; align-items: center; gap: 6px; min-height: 32px; font-size: 13px; color: var(--tenue); cursor: pointer; }
+  .ver-chk:hover { color: var(--texto); }
+  .ver-chk input { width: 17px; height: 17px; accent-color: var(--teal); flex: none; cursor: pointer; }
+  @media (pointer: coarse) { .ver-chk { min-height: 40px; } }
   .slide-mini input[type=range] { accent-color: var(--teal); width: 100px; }
 
   .viewer-wrap {
@@ -646,6 +650,7 @@
       <button type="button" class="btn small zoom" onclick="zoomEn(1.4)" title="Acercar" aria-label="Acercar">＋</button>
       <button type="button" class="btn small zoom" onclick="zoomEn(1 / 1.4)" title="Alejar" aria-label="Alejar">－</button>
       <button type="button" class="btn small" onclick="ajustarVista()" title="Volver a ver todos los puntos">⛶ Ver todo</button>
+      <label class="ver-chk" title="Ocultar las líneas punteadas que unen cada punto con sus referencias"><input type="checkbox" id="sinLineas" autocomplete="off" onchange="render3D()">Ocultar líneas</label>
       <div class="spacer"></div>
       <div class="slide-mini">
         Exagerar Z
@@ -2315,7 +2320,8 @@ function render3D() {
   ctx.strokeStyle = COL.cielo + '66';
   ctx.lineWidth = 1.3;
   const byId = new Map(valid.map(s => [s.id, s]));
-  valid.forEach(s => {
+  const conLineas = !document.getElementById('sinLineas').checked; // la cinta métrica se dibuja siempre
+  if (conLineas) valid.forEach(s => {
     const refs = [];
     refs.push(...refsDe(s));
     refs.forEach(rid => {
@@ -2327,7 +2333,7 @@ function render3D() {
     });
   });
   ctx.strokeStyle = COL.ambar + 'aa';
-  enCurso.forEach(c => triPrev.obs.forEach(o => {
+  if (conLineas) enCurso.forEach(c => triPrev.obs.forEach(o => {
     const ref = byId.get(o.refId);
     if (!ref) return;
     const p1 = project3D(c.p, cx, cy, cz, cssW, cssH, scale), p2 = project3D(ref, cx, cy, cz, cssW, cssH, scale);
